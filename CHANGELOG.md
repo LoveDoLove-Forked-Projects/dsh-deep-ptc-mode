@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.2 — 2026-11-28
+
+- **侧边栏的深度睡眠说明行只保留状态短语**：不再拼接「目标：…」「第 N 轮」「已答 x/y 张卡」。运行目标与轮次在对话里的卡片上本来就有，侧边栏因此保持简洁；随之删除三处失效的文案键。开关、阶段与运行控制不变。
+- **测试**：431 项测试（430 通过、1 跳过）与 npm run check 通过；面板测试改为断言说明行只有阶段文本、目标不再出现。
+
+- **The deep sleep row in the side panel keeps one short phrase**: it no longer appends the objective, the round or the answered-card count. Both already live in the conversation's cards, so the panel stays compact; the three now-unused locale keys are removed. The switch, the phase and the run controls are unchanged.
+- **Tests**: 431 tests (430 passed, 1 skipped) and npm run check passed; the panel test now asserts the row holds only the phase and that the objective no longer appears.
+
 ## 2.6.1 — 2026-11-27
 
 - **skill 目录不再每个 step 重复注入**：`agent/pre-step` 只带本步从 inbox 领取的新消息、不含会话历史，旧实现却从 `decision.messages` 里找上一版目录，第一步之后永远找不到，于是每一步都追加一份完整目录（#57：23 步的会话重复约 3.4 万 token）。现在从会话事件里取最后一条仍在会话表面上的目录做 baseline：首次发全量，内容不变不再发，可见性或 skill 清单变化时只发一条 update；无法读取会话日志的宿主退回进程内记忆。

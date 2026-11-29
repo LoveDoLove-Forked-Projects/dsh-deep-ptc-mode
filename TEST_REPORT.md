@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.2 · 2026-11-28
+
+- Windows、Node 24：431 项测试（430 通过、1 跳过）与 npm run check 通过。面板测试改为断言深睡眠说明行只含阶段文本（sleepPhase_running），并显式断言运行目标不再出现。
+- 虚拟 DSH（2.6.2 候选）实测：打开深度睡眠模式后，侧边栏说明行显示阶段短语，不含目标、轮次或卡数；开关与深度创造模式区块正常。
+- 未安装到活动 profile；2.6.2 只发布到 GitHub 与 npm。
+
+- Windows and Node 24: 431 tests (430 passed, 1 skipped) and npm run check passed. The panel test now asserts the deep sleep row holds only the phase (sleepPhase_running) and that the run objective no longer appears.
+- Virtual DSH (2.6.2 candidate): with deep sleep on, the side panel row showed the phase phrase only, with no objective, round or card count; the switch and the Deep creative mode section were unaffected.
+- Not installed into the active profile; 2.6.2 was published to GitHub and npm only.
+
 ## 2.6.1 · 2026-11-27
 
 - Windows、Node 24：431 项测试（430 通过、1 跳过）与 npm run check 通过。新增 5 项：6 个 step 只有 1 条目录、断点续接复用会话日志里的目录、无会话日志时进程内记忆兜底、空目录不发布、可见性切换只发一条 update；测试假宿主改为真实 pre-step 语义（每步只给本步领取的消息，决策消息写入会话表面）。

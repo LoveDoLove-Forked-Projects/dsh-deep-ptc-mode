@@ -1008,8 +1008,7 @@ test('the side panel switches deep sleep mode on and off, and shows the running 
     const toggle = section.findAllByType('button').find(node => node.props.role === 'switch');
     assert.equal(toggle.props['aria-checked'], true, 'the switch stays on');
     const note = JSON.stringify(section.findAllByType('p').map(node => node.props.children));
-    assert.match(note, /sleepPhase_running/u, 'the phase is shown');
-    assert.match(note, /把迁移做完/u);
+    assert.deepEqual(JSON.parse(note), ['sleepPhase_running'], 'the note is the phase alone; the objective and counters stay out of the sidebar');
     await act(async () => { toggle.props.onClick(); });
     assert.match(f.calls.at(-1)[1], /^\/deep-ptc-sleep \{"action":"off"\}$/u, 'clicking an on switch turns it off');
   });
