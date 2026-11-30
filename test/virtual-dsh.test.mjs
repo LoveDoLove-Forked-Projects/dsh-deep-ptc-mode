@@ -105,6 +105,23 @@ test('removing a virtual home unlinks junctions instead of following them into t
   assert.ok(existsSync(join(target, 'package.json')), 'the linked plugin is untouched');
 });
 
+test('removing a single credential file or a top-level link deletes only that entry', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dpt-remove-'));
+  const file = join(root, '.credentials.yaml');
+  writeFileSync(file, 'token: x');
+  removeTree(file);
+  assert.equal(existsSync(file), false, 'a plain file is removed, not refused as a non-directory');
+  const target = join(root, 'real-llm');
+  mkdirSync(target);
+  writeFileSync(join(target, 'auth.json'), '{}');
+  const link = join(root, 'llm-deepseek');
+  symlinkSync(target, link, process.platform === 'win32' ? 'junction' : 'dir');
+  removeTree(link);
+  assert.equal(existsSync(link), false, 'the link itself is gone');
+  assert.ok(existsSync(join(target, 'auth.json')), 'the real directory behind the link is untouched');
+  removeTree(join(root, 'missing'));
+});
+
 test('arguments: named flags, and the 2.2.0 positional form still works', () => {
   assert.deepEqual(parseArgs(['--package', 'a.tgz', '--no-credentials', '--profile', 'web']), { credentials: false, keep: false, package: 'a.tgz', profile: 'web' });
   assert.deepEqual(parseArgs(['built.tgz', 'C:/x/dsh/lib/bin.js']), { credentials: true, keep: false, package: 'built.tgz', cli: 'C:/x/dsh/lib/bin.js' });

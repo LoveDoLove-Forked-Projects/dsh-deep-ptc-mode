@@ -1,5 +1,13 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.4 · 2026-11-30
+
+- Windows、Node 24：437 项测试全部通过，npm run check（含实时更新导出检查）通过。新增 3 项：三条提示音中裁剪一条、重命名一条后其余保持原样；设置关闭时拒绝开启深度睡眠、设置打开后无需重装即可开启、设置关闭时仍可关闭；`removeTree` 删除单个文件、只删除顶层链接而不碰其目标、路径不存在时不报错。三项新测试在修复前的代码上均失败。
+- 未在 DSH 桌面版中实测；本版只改服务端模块，未改客户端。
+
+- Windows and Node 24: all 437 tests and npm run check (including the live-update export check) passed. Three regressions added: trimming one of three sounds and renaming another leaves the rest unchanged; with the setting off deep sleep refuses to start, turns on without reinstalling once the setting is on, and can still be turned off; `removeTree` deletes a single file, removes only a top-level link without touching its target, and ignores a missing path. All three fail on the code before the fix.
+- Not exercised in the DSH desktop app; this release changes server modules only, not the client.
+
 ## 2.6.3 · 2026-11-30
 
 - Windows、Node 24：434 项测试（433 通过、1 跳过）与 npm run check 通过。新增 3 项：设置页三个模块的切换与可见性、深睡眠尚未发出提问批次时隐藏「本次任务」、确认卡「其他」备注原文转发。
