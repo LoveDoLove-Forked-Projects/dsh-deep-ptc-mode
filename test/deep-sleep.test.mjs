@@ -322,3 +322,15 @@ test('deep sleep seeds a per-run virtual DSH quota and the first batch can reque
     virtualRuntime.api = prior;
   }
 });
+
+test('a written note on the revise answer reaches the model verbatim', async () => {
+  const { command, call, answer, host } = await setup();
+  await command(SLEEP_COMMAND, { action: 'toggle' });
+  const confirm = await call({ action: 'confirm', objective: '把仓库迁移到新结构' }, 'call-note');
+  const revise = await answer(confirm.id, { decision: { custom: '先改成 WSL 再跑' } });
+  assert.equal(revise.kind, 'success');
+  const text = host.delivered.at(-1).content[0].text;
+  assert.match(text, /not satisfied/u);
+  assert.match(text, /先改成 WSL 再跑/u);
+  assert.match(text, /verbatim/u);
+});

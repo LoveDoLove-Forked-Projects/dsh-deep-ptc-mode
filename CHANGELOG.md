@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.3 — 2026-11-30
+
+- **设置页按用途分成三个模块**：顶部新增吸顶的分段栏「基础设置」「skill 管理」「卡片功能管理」，点击即时切换，也可以用方向键、Home、End 移动。基础设置放执行环境、深度睡眠开关、通知与提示音、外观和诊断；卡片功能管理放会话卡片、项目卡片、任务卡与移动端卡片；skill 管理放 skill 清单与逐项「模型可见」开关。未保存的环境改动与 skill 搜索词在切换模块时保留。
+- **提问卡发出前不再显示「本次任务」**：深度睡眠模式会先整理任务卡、再一次性发问，这段时间输入框上方的任务栏一直隐藏，等提问批次真正发出后才出现，避免看起来任务已经开始。
+- **确认卡「需要调整」的备注会原文传给模型**：单选卡的「其他」输入此前被整理成自定义答案后整段丢弃；现在备注原文随返回文本一起送达，没有备注时行为不变。
+- **回归测试**：新增 3 项（设置页三段切换、提问批次前隐藏任务栏、备注原文转发）；434 项测试（433 通过、1 跳过）与 npm run check 通过。
+
+- **Settings are split into three modules**: a sticky segmented bar at the top of the page switches between Basic, Skills and Cards. Basic holds the execution environment, the deep sleep switch, notifications and sounds, appearance and diagnostics; Cards holds the conversation, project, task and mobile card switches; Skills holds the skill list with its per-skill visibility switch. Arrow keys (and Home/End) move between modules, and an unsaved environment draft or skill filter survives a switch.
+- **No task bar before the question batch**: deep sleep files the task card before it posts every open question in one batch; the "This task" row above the composer now stays hidden during that gap and appears once the batch exists.
+- **The note under "needs changes" reaches the model**: the free-text "other" answer on the confirmation card used to be stored as a custom answer and then dropped; the note is now forwarded verbatim with the returned text, and an empty note behaves as before.
+- **Tests**: 3 regressions added (module switching, the dock held before the batch, note forwarding); 434 tests (433 passed, 1 skipped) and npm run check passed.
+
 ## 2.6.2 — 2026-11-28
 
 - **侧边栏的深度睡眠说明行只保留状态短语**：不再拼接「目标：…」「第 N 轮」「已答 x/y 张卡」。运行目标与轮次在对话里的卡片上本来就有，侧边栏因此保持简洁；随之删除三处失效的文案键。开关、阶段与运行控制不变。

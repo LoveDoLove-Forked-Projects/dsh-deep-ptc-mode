@@ -345,10 +345,15 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
    */
   function TaskDock({ useProjection, run, form, t }) {
     const state = projectionValue(useProjection, 'deepPtcBrief');
+    // Deep sleep files the brief before it posts the question batch; showing the dock in that gap
+    // makes the task look started, so hold it until the batch exists.
+    const sleep = projectionValue(useProjection, 'deepPtcSleep');
+    const awaitingQuestions = sleep?.on === true && sleep.phase === 'asking'
+      && (Array.isArray(sleep.cards) ? sleep.cards.length : 0) === 0;
     const enabled = useFormValue(form, 'taskBrief') !== false;
     const [open, setOpen] = React.useState(false);
     const items = itemsOf(state);
-    if (!enabled || state?.delegated || items.length === 0 || unconfirmedOf(state) > 0 || state?.revising) return null;
+    if (!enabled || state?.delegated || items.length === 0 || unconfirmedOf(state) > 0 || state?.revising || awaitingQuestions) return null;
     const acceptance = acceptanceOf(state);
     const progress = acceptance.total ? tf(t, 'briefAcceptanceProgress', acceptance) : tf(t, 'briefCount', { count: items.length });
     return h('section', { className: 'dpt-taskdock', 'data-open': open ? '' : undefined, 'aria-label': t('briefTitle') },

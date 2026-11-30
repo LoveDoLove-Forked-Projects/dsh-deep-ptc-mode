@@ -191,3 +191,22 @@ test('an agent relay renders a read-only assignment and the subagent keeps the h
     assert.equal(view.root.findAllByType('button').length, 0);
   } finally { await act(async () => view.unmount()); }
 });
+
+test('the task dock waits until deep sleep has posted its question batch', async () => {
+  const f = fixture();
+  const entry = f.slots.get('conversation.input.dock#deep-ptc-task');
+  const state = brief({ title: 'Keep this behavior', items: [item({ basis: 'confirmed' })] });
+  let sleep = { on: true, phase: 'asking', cards: [] };
+  const render = () => React.createElement(entry.render, { ...entry.slot.inject('deep'),
+    useProjection: key => key === 'deepPtcBrief' ? state : key === 'deepPtcSleep' ? sleep : undefined });
+  let view;
+  await act(async () => { view = Renderer.create(render()); });
+  try {
+    assert.equal(view.root.findAllByProps({ className: 'dpt-taskdock-head' }).length, 0,
+      'no dock while the model is still gathering questions');
+    sleep = { on: true, phase: 'asking', cards: [{ id: 'c1', title: 'Scope?', count: 1 }] };
+    await act(async () => view.update(render()));
+    assert.equal(view.root.findAllByProps({ className: 'dpt-taskdock-head' }).length, 1,
+      'the dock returns once the batch exists');
+  } finally { await act(async () => view.unmount()); }
+});

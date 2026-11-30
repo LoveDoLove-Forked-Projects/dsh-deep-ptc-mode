@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.3 · 2026-11-30
+
+- Windows、Node 24：434 项测试（433 通过、1 跳过）与 npm run check 通过。新增 3 项：设置页三个模块的切换与可见性、深睡眠尚未发出提问批次时隐藏「本次任务」、确认卡「其他」备注原文转发。
+- 虚拟 DSH（2.6.3 候选）实测：设置页顶部显示「基础设置 / Skill 管理 / 卡片功能管理」三个标签，默认选中基础设置；切换到 Skill 管理只显示 skill 清单与逐项可见性开关，切换到卡片功能管理只显示四个卡片开关；环境选择、深睡眠开关、通知与提示音、外观和诊断都留在基础设置。界面无渲染报错。
+- 未安装到活动 profile；2.6.3 只发布到 GitHub 与 npm。
+
+- Windows and Node 24: 434 tests (433 passed, 1 skipped) and npm run check passed. Three regressions added: switching the three settings modules and their visibility, the task dock held while the deep sleep batch does not exist, and verbatim forwarding of the confirmation card's free-text note.
+- Virtual DSH (2.6.3 candidate): the settings page showed the three tabs Basic / Skills / Cards with Basic selected; Skills showed only the skill list and its visibility switches; Cards showed only the four card switches; the environment, deep sleep switch, sounds, appearance and diagnostics stayed under Basic. No render errors appeared.
+- Not installed into the active profile; 2.6.3 was published to GitHub and npm only.
+
 ## 2.6.2 · 2026-11-28
 
 - Windows、Node 24：431 项测试（430 通过、1 跳过）与 npm run check 通过。面板测试改为断言深睡眠说明行只含阶段文本（sleepPhase_running），并显式断言运行目标不再出现。

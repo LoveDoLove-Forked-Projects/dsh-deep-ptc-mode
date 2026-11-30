@@ -294,6 +294,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     briefSources: '来源消息',
     briefSwitch: '任务卡', briefSwitchHint: '模型把你消息里的目标、约束和验收标准整理成「本次任务」卡，附上原话出处并标出推断的部分。核对后可把原话移出模型上下文，原话不会删除。',
     cardLast: '上次：{action}', cardNeeds: '先填写：{names}', cardReplyFailed: '未能把选择发送给模型，请直接在对话里告诉它。',
+    settingsTabs: '设置模块', settingsTabBasic: '基础设置', settingsTabSkills: 'Skill 管理', settingsTabCards: '卡片功能管理',
+    modesSection: '模式',
     cardsSection: "卡片",
     skillsSection: "Skill 管理",
     skillsHint: "这里列出插件内置与 DSH 已装的 skill。关闭「模型可见」后，模型看到的 skill 目录不再包含它，也不能用 skill 工具加载；已经加载进上下文的正文不会被删除。",
@@ -540,6 +542,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     briefSources: 'Source messages',
     briefSwitch: 'Task brief', briefSwitchHint: "The model files the goals, constraints and acceptance criteria in your messages into a Task brief card, quoting your words and marking what it inferred. Once checked, your messages can leave the model's context; they are never deleted.",
     cardLast: 'Last: {action}', cardNeeds: 'Fill in first: {names}', cardReplyFailed: 'Could not send the choice to the model; tell it in the conversation instead.',
+    settingsTabs: 'Settings modules', settingsTabBasic: 'Basic', settingsTabSkills: 'Skills', settingsTabCards: 'Cards',
+    modesSection: 'Modes',
     cardsSection: "Cards",
     skillsSection: "Skills",
     skillsHint: "Every skill from this plugin and from DSH. Turning off \"model visible\" removes it from the model's skill catalog and the skill tool refuses to load it; instructions already in context are not deleted.",
@@ -1302,46 +1306,58 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     return React.useSyncExternalStore(subscribe, read, read);
   }
 
-  function CardsSettingsSection({ form, t }) {
-    const conversation = useFormValue(form, 'conversationCards') !== false;
-    const project = useFormValue(form, 'projectCards') !== false;
-    const brief = useFormValue(form, 'taskBrief') !== false;
-    const sleep = useFormValue(form, 'deepSleep') !== false;
-    const mobile = useFormValue(form, 'mobileCards') !== false;
-    const sound = useFormValue(form, 'notifySound') !== false;
-    const done = useFormValue(form, 'notifyDone') !== false;
-    const popup = useFormValue(form, 'notifyPopup') ?? 'always';
-    const native = useFormValue(form, 'notifyHost') === 'native';
+  // One switch row shared by the basic and cards modules. It owns its write and its error line, so a
+  // rejected save never hides the rest of the panel.
+  function ToggleRow({ form, t, setting, labelKey, hintKey }) {
+    const on = useFormValue(form, setting) !== false;
     const [failed, setFailed] = React.useState(false);
     const writable = form?.getSnapshot?.()?.writable !== false && form !== undefined;
-    async function set(key, value) {
+    async function set(value) {
+      if (!writable) return;
       setFailed(false);
       try {
-        const ok = await form.mutate([{ op: 'set', path: [key], value }], form.getSnapshot().revision);
+        const ok = await form.mutate([{ op: 'set', path: [setting], value }], form.getSnapshot().revision);
         if (!ok) setFailed(true);
       } catch { setFailed(true); }
     }
-    const row = (key, on, label, hint) => h('div', { className: 'dpt-side-section' },
-      h('div', { className: 'dpt-side-label' }, h('span', null, label),
-        h(SkillSwitch, { on, label, disabled: !writable, onChange: value => { void set(key, value); } })),
-      h('p', { className: 'dpt-side-note' }, hint));
-    return h(React.Fragment, null,
-      row('conversationCards', conversation, t('cardsSwitch'), t('cardsSwitchHint')),
-      row('projectCards', project, t('projectSwitch'), t('projectSwitchHint')),
-      row('taskBrief', brief, t('briefSwitch'), t('briefSwitchHint')),
-      row('deepSleep', sleep, t('sleepSwitch'), t('sleepSwitchHint')),
-      row('mobileCards', mobile, t('mobileSwitch'), t('mobileSwitchHint')),
-      row('notifySound', sound, t('noticeSound'), t('noticeSoundHint')),
-      row('notifyDone', done, t('noticeDone'), t('noticeDoneHint')),
-      native ? h('div', { className: 'dpt-side-section' },
-        h('div', { className: 'dpt-side-label' }, h('span', null, t('noticePopup'))),
-        h('div', { className: 'dpt-seg', role: 'radiogroup', 'aria-label': t('noticePopup') }, ...['always', 'away', 'off'].map(value =>
-          h('button', { key: value, type: 'button', role: 'radio', className: 'dpt-seg-btn', 'aria-checked': popup === value, disabled: !writable,
-            onClick: () => { void set('notifyPopup', value); } }, t('noticePopup_' + value)))),
-        h('p', { className: 'dpt-side-note' }, t('noticePopupHint'))) : null,
+    return h('div', { className: 'dpt-side-section' },
+      h('div', { className: 'dpt-side-label' }, h('span', null, t(labelKey)),
+        h(SkillSwitch, { on, label: t(labelKey), disabled: !writable, onChange: value => { void set(value); } })),
+      h('p', { className: 'dpt-side-note' }, t(hintKey)),
       failed ? h('p', { className: 'dpt-side-note', role: 'alert' }, t('failed')) : null);
   }
 
+  // The popup choice only exists on the desktop host, which is also where notifyHost is native.
+  function NotifyPopupRow({ form, t }) {
+    const native = useFormValue(form, 'notifyHost') === 'native';
+    const popup = useFormValue(form, 'notifyPopup') ?? 'always';
+    const [failed, setFailed] = React.useState(false);
+    const writable = form?.getSnapshot?.()?.writable !== false && form !== undefined;
+    if (!native) return null;
+    async function set(value) {
+      if (!writable) return;
+      setFailed(false);
+      try {
+        const ok = await form.mutate([{ op: 'set', path: ['notifyPopup'], value }], form.getSnapshot().revision);
+        if (!ok) setFailed(true);
+      } catch { setFailed(true); }
+    }
+    return h('div', { className: 'dpt-side-section' },
+      h('div', { className: 'dpt-side-label' }, h('span', null, t('noticePopup'))),
+      h('div', { className: 'dpt-seg', role: 'radiogroup', 'aria-label': t('noticePopup') }, ...['always', 'away', 'off'].map(value =>
+        h('button', { key: value, type: 'button', role: 'radio', className: 'dpt-seg-btn', 'aria-checked': popup === value, disabled: !writable,
+          onClick: () => { void set(value); } }, t('noticePopup_' + value)))),
+      h('p', { className: 'dpt-side-note' }, t('noticePopupHint')),
+      failed ? h('p', { className: 'dpt-side-note', role: 'alert' }, t('failed')) : null);
+  }
+
+  function CardsSettingsSection({ form, t }) {
+    return h(React.Fragment, null,
+      h(ToggleRow, { form, t, setting: 'conversationCards', labelKey: 'cardsSwitch', hintKey: 'cardsSwitchHint' }),
+      h(ToggleRow, { form, t, setting: 'projectCards', labelKey: 'projectSwitch', hintKey: 'projectSwitchHint' }),
+      h(ToggleRow, { form, t, setting: 'taskBrief', labelKey: 'briefSwitch', hintKey: 'briefSwitchHint' }),
+      h(ToggleRow, { form, t, setting: 'mobileCards', labelKey: 'mobileSwitch', hintKey: 'mobileSwitchHint' }));
+  }
   // @client project-cards
 
   // @client task-brief
@@ -2652,17 +2668,61 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       failed ? h('p', { className: 'dpt-side-note', role: 'alert' }, t('skillsFailed')) : null,
       h('p', { className: 'dpt-side-note' }, t('skillsHiddenNote')));
   }
-  function SettingsPage({ form, t }) {
-    return h('div', { className: 'dpt-settings' },
-      // The form labels its own environment field.
+  // The settings page in three modules. Only the active panel is visible; the others stay mounted so
+  // an unsaved environment draft and the skill filter survive a switch.
+  const SETTINGS_TABS = ['basic', 'skills', 'cards'];
+  const SETTINGS_TAB_LABEL = { basic: 'settingsTabBasic', skills: 'settingsTabSkills', cards: 'settingsTabCards' };
+
+  function SettingsTabs({ tab, onChange, t }) {
+    const refs = React.useRef([]);
+    const move = (event, index) => {
+      const last = SETTINGS_TABS.length - 1;
+      const next = event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+        : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+        : event.key === 'Home' ? 0 : event.key === 'End' ? last : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      onChange(SETTINGS_TABS[next]);
+      refs.current[next]?.focus?.();
+    };
+    return h('div', { className: 'dpt-seg dpt-settings-tabs', role: 'tablist', 'aria-label': t('settingsTabs') },
+      ...SETTINGS_TABS.map((id, index) => h('button', {
+        key: id, ref: node => { refs.current[index] = node; }, type: 'button', role: 'tab', className: 'dpt-seg-btn',
+        id: 'deep-ptc-settings-tab-' + id, 'aria-selected': tab === id,
+        'aria-controls': 'deep-ptc-settings-panel-' + id, tabIndex: tab === id ? 0 : -1,
+        onClick: () => onChange(id), onKeyDown: event => move(event, index),
+      }, t(SETTINGS_TAB_LABEL[id]))));
+  }
+
+  function SettingsPanel({ id, tab, children }) {
+    return h('div', { className: 'dpt-settings-panel', role: 'tabpanel',
+      id: 'deep-ptc-settings-panel-' + id, 'aria-labelledby': 'deep-ptc-settings-tab-' + id,
+      hidden: tab !== id }, children);
+  }
+
+  function BasicSettings({ form, t }) {
+    return h(React.Fragment, null,
       h('section', { 'aria-label': t('environment') },
         form ? h(Card, { form, t }) : h('p', { className: 'dpt-side-note' }, t('readOnly'))),
-      h('section', { 'aria-label': t('cardsSection') }, h('h3', null, t('cardsSection')), h(CardsSettingsSection, { form, t })),
-      h('section', { 'aria-label': t('skillsSection') }, h('h3', null, t('skillsSection')), h(SkillsSettingsSection, { t })),
-      h('section', { 'aria-label': t('soundSection') }, h('h3', null, t('soundSection')), h(SoundSettings, { form, t })),
+      h('section', { 'aria-label': t('modesSection') }, h('h3', null, t('modesSection')),
+        h(ToggleRow, { form, t, setting: 'deepSleep', labelKey: 'sleepSwitch', hintKey: 'sleepSwitchHint' })),
+      h('section', { 'aria-label': t('soundSection') }, h('h3', null, t('soundSection')),
+        h(ToggleRow, { form, t, setting: 'notifySound', labelKey: 'noticeSound', hintKey: 'noticeSoundHint' }),
+        h(ToggleRow, { form, t, setting: 'notifyDone', labelKey: 'noticeDone', hintKey: 'noticeDoneHint' }),
+        h(NotifyPopupRow, { form, t }),
+        h(SoundSettings, { form, t })),
       h('section', { 'aria-label': t('appearance') }, h('h3', null, t('appearance')),
         h(VisualEffectsSection, { t }), h(PanelLocationSection, { t }), h(CapsulePlacementSection, { t })),
       h(DiagnosticsSection, { t }));
+  }
+
+  function SettingsPage({ form, t }) {
+    const [tab, setTab] = React.useState('basic');
+    return h('div', { className: 'dpt-settings' },
+      h(SettingsTabs, { tab, onChange: setTab, t }),
+      h(SettingsPanel, { id: 'basic', tab }, h(BasicSettings, { form, t })),
+      h(SettingsPanel, { id: 'skills', tab }, h(SkillsSettingsSection, { t })),
+      h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })));
   }
 
   const SettingsIcon = ({ size = 16 }) => h('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
