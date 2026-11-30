@@ -45,6 +45,21 @@ test('the store keeps sounds on disk across reloads', () => {
   assert.match(readFileSync(store.index, 'utf8'), /"sounds": \[\]/u);
 });
 
+test('trimming or renaming one sound leaves the other sounds as they were', () => {
+  const store = createSoundStore({ directory: temp() });
+  const ids = ['aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'cccccccc-0000-0000-0000-000000000003'];
+  for (const [index, id] of ids.entries()) {
+    writeFileSync(store.tempPath(id, '.wav'), Buffer.alloc(64, index));
+    store.save({ id, extension: '.wav', name: 'sound' + index, start: 0, end: 5, duration: 10 });
+  }
+  store.trim(ids[1], 1, 2);
+  store.rename(ids[2], 'renamed');
+  const rows = store.list();
+  assert.deepEqual(rows.map(row => row.id), ids, 'every sound keeps its own row');
+  assert.deepEqual(rows.map(row => [row.name, row.start, row.end]), [['sound0', 0, 5], ['sound1', 1, 2], ['renamed', 0, 5]]);
+  for (const id of ids) assert.notEqual(store.fileOf(id), undefined);
+});
+
 test('the route uploads, saves, streams with ranges and deletes', async () => {
   const directory = temp();
   const store = createSoundStore({ directory });

@@ -106,9 +106,9 @@ function fakeHost() {
   return { ctx, records, handlers, tools, contexts, delivered, goals, agents, state, fold };
 }
 
-async function setup() {
+async function setup(options) {
   const host = fakeHost();
-  await installSleep(host.ctx, host.records);
+  await installSleep(host.ctx, host.records, options);
   await installCards(host.ctx, host.records);
   applySleepTool(host.ctx);
   const session = { id: 'agent-1', header: {} };
@@ -252,6 +252,21 @@ test('turning the switch off pauses the goal, and on again resumes it', async ()
   await command(SLEEP_COMMAND, { action: 'on' });
   assert.equal(sleep().on, true);
   assert.equal(goals.calls.at(-1).op, 'resume', 'turning it back on re-arms the run');
+});
+
+test('the settings switch is read on every use, so turning it on later needs no restart', async () => {
+  let setting = false;
+  const { command, sleep } = await setup({ enabled: () => setting });
+  const refused = await command(SLEEP_COMMAND, { action: 'on' });
+  assert.equal(refused.kind, 'error', 'off in the settings: the mode does not start');
+  assert.equal(sleep().on, false);
+  assert.equal((await command(SLEEP_COMMAND, { action: 'status' })).kind, 'success', 'status still answers');
+  setting = true;
+  assert.equal((await command(SLEEP_COMMAND, { action: 'on' })).kind, 'success');
+  assert.equal(sleep().on, true, 'the layer installed at start serves the switch at once');
+  setting = false;
+  assert.equal((await command(SLEEP_COMMAND, { action: 'off' })).kind, 'success', 'a session already on can still be turned off');
+  assert.equal(sleep().on, false);
 });
 
 test('the tool refuses a batch while the mode is off and a confirmation without an objective', async () => {

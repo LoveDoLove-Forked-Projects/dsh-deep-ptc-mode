@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.4 — 2026-11-30
+
+- **裁剪一条提示音不再覆盖其他提示音**：提示音库的裁剪写回索引时，把其余每一条都替换成了被裁剪那条的旧记录，其他提示音随之从列表里消失（文件仍在磁盘上）。现在只改被裁剪的那一条。设置页目前没有调用裁剪接口，此前没有用户受影响。
+- **设置里重新打开深度睡眠模式无需重启**：这个开关是即时生效的设置，宿主改动它时不会重新运行插件；以前若 DSH 启动时它是关的，之后再打开，侧边栏开关和 deep_sleep 工具会出现，但命令没有注册，一直提示「尚未就绪」直到重启。现在深度睡眠这一层总是装好，每次使用时读取设置：关闭时不能开启新的深度睡眠，已开启的对话仍可关闭。对话内的开关行为不变。
+- **虚拟 DSH 的凭据清理更安全**：`removeTree` 现在先判断路径本身——单个文件直接删除（以前会因「不是目录」报错，`.credentials.yaml` 要等整个虚拟目录清理时才删掉），链接只删除链接本身，不进入它指向的真实目录。虚拟 DSH 硬停止时删除凭据也改用它，不再使用会跟随 Windows 联接点的递归删除。
+- **测试**：新增 3 项（多条提示音的裁剪与重命名、设置开关即时生效、单文件与顶层链接的删除）；437 项测试与 npm run check 通过。
+
+- **Trimming one alert sound no longer overwrites the others**: writing the trim back replaced every other row of the sound index with the trimmed sound's old row, so the other sounds vanished from the list (their files stayed on disk). Only the trimmed row changes now. The settings page does not call the trim route yet, so no user was affected.
+- **Turning deep sleep mode back on in the settings needs no restart**: the setting is volatile, and the host does not re-run the plugin when it changes. If DSH started with it off, turning it on later showed the side-panel switch and the deep_sleep tool without their command, which kept answering "not ready yet" until a restart. The layer is now always installed and reads the setting on every use: while it is off no new run can start, and a conversation already on can still be turned off. The in-conversation switch behaves as before.
+- **Safer credential cleanup in the virtual DSH**: `removeTree` now looks at the path itself first. A single file is deleted (it used to fail as "not a directory", so `.credentials.yaml` stayed until the whole virtual home was swept), and a link loses only the link, never the real directory behind it. A hard stop of the virtual DSH now deletes the credentials with it instead of a recursive delete that follows Windows junctions.
+- **Tests**: 3 regressions added (trim and rename with several sounds, the setting read at once, deleting a single file and a top-level link); 437 tests and npm run check passed.
+
 ## 2.6.3 — 2026-11-30
 
 - **设置页按用途分成三个模块**：顶部新增吸顶的分段栏「基础设置」「skill 管理」「卡片功能管理」，点击即时切换，也可以用方向键、Home、End 移动。基础设置放执行环境、深度睡眠开关、通知与提示音、外观和诊断；卡片功能管理放会话卡片、项目卡片、任务卡与移动端卡片；skill 管理放 skill 清单与逐项「模型可见」开关。未保存的环境改动与 skill 搜索词在切换模块时保留。
