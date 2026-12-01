@@ -195,9 +195,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   Object.assign(dictionaries.zh, {
     visualEffects: '界面特效', visualEffectsHint: '使用外部主题或 UI 插件时，建议关闭此开关。',
     sleepSection: '深度睡眠模式',
-    sleepPhase_off: '已关闭', sleepPhase_asking: '一次性提问中', sleepPhase_ready: '等待确认卡', sleepPhase_confirming: '等待确认', sleepPhase_running: '无人值守运行中', sleepPhase_done: '已结束',
     sleepHintOff: '适合长程任务，或不想中途逐项把关时使用：模型把还缺的问题一次问完，你确认设定后它自行运行到目标完成。',
-    sleepHintOn: '无人值守运行中：一轮结束会自动开下一轮；你发消息会暂停，模型就新信息重新提问并确认。',
     sleepFailed: '切换失败', questionBatch: '第 {index}/{total} 张',
     sleepSwitch: '深度睡眠模式', sleepSwitchHint: '侧边栏开关与 deep_sleep 工具；关闭后开关不出现，模型也没有这个工具。',
     jobsTitle: '后台任务', jobsEmpty: '本会话暂无后台任务。', jobsMore: '另有 {count} 个在运行', jobsRunningCount: '{count} 运行中', jobsDoneCount: '{count} 已结束', jobsFailedCount: '{count} 失败', jobsShowRecent: '查看最近结束的任务', jobsHideRecent: '收起最近结束的任务',
@@ -241,10 +239,6 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     cardLabel: '对话卡片', cardStopDefault: '停止', cardDismiss: '关闭',
     virtualTitle: '虚拟 DSH 环境', virtualStart: '启动虚拟 DSH', virtualOpen: '在侧栏打开', virtualStop: '停止',
     virtualHint: '一个全新的 DSH：宿主版本、插件、Skill 和设置与当前一致，不含会话、工作区和记忆。在右侧栏里操作，停止后自动清理。',
-    virtualState_stopped: '未运行', virtualState_preparing: '正在复制环境…', virtualState_installing: '正在安装插件…', 'virtualState_adding package': '正在安装测试包…',
-    virtualState_starting: '正在启动…', virtualState_running: '运行中', virtualState_stopping: '正在停止…', virtualState_failed: '启动失败', virtualState_unknown: '读取状态…',
-    virtualTesting: '含测试包：{name}', virtualAdded: '额外插件：{names}', virtualState_restarting: '正在重启…',
-    virtualStep_preparing: '复制环境', virtualStep_installing: '安装插件', 'virtualStep_adding package': '安装测试包', virtualStep_starting: '启动', virtualStep_running: '运行中',
     creativeSwitch: '深度创造模式', creativeHint: '新建深度 PTC 会话时生效，可在独立 DSH 中测试插件。',
     cardLiveLabel: '等待你操作的卡片', cardLiveNote: '模型在等你回答，同时继续做不依赖答案的部分；回答会立刻送到它手上。',
     cardStopping: '正在处理…', cardStopped: '已执行', cardFailed: '执行失败', cardDismissed: '已关闭',
@@ -268,7 +262,6 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     briefTitle: '本次任务', briefGoal: '目标', briefConstraint: '约束', briefAcceptance: '验收', briefContext: '背景', briefQuestion: '待确认',
     briefBasisUser: '原话', briefBasisInferred: '推断', briefBasisConfirmed: '已确认', briefDone: '已完成',
     briefConfirmOne: '确认', briefEdit: '改', briefRemove: '删', briefMarkDone: '完成', briefReopen: '重开', briefSave: '保存',
-   
     briefAdd: '+ 添加一条', briefAddPlaceholder: '一条目标、约束或验收标准', briefSection: '分区', briefFrom: '出自消息 {ref}',
     briefMessage: '第 {turn} 轮的消息', briefCovered: '已整理 {covered}/{total} 段', briefUnfiled: '未归档原文',
     briefCondensed: '已移出上下文', briefCondensedHint: '模型上下文里这条消息已换成任务卡替身；原话仍在聊天和会话记录中，模型需要时可以读回。',
@@ -425,24 +418,21 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     projectPanelGuideHint: "在主对话里由模型提问，引导你建立或完善特点卡片；模型正在工作时也会立刻收到",
     projectPanelGuideSent: "已发到主对话，模型会在那里引导你。",
     projectPanelNoTab: "找不到特点卡片页，请先打开这个对话。",
-    accessTitle: "访问权限",
-    accessHint: "选择这个对话还能读取哪些相关文件夹（工作区）的特点卡片；只对当前对话生效",
+    accessTitle: "编辑特点卡片作用范围",
+    accessHint: "选择当前对话还读取哪些相关文件夹（工作区）的特点卡片，以只读方式进入上下文；只对当前对话生效",
     accessOnlySelf: "仅本工作区",
     accessLinked: "本工作区 + {count} 个",
-    accessNoChildren: "父文件夹默认不访问子文件夹的特点卡片",
+    accessNoChildren: "父文件夹默认不读取子文件夹的特点卡片",
     accessNoChildrenHint: "打开后每一层只负责自己这一层：子文件夹的卡片也要勾选才会读取",
-    accessRaise: "显示更上层文件夹",
-    accessSelf: "本工作区 · 始终可读",
-    accessParent: "父文件夹",
-    accessAncestor: "上层文件夹",
-    accessChild: "子文件夹",
-    accessNested: "更深的子文件夹",
-    accessSibling: "同级文件夹",
+    accessRaise: "更上层文件夹",
+    accessSelf: "本工作区",
+    accessAlways: "始终可读",
+    accessSiblings: "{count} 个同级文件夹",
+    accessOthers: "其他 {count} 个文件夹",
+    accessTicked: "已勾选 {count}",
     accessCards: "{count} 张卡片",
-    accessNoCards: "无卡片",
     accessExpand: "展开",
     accessCollapse: "收起",
-    accessNote: "勾选的文件夹的卡片以只读方式进入当前对话；同一工作区的其他对话不受影响。",
     projectMsgGuideFirst: "请在这个对话里引导我为项目建立特点卡片：先用 project_cards read 和工作区里的 AGENTS.md / README 了解现状，再按当前提问设置一次问我几个关键问题（技术栈、代码规范、约束、协作方式）。根据回答用 project_cards propose 提交卡片，我在特点卡片页批准。",
     projectMsgGuideMore: "请在这个对话里引导我完善现有的特点卡片：先用 project_cards read 看看哪些地方缺失、含糊或过时，再按当前提问设置问我需要补充的内容。根据回答用 project_cards propose 提交修改，我在特点卡片页批准。",
     panelLocation: "面板位置",
@@ -502,10 +492,6 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     cardLabel: 'Conversation cards', cardStopDefault: 'Stop', cardDismiss: 'Dismiss',
     virtualTitle: 'Virtual DSH', virtualStart: 'Start virtual DSH', virtualOpen: 'Open in sidebar', virtualStop: 'Stop',
     virtualHint: 'A fresh DSH with the same host version, plugins, skills and settings as this one, without sessions, workspaces or memory. Use it in the right sidebar; it is cleaned up when stopped.',
-    virtualState_stopped: 'Not running', virtualState_preparing: 'Copying the environment…', virtualState_installing: 'Installing plugins…', 'virtualState_adding package': 'Installing the test package…',
-    virtualState_starting: 'Starting…', virtualState_running: 'Running', virtualState_stopping: 'Stopping…', virtualState_failed: 'Failed to start', virtualState_unknown: 'Reading status…',
-    virtualTesting: 'With test package: {name}', virtualAdded: 'Extra plugins: {names}', virtualState_restarting: 'Restarting…',
-    virtualStep_preparing: 'Copy environment', virtualStep_installing: 'Install plugins', 'virtualStep_adding package': 'Install test package', virtualStep_starting: 'Start', virtualStep_running: 'Running',
     creativeSwitch: 'Deep creative mode', creativeHint: 'Applies to new Deep PTC chats. Test plugins in a separate DSH instance.',
     cardLiveLabel: 'Cards waiting for you', cardLiveNote: 'The model is waiting for your answer and keeps working on what does not depend on it; your answer reaches it at once.',
     cardStopping: 'Working…', cardStopped: 'Done', cardFailed: 'Failed', cardDismissed: 'Dismissed',
@@ -513,9 +499,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     noticeSound: 'Card sound', noticeSoundHint: 'Rings once when a card waits for your answer, choice or confirmation.',
     noticeDone: 'Task end sound', noticeDoneHint: 'Rings once when a Deep PTC turn ends, not when you stop it yourself.',
     sleepSection: 'Deep sleep mode',
-    sleepPhase_off: 'Off', sleepPhase_asking: 'Gathering questions', sleepPhase_ready: 'Ready to confirm', sleepPhase_confirming: 'Waiting for confirmation', sleepPhase_running: 'Running unattended', sleepPhase_done: 'Finished',
     sleepHintOff: 'For long-running work, or when you would rather not gate every detail: the model asks every open question once, and after you confirm the settings it runs on its own until the objective is complete.',
-    sleepHintOn: 'Running unattended: each finished turn starts the next round; a message from you pauses it so the model can ask about the new information and confirm again.',
     sleepFailed: 'Could not switch', questionBatch: 'Card {index}/{total}',
     sleepSwitch: 'Deep sleep mode', sleepSwitchHint: 'The side-panel switch and the deep_sleep tool; when off, neither exists.',
     soundSection: 'Sounds',
@@ -691,24 +675,21 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     projectPanelGuideHint: "The model asks you questions in the main conversation to set up or refine the cards; it receives this at once, even mid-task",
     projectPanelGuideSent: "Sent to the main conversation; the model guides you there.",
     projectPanelNoTab: "The Project cards view is not available; open this conversation first.",
-    accessTitle: "Access",
-    accessHint: "Choose which related folders' (workspaces') project cards this conversation also reads; applies to this conversation only",
+    accessTitle: "Edit project card scope",
+    accessHint: "Choose which related folders' (workspaces') project cards this conversation also reads, read-only; applies to this conversation only",
     accessOnlySelf: "This workspace only",
     accessLinked: "This workspace + {count}",
     accessNoChildren: "Parent folders don't read child folders' cards by default",
     accessNoChildrenHint: "When on, each level covers only itself: a child folder's cards are read only when ticked",
-    accessRaise: "Show higher folders",
-    accessSelf: "This workspace · always read",
-    accessParent: "Parent",
-    accessAncestor: "Higher folder",
-    accessChild: "Child",
-    accessNested: "Deeper child",
-    accessSibling: "Sibling",
+    accessRaise: "Higher folders",
+    accessSelf: "This workspace",
+    accessAlways: "Always read",
+    accessSiblings: "{count} sibling folders",
+    accessOthers: "{count} other folders",
+    accessTicked: "{count} ticked",
     accessCards: "{count} cards",
-    accessNoCards: "No cards",
     accessExpand: "Expand",
     accessCollapse: "Collapse",
-    accessNote: "Ticked folders' cards reach this conversation read-only; other conversations in this workspace keep their own choice.",
     projectMsgGuideFirst: "Please guide me through setting up project cards here: read the current state with project_cards read and the workspace AGENTS.md / README, then follow the current asking settings to ask me a few key questions together (stack, conventions, constraints, how I work). Propose the cards with project_cards propose; I approve them in the Project cards view.",
     projectMsgGuideMore: "Please guide me through refining the existing project cards here: check with project_cards read what is missing, vague or outdated, then follow the current asking settings to ask me what to add. Propose the changes with project_cards propose; I approve them in the Project cards view.",
     panelLocation: "Panel location",
@@ -1907,7 +1888,6 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   }
 
   const VIRTUAL_BUSY = ['preparing', 'installing', 'adding package', 'starting', 'restarting', 'stopping'];
-  const VIRTUAL_STEPS = ['preparing', 'installing', 'adding package', 'starting', 'running'];
   function VirtualDshCard({ runVirtual, useProjection, t }) {
     // The server pushes every change through this projection, whoever started the virtual DSH; the
     // command answer only fills in until the first push arrives.
@@ -1936,19 +1916,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     const state = status.state ?? 'unknown';
     const running = state === 'running';
     const busy = pending || VIRTUAL_BUSY.includes(state);
-    const steps = VIRTUAL_STEPS.filter(step => step !== 'adding package' || status.package);
-    const at = steps.indexOf(state === 'restarting' ? 'starting' : state);
-    const added = Array.isArray(status.added) ? status.added : [];
-    const name = typeof status.package === 'string' ? status.package.split(/[\\/]/u).pop() : '';
     return h('div', { className: 'dpt-virtual', 'data-state': state, 'aria-label': t('virtualTitle') },
       h('div', { className: 'dpt-virtual-head' },
         h('span', { className: 'dpt-virtual-dot', 'data-state': state, 'aria-hidden': 'true' }),
-        h('span', { className: 'dpt-virtual-title', title: t('virtualHint') }, t('virtualTitle')),
-        h('span', { className: 'dpt-virtual-badge', 'data-state': state, role: 'status' }, t('virtualState_' + state))),
-      !running && (at >= 0 || state === 'restarting') ? h('ol', { className: 'dpt-virtual-steps' }, ...steps.map((step, index) =>
-        h('li', { key: step, 'data-step': index < at ? 'done' : index === at ? 'active' : 'todo' }, t('virtualStep_' + step)))) : null,
-      name || added.length ? h('p', { className: 'dpt-side-note' }, [name ? tf(t, 'virtualTesting', { name }) : '',
-        added.length ? tf(t, 'virtualAdded', { names: added.map(row => row.name).join('、') }) : ''].filter(Boolean).join(' · ')) : null,
+        h('span', { className: 'dpt-virtual-title', title: t('virtualHint') }, t('virtualTitle'))),
       state === 'failed' && status.error ? h('p', { className: 'dpt-virtual-error', role: 'alert' }, String(status.error).slice(0, 300)) : null,
       h('div', { className: 'dpt-side-buttons' },
         running ? h('button', { type: 'button', className: 'dpt-btn', 'data-primary': '', onClick: open }, t('virtualOpen'))
@@ -1989,15 +1960,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     const without = (list, node) => list.filter(path => pathKey(path) !== pathKey(node.path));
     const byDefault = node => nested(node) && !access.noChildren;
     const reads = node => node === self || (byDefault(node) ? !listed(access.exclude, node) : listed(access.include, node));
-    const relation = node => {
-      if (node === self) return 'accessSelf';
-      if (nested(node)) return parentOf(node) === self ? 'accessChild' : 'accessNested';
-      if (node === ancestors[0]) return 'accessParent';
-      if (ancestors.includes(node)) return 'accessAncestor';
-      return parentOf(node) === parentOf(self) ? 'accessSibling' : undefined;
-    };
     return {
-      self, ancestors, reads, relation,
+      self, ancestors, reads,
       top: children.get('') ?? [],
       kidsOf: node => children.get(pathKey(node.path)) ?? [],
       onPath: node => node === self || ancestors.includes(node),
@@ -2011,8 +1975,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     };
   }
 
-  // The tree starts one level up, so the parent, the siblings and the children show at once; higher
-  // folders and deeper children open on request.
+  // A small folder tree drawn with connector lines. By default it shows only the parent, this
+  // workspace and its children: the other folders beside the path fold into one row, and higher
+  // folders and deeper children open on request. Few people change this, so it stays compact.
   function ProjectAccess({ project, runProject, t }) {
     const [open, setOpen] = React.useState(false);
     const [up, setUp] = React.useState(1);
@@ -2041,36 +2006,51 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       if (!next.delete(key)) next.add(key);
       return next;
     });
-    function row(node, depth) {
+    // One level of folders. Where the path to this workspace passes through, the folders beside it
+    // fold into one row; elsewhere every folder shows.
+    function branch(nodes, key, beside) {
+      const path = nodes.find(node => tree.onPath(node));
+      if (path === undefined) return nodes.map(item);
+      const others = nodes.filter(node => node !== path);
+      if (others.length === 0) return [item(path)];
+      const shown = expanded.has(key);
+      const ticked = others.filter(tree.reads).length;
+      const words = [tf(t, beside ? 'accessSiblings' : 'accessOthers', { count: others.length }), ticked ? tf(t, 'accessTicked', { count: ticked }) : ''].filter(Boolean).join(' · ');
+      return [item(path),
+        h('li', { key: 'more:' + key, className: 'dpt-access-item' },
+          h('button', { type: 'button', className: 'dpt-access-more', 'aria-expanded': shown, onClick: () => flip(key) }, (shown ? '▾ ' : '▸ ') + words),
+          shown ? h('ul', { className: 'dpt-access-list' }, others.map(item)) : null)];
+    }
+    function item(node) {
       const kids = tree.kidsOf(node);
       const key = pathKey(node.path);
       const fixed = tree.onPath(node);
       const shown = kids.length > 0 && (fixed || expanded.has(key));
       const count = Number(node.cards) || 0;
-      const relation = tree.relation(node);
-      const meta = [relation ? t(relation) : '', count > 0 ? tf(t, 'accessCards', { count }) : t('accessNoCards')].filter(Boolean).join(' · ');
-      const twist = kids.length === 0 || fixed
-        ? h('span', { className: 'dpt-access-twist', 'aria-hidden': 'true' }, shown ? '▾' : '')
-        : h('button', { type: 'button', className: 'dpt-access-twist', 'aria-expanded': shown, 'aria-label': t(shown ? 'accessCollapse' : 'accessExpand'), onClick: () => flip(key) }, shown ? '▾' : '▸');
-      return h(React.Fragment, { key },
-        h('li', { className: 'dpt-access-row', 'data-self': node === tree.self ? '' : undefined, style: { '--dpt-depth': depth } }, twist,
-          h('label', { className: 'dpt-access-label', title: node.path },
-            h('input', { type: 'checkbox', checked: tree.reads(node), disabled: node === tree.self || busy, onChange: () => { void save(tree.toggled(node)); } }),
+      const self = node === tree.self;
+      return h('li', { key, className: 'dpt-access-item' },
+        h('div', { className: 'dpt-access-row', 'data-self': self ? '' : undefined },
+          h('label', { className: 'dpt-access-label', title: self ? node.path + '\n' + t('accessAlways') : node.path },
+            h('input', { type: 'checkbox', checked: tree.reads(node), disabled: self || busy, onChange: () => { void save(tree.toggled(node)); } }),
             h('span', { className: 'dpt-access-name' }, node.title),
-            h('span', { className: 'dpt-access-meta' }, meta))),
-        shown ? kids.map(kid => row(kid, depth + 1)) : null);
+            self ? h('span', { className: 'dpt-access-tag' }, t('accessSelf')) : null),
+          kids.length > 0 && !fixed
+            ? h('button', { type: 'button', className: 'dpt-access-twist', 'aria-expanded': shown, 'aria-label': t(shown ? 'accessCollapse' : 'accessExpand'), onClick: () => flip(key) }, shown ? '▾' : '▸')
+            : null,
+          count > 0 ? h('span', { className: 'dpt-access-count', title: tf(t, 'accessCards', { count }) }, count) : null),
+        shown ? h('ul', { className: 'dpt-access-list' },
+          fixed && !self ? branch(kids, 'kids:' + key, node === tree.ancestors[0]) : kids.map(item)) : null);
     }
     return h('div', { className: 'dpt-access' },
       h('button', { type: 'button', className: 'dpt-access-head', 'aria-expanded': open, title: t('accessHint'), onClick: () => setOpen(!open) },
         h('span', null, (open ? '▾ ' : '▸ ') + t('accessTitle')),
         h('span', { className: 'dpt-side-hint' }, tree.linked === 0 ? t('accessOnlySelf') : tf(t, 'accessLinked', { count: tree.linked }))),
       open ? h('div', { className: 'dpt-access-body' },
+        canRaise ? h('button', { type: 'button', className: 'dpt-access-raise', onClick: () => setUp(up + 1) }, '↑ ' + t('accessRaise')) : null,
+        h('ul', { className: 'dpt-access-tree', role: 'list' }, branch(roots, 'roots', tree.self.parent == null)),
         h('label', { className: 'dpt-access-option', title: t('accessNoChildrenHint') },
           h('input', { type: 'checkbox', checked: access.noChildren, disabled: busy, onChange: () => { void save({ ...access, noChildren: !access.noChildren }); } }),
           h('span', null, t('accessNoChildren'))),
-        canRaise ? h('button', { type: 'button', className: 'dpt-access-raise', onClick: () => setUp(up + 1) }, t('accessRaise')) : null,
-        h('ul', { className: 'dpt-access-tree', role: 'list' }, roots.map(node => row(node, 0))),
-        h('p', { className: 'dpt-side-note' }, t('accessNote')),
         error ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, error) : null) : null);
   }
 
@@ -2114,15 +2094,13 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   }
 
   // One conversation's environment, subagents, jobs, outputs, SSH and tool state.
-  // Deep sleep mode: the same switch and label row as Deep creative mode, plus the state the host
-  // folds from the session log. Turning it on only arms the mode; the model asks the batch and the
-  // user's confirmation starts the run.
+  // Deep sleep mode: the same switch and label row as Deep creative mode. Turning it on only arms the
+  // mode; the model asks the batch and the user's confirmation starts the run.
   function DeepSleepSection({ sessionId, useProjection, runSleep, t }) {
     const state = projectionValue(useProjection, 'deepPtcSleep');
     const [busy, setBusy] = React.useState(false);
     const [message, setMessage] = React.useState();
     const on = state?.on === true;
-    const phase = on ? state.phase : 'off';
     const ready = typeof runSleep === 'function';
     async function toggle(next) {
       if (!ready) return;
@@ -2140,13 +2118,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         setBusy(false);
       }
     }
-    // One short phrase: the objective, the counters and the round belong to the conversation's own
-    // cards, not repeated in the sidebar.
-    const note = on ? t(`sleepPhase_${phase}`) : t('sleepHintOff');
+    // The description stays the same whatever the phase: progress belongs to the conversation's own
+    // cards, not to the sidebar.
     return h('section', { className: 'dpt-side-section dpt-side-sleep', 'aria-label': t('sleepSection'), 'data-on': on ? '' : undefined },
-      h('div', { className: 'dpt-side-label' }, h('span', { title: on ? t('sleepHintOn') : t('sleepHintOff') }, t('sleepSection')),
+      h('div', { className: 'dpt-side-label' }, h('span', null, t('sleepSection')),
         h(SkillSwitch, { on, label: t('sleepSection'), disabled: busy || !ready, onChange: next => { void toggle(next); } })),
-      h('p', { className: 'dpt-side-note' }, note),
+      h('p', { className: 'dpt-side-note' }, t('sleepHintOff')),
       message ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, message) : null);
   }
 
