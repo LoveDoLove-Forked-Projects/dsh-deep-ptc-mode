@@ -1,5 +1,19 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.6 · 2026-12-01
+
+- Windows、Node 24：455 项测试与 npm run check 通过。新增 9 项（其中两项在去掉对应修复后失败）：被占序号的下一题重新发出、晚到卡片的二次检查，以及关系树的范围与关系、读取规则（本工作区始终可读、子文件夹默认可读与排除、「父文件夹默认不访问子文件夹」）、访问记录校验与折叠、关联卡片只读且总量有上限、同一工作区两个会话各自的选择与 project_cards read、面板关系树的展开与保存、提问卡等待时的会话列表提示点。
+- 虚拟 DSH（2.6.6 候选，不带凭据）实测：注册 top、top/app、top/app/child、top/app/child/deep、top/lib 五个工作区；在 app 的深度 PTC 会话里，「访问权限」显示 top（父文件夹）、app（本工作区，勾选且不可取消）、child（子文件夹，默认勾选）、lib（同级文件夹），摘要为「本工作区 + 2 个」；勾选 lib 后变为 + 3 个，打开「父文件夹默认不访问子文件夹的特点卡片」后 child 取消、变为 + 1 个；刷新页面后选择保留；同一工作区新开的第二个会话仍是默认的 + 2 个；展开 child 后显示 deep（更深的子文件夹，默认勾选）；控制台无错误，聊天中不出现命令行。
+- 弹窗兜底实测：用真实的 popup.ps1 显示一张内容无法绘制的卡片（进度条比例为非数字），完整渲染在第 159 行抛错后改显示简版提示，未回报 hide，进程正常退出。
+- 会话列表提示点按宿主源码核对（会话列表只按待处理交互的 kind 显示「等待回答」，宿主的提问与审批优先级为 0，深度 PTC 用 -1）；虚拟 DSH 不带凭据无法让模型发卡片，未做端到端实测。
+- 未安装到活动 profile。
+
+- Windows and Node 24: 455 tests and npm run check passed. Nine regressions added (two of them fail without their fix): re-posting a next question whose number was taken, the second look for a late card, and the family's scope and relations, the reading rule (own workspace always, nested by default and excludable, the "parent doesn't read children" switch), access record validation and folding, read-only linked cards with a total bound, two conversations of one workspace with their own choice plus project_cards read, the panel tree's expansion and saving, and the session-list dot while a question card waits.
+- Virtual DSH (2.6.6 candidate, no credentials): with workspaces top, top/app, top/app/child, top/app/child/deep and top/lib registered, the Access tree of a Deep PTC conversation in app showed top (parent), app (this workspace, ticked and locked), child (child, ticked by default) and lib (sibling), summarised as "This workspace + 2". Ticking lib made it + 3; turning on "Parent folders don't read child folders' cards by default" unticked child, giving + 1; the choice survived a page reload; a second conversation in the same workspace still showed the default + 2; expanding child showed deep (deeper child, ticked by default). No console errors, and no command rows in the chat.
+- Notice fallback, run for real: popup.ps1 was given a card it cannot draw (a non-numeric meter share); the full render threw at line 159, the minimal notice was shown instead, no hide was reported, and the process exited cleanly.
+- The session-list dot was checked against the host source (the list shows "waiting for an answer" from the pending interaction's kind; host questions and approvals rank 0, Deep PTC ranks -1). Without credentials the virtual DSH cannot make the model post a card, so it was not tested end to end.
+- Not installed into the active profile.
+
 ## 2.6.5 · 2026-12-01
 
 - Windows、Node 24：446 项测试（445 通过、1 跳过）与 npm run check 通过。新增 9 项：工作区归属匹配、嵌套工作区取最长包含匹配、子目录会话归属、无工作区服务时回退、嵌套工作区读隔离、写隔离与面板路径。

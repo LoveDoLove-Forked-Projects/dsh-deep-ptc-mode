@@ -215,10 +215,11 @@ test('notices run only where the host shares the screen with the user', () => {
   assert.equal(nativeNotices({}, ['node', 'dsh/cli.js'], 'win32', {}), false);
 });
 
-test('the notice process restarts on demand and gives up after repeated failures', async () => {
+test('the notice process restarts on demand, rests after repeated failures, then tries again', async () => {
   const started = [];
   const events = [];
-  const popup = createPopup({ onEvent: message => events.push(message), idleMs: 30, start: () => {
+  let clock = 0;
+  const popup = createPopup({ onEvent: message => events.push(message), idleMs: 30, coolDownMs: 1000, now: () => clock, start: () => {
     const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough() });
     child.written = ''; child.stdin.on('data', data => { child.written += data; });
     started.push(child);
@@ -231,8 +232,15 @@ test('the notice process restarts on demand and gives up after repeated failures
   assert.deepEqual(started[0].written.trim().split('\n').map(line => JSON.parse(line).op), ['show', 'close']);
   assert.equal(started[0].stdin.writableEnded, true, 'an idle process is let go');
   for (let i = 0; i < 4; i++) { popup.show({ op: 'show', id: 'b' + i }); started.at(-1).emit('exit', 1); }
-  assert.equal(started.length, 4, 'three failures end the attempts');
+  assert.equal(started.length, 4, 'three failures pause the attempts');
   assert.ok(events.some(message => message.event === 'hide'));
+  clock = 999;
+  popup.show({ op: 'show', id: 'c' });
+  assert.equal(started.length, 4, 'still resting');
+  clock = 1001;
+  popup.show({ op: 'show', id: 'd' });
+  assert.equal(started.length, 5, 'after the rest the notice is tried again');
+  popup.stop();
 });
 
 test('charts reach the notice as labelled bars', () => {
@@ -241,4 +249,19 @@ test('charts reach the notice as labelled bars', () => {
   const notice = JSON.parse(JSON.stringify(noticeFor(entry, 'zh')));
   assert.deepEqual(notice.buttons.map(button => button.id), ['set', 'del']);
   assert.equal(notice.fields[0].value, '07:30');
+});
+
+test('a card folded after the first look still opens its decision', async () => {
+  const h = host();
+  const attention = installAttention(h.ctx, { language: 'zh' });
+  const opened = [];
+  attention.onOpen(entry => opened.push(entry.key));
+  const folded = foldCardsState(h.state.current, { type: CARDS_EVENT, seq: 50, data: records.show(h.state.current, 'late', question) });
+  // A record event arrives while the projection does not show the card yet.
+  h.apply({ type: 'turn/start', data: { turn: 1 } });
+  await wait(100);
+  assert.deepEqual(opened, []);
+  h.state.current = folded;
+  await wait(900);
+  assert.equal(opened.length, 1, 'the second look finds it');
 });

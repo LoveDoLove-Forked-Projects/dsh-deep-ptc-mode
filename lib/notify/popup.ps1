@@ -512,9 +512,25 @@ $script:soundTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:soundTimer.Interval = [TimeSpan]::FromMilliseconds(60)
 $script:soundTimer.Add_Tick({ TickSounds })
 $script:soundTimer.Start()
+# A card whose content cannot be drawn still announces itself with its title and the way back to DSH;
+# if even that fails, the host learns that nothing is shown.
+function ShowSafely($data) {
+  $id = [string]$data.id
+  try { ShowNotice $data; return } catch { [Console]::Error.WriteLine('notice fallback: ' + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber) }
+  try {
+    if ($open.Contains($id)) { $open.Remove($id) }
+    if ($at.id -eq $id) { $at.id = $(if ($open.Count -gt 0) { @($open.Keys)[0] } else { $null }); $at.step = 0 }
+    ShowNotice ([pscustomobject]@{ op = 'show'; id = $id; kicker = [string]$data.kicker; title = [string]$data.title; subtitle = ''; tone = [string]$data.tone
+      blocks = @(); note = ''; fields = @(); buttons = @(); labels = $data.labels })
+  } catch {
+    [Console]::Error.WriteLine('notice failed: ' + $_.Exception.Message)
+    if ($open.Contains($id)) { if ($ui) { Drop $id } else { $open.Remove($id) } }
+    Send @{ event = 'hide'; id = $id }
+  }
+}
 function Handle($message) {
   switch ($message.op) {
-    'show' { if (-not ($message.unless -and (ForegroundIs ([string]$message.unless)))) { ShowNotice $message } else { Send @{ event = 'hide'; id = [string]$message.id } } }
+    'show' { if (-not ($message.unless -and (ForegroundIs ([string]$message.unless)))) { ShowSafely $message } else { Send @{ event = 'hide'; id = [string]$message.id } } }
     'close' { Drop ([string]$message.id) }
     'error' {
       if ($open.Contains([string]$message.id)) { $entry = $open[[string]$message.id]; $entry.error = [string]$message.text; $entry.busy = $false; if ($at.id -eq $entry.id) { Render } }
