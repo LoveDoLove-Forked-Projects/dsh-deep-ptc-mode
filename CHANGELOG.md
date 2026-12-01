@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.7 — 2026-12-01
+
+- **特点卡片作用范围改为折线树、默认更精简**：「访问权限」更名为「编辑特点卡片作用范围」，避免与 DSH 的访问权限混淆。文件夹关系改用折线连接，上下层一目了然；默认只显示父文件夹、本工作区和它的子文件夹，同级文件夹收进一行「N 个同级文件夹」（有勾选时显示已勾选数），点开才列出；更上层文件夹的其他子文件夹同样收起。本工作区用小标签标出，卡片数改为右侧的小计数，去掉了每行的关系说明和底部说明文字。
+- **深度睡眠与虚拟 DSH 的说明不再随进度变化**：深度睡眠模式的说明始终是开启前那一句，不再显示「一次性提问中」「无人值守运行中」等阶段；虚拟 DSH 卡片只保留标题和按钮，去掉状态标签、步骤条和测试包说明，启动失败时仍显示原因。
+- **测试**：更新面板关系树与深度睡眠的用例，新增虚拟 DSH 卡片不显示进度文字的用例；456 项测试与 npm run check 通过。
+
+- **Project card scope as a line tree, more compact by default**: "Access" is renamed "Edit project card scope" so it is not mistaken for DSH's own access permissions. Folders are joined by connector lines; by default only the parent, this workspace and its children show, and the sibling folders fold into one "N sibling folders" row (with the ticked count) that opens on click; the other folders under higher ancestors fold the same way. This workspace has a small tag, the card count is a small number at the row's end, and the per-row relation labels and the footnote are gone.
+- **Deep sleep and the virtual DSH no longer narrate progress**: the deep sleep description stays the sentence shown before it is turned on, without phases such as "Gathering questions" or "Running unattended"; the virtual DSH card keeps its title and buttons only, without the state badge, the step bar or the test-package line, and still shows the reason when it fails to start.
+- **Tests**: the panel tree and deep sleep cases updated, and a case added for the virtual DSH card showing no progress text; 456 tests and npm run check passed.
+
 ## 2.6.6 — 2026-12-01
 
 - **特点卡片的访问权限，按会话设置**：侧边面板「特点卡片」下新增「访问权限」，展开后是本工作区所在的文件夹关系树：默认从父文件夹起显示一层，即父文件夹、同级文件夹和子文件夹；更上层文件夹和更深的子文件夹可以逐级展开。本工作区的卡片始终可读、不能关闭；勾选其他文件夹后，当前会话就会以只读方式读到那里的卡片。父文件夹默认读取嵌套在其中的子文件夹的卡片，可逐个取消；打开「父文件夹默认不访问子文件夹的特点卡片」后，每一层只负责自己这一层，子文件夹也要勾选才会读取。选择保存在会话自己的记录里，同一工作区的两个会话可以不同；子代理沿用父会话的选择。关联卡片进入上下文快照（总量上限 24,000 字符，超出时提示模型去读文件），project_cards read 也会列出它们；写入仍只落到本工作区的文件。没有工作区服务的宿主不显示这一项。

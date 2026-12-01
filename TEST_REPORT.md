@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.7 · 2026-12-01
+
+- Windows、Node 24：456 项测试与 npm run check 通过。更新面板关系树（默认只显示父文件夹、本工作区与子文件夹，同级与更上层的其他文件夹收起后可展开）和深度睡眠说明（运行中与结束后都保持开启前的说明）的用例；新增虚拟 DSH 卡片在安装中不显示状态标签、步骤和测试包说明的用例。
+- 虚拟 DSH（2.6.7 候选，不带凭据）实测：注册 top、top/app、top/app/child、top/app/child/deep、top/lib、top/docs；app 会话中标题为「编辑特点卡片作用范围」，默认显示 top → app（本工作区标签）→ child 的折线树和一行「2 个同级文件夹」；展开后 docs、lib 与 child 下的 deep 都以折线挂在各自的上层下面。
+- 未安装到活动 profile。
+
+- Windows and Node 24: 456 tests and npm run check passed. The panel tree case (by default only the parent, this workspace and its children; siblings and other folders under higher ancestors fold and open on click) and the deep sleep case (the pre-run description while running and after) were updated; a case was added for the virtual DSH card showing no state badge, steps or test-package line while installing.
+- Virtual DSH (2.6.7 candidate, no credentials): with top, top/app, top/app/child, top/app/child/deep, top/lib and top/docs registered, the app conversation showed the title "编辑特点卡片作用范围" and, by default, a line tree top → app (with its tag) → child plus one "2 个同级文件夹" row; opened, docs, lib and deep hung from their parents with connector lines.
+- Not installed into the active profile.
+
 ## 2.6.6 · 2026-12-01
 
 - Windows、Node 24：455 项测试与 npm run check 通过。新增 9 项（其中两项在去掉对应修复后失败）：被占序号的下一题重新发出、晚到卡片的二次检查，以及关系树的范围与关系、读取规则（本工作区始终可读、子文件夹默认可读与排除、「父文件夹默认不访问子文件夹」）、访问记录校验与折叠、关联卡片只读且总量有上限、同一工作区两个会话各自的选择与 project_cards read、面板关系树的展开与保存、提问卡等待时的会话列表提示点。

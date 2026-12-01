@@ -1008,7 +1008,7 @@ test('the side panel switches deep sleep mode on and off, and shows the running 
     const toggle = section.findAllByType('button').find(node => node.props.role === 'switch');
     assert.equal(toggle.props['aria-checked'], true, 'the switch stays on');
     const note = JSON.stringify(section.findAllByType('p').map(node => node.props.children));
-    assert.deepEqual(JSON.parse(note), ['sleepPhase_running'], 'the note is the phase alone; the objective and counters stay out of the sidebar');
+    assert.deepEqual(JSON.parse(note), ['sleepHintOff'], 'the description never changes with the run; progress stays out of the sidebar');
     await act(async () => { toggle.props.onClick(); });
     assert.match(f.calls.at(-1)[1], /^\/deep-ptc-sleep \{"action":"off"\}$/u, 'clicking an on switch turns it off');
   });
@@ -1021,7 +1021,7 @@ test('the panel renders the finished run and the settings gate', async () => {
   await withPanel(f, { sleep: done }, async view => {
     const section = view.root.findAll(node => typeof node.props?.className === 'string' && node.props.className.includes('dpt-side-sleep'))[0];
     assert.ok(section, 'the section still renders after the run');
-    assert.match(JSON.stringify(section.findAllByType('p').map(node => node.props.children)), /sleepPhase_done/u);
+    assert.deepEqual(section.findAllByType('p').map(node => node.props.children), ['sleepHintOff'], 'the same description after the run');
     const toggle = section.findAllByType('button').find(node => node.props.role === 'switch');
     assert.equal(toggle.props['aria-checked'], true, 'the switch stays on');
   });
@@ -1044,23 +1044,44 @@ test('the project section lists related workspaces and saves this conversationâ€
     assert.match(JSON.stringify(view.toJSON()), /accessLinked/u, 'the nested child is read by default');
     await act(async () => head.props.onClick());
     const rows = () => view.root.findAll(item => item.props.className === 'dpt-access-name').map(item => item.props.children);
-    assert.deepEqual(rows(), ['r', 'app', 'child', 'lib'], 'one level up: parent, self, child and sibling; deeper levels stay closed');
-    const box = name => view.root.findAll(item => item.props.className === 'dpt-access-label').find(item => item.props.title.endsWith('/' + name)).findByType('input');
+    const more = () => view.root.findAll(item => item.props.className === 'dpt-access-more');
+    assert.deepEqual(rows(), ['r', 'app', 'child'], 'by default only the parent, this workspace and its children');
+    assert.equal(more().length, 1, 'the sibling folds into one row');
+    assert.match(more()[0].props.children, /accessSiblings/u);
+    const box = name => view.root.findAll(item => item.props.className === 'dpt-access-label').find(item => item.props.title.split('\n')[0].endsWith('/' + name)).findByType('input');
     assert.equal(box('app').props.disabled, true, 'the own workspace is always read');
     assert.equal(box('child').props.checked, true);
+    // Unfold the siblings, then tick one.
+    await act(async () => more()[0].props.onClick());
+    assert.deepEqual(rows(), ['r', 'app', 'child', 'lib']);
     assert.equal(box('lib').props.checked, false);
     await act(async () => box('lib').props.onChange());
     assert.equal(f.calls.at(-1)[1], '/deep-ptc-project ' + JSON.stringify({ op: 'access', include: ['/r/lib'], exclude: ['/r/app/child/deep'], noChildren: false, serverNotice: true }));
-    // Deeper children and higher folders open on request.
-    const closed = view.root.findAll(item => item.props.className === 'dpt-access-twist' && item.props['aria-expanded'] === false && item.props.onClick);
+    // Deeper children open on request.
+    const closed = view.root.findAll(item => item.props.className === 'dpt-access-twist' && item.props['aria-expanded'] === false);
     assert.equal(closed.length, 2, 'child and lib have nested workspaces');
     await act(async () => closed[0].props.onClick());
     assert.deepEqual(rows(), ['r', 'app', 'child', 'deep', 'lib']);
     assert.equal(box('deep').props.checked, false, 'an excluded nested workspace stays unticked');
+    // Higher folders: the other top-level folder folds into its own row.
     await act(async () => view.root.find(item => item.props.className === 'dpt-access-raise').props.onClick());
-    assert.ok(rows().includes('s'), 'the top level shows the other top-level workspaces');
+    assert.equal(rows().includes('s'), false);
+    await act(async () => more().find(item => /accessOthers/u.test(item.props.children)).props.onClick());
+    assert.ok(rows().includes('s'), 'the other top-level folder shows once unfolded');
     const option = view.root.find(item => item.props.className === 'dpt-access-option').findByType('input');
     await act(async () => option.props.onChange());
     assert.match(f.calls.at(-1)[1], /"noChildren":true/u);
+  });
+});
+
+test('the virtual DSH card shows its title and buttons, never a progress text', async () => {
+  const status = { state: 'installing', package: 'C:/tmp/dsh-deep-ptc-mode-9.9.9.tgz', added: [{ name: 'extra' }] };
+  const f = fixture({ snapshot: windows({ pluginLab: true }), outcome: { ok: true, value: { result: { kind: 'success', text: '[dpt:virtual] ' + JSON.stringify(status) } } } });
+  await withPanel(f, {}, async view => {
+    const card = view.root.find(node => node.props.className === 'dpt-virtual');
+    assert.equal(card.props['data-state'], 'installing', 'the status was read');
+    const text = JSON.stringify(card.findAll(node => typeof node.type === 'string').flatMap(node => typeof node.props.children === 'string' ? [node.props.children] : []));
+    assert.doesNotMatch(text, /virtualState_|virtualStep_|9\.9\.9|extra/u, 'no state badge, steps or package line');
+    assert.ok(card.findAllByType('button').some(node => node.props.disabled === true), 'start waits while it is busy');
   });
 });
