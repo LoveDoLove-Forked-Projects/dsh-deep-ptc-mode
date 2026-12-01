@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.5 · 2026-12-01
+
+- Windows、Node 24：446 项测试（445 通过、1 跳过）与 npm run check 通过。新增 9 项：工作区归属匹配、嵌套工作区取最长包含匹配、子目录会话归属、无工作区服务时回退、嵌套工作区读隔离、写隔离与面板路径。
+- 虚拟 DSH（2.6.5 候选）实测：注册父工作区 A 与子目录工作区 B；B 会话的 project_cards read 返回自己的路径且看不到父卡片，写入只生成 B 的文件、父文件哈希不变；A 会话仍读到自己的卡片。
+- 未安装到活动 profile；2.6.5 只发布到 GitHub 与 npm。
+
+- Windows and Node 24: 446 tests (445 passed, 1 skipped) and npm run check passed. Nine regressions added: workspace ownership, the closest enclosing workspace for a nested one, subfolder membership, the fallback without a registry, nested read isolation, write isolation and the panel path.
+- Virtual DSH (2.6.5 candidate): with a parent workspace A and a workspace B in its subfolder registered, a project_cards read in B returned its own path and none of the parent's cards; writing there created only B's file and left the parent's hash unchanged; A still read its own cards.
+- Not installed into the active profile; 2.6.5 was published to GitHub and npm only.
+
 ## 2.6.4 · 2026-11-30
 
 - Windows、Node 24：437 项测试全部通过，npm run check（含实时更新导出检查）通过。新增 3 项：三条提示音中裁剪一条、重命名一条后其余保持原样；设置关闭时拒绝开启深度睡眠、设置打开后无需重装即可开启、设置关闭时仍可关闭；`removeTree` 删除单个文件、只删除顶层链接而不碰其目标、路径不存在时不报错。三项新测试在修复前的代码上均失败。

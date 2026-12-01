@@ -1,12 +1,16 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.6.4**
+[中文](README.zh.md) · MIT · **2.6.5**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.6.5
+
+- **Project cards follow the DSH workspace**: a nested workspace no longer inherits its parent's cards or writes into them; the file is resolved from the workspace root that owns the conversation, with the old upward search kept only for hosts that expose no workspace registry. Share cards across workspaces by placing them at a common workspace root.
 
 ## Changes in 2.6.4
 
@@ -233,7 +237,7 @@ Deep PTC sessions add eleven on-demand skills: DSH operations, local web testing
 
 ## Project cards (1.9.9)
 
-The project's standing rules and records, kept in `PROJECT-CARDS.md` at the workspace root. Like AGENTS.md it lives in the workspace, and other AI tools read it as plain documentation.
+The project's standing rules and records, kept in `PROJECT-CARDS.md` at the workspace root. Like AGENTS.md it lives in the workspace, and other AI tools read it as plain documentation. Each DSH workspace uses its own file at its root: a nested workspace neither inherits its parent's cards nor writes into them; only a host without a workspace registry searches upward.
 
 - **Current file on each request**. The system prompt includes the current `PROJECT-CARDS.md` for DSH conversations in the workspace. User-approved settings take precedence among project documents. Earlier copies quoted in the conversation are historical. The project-card interface is read-only in other modes.
 - **Four kinds**:
