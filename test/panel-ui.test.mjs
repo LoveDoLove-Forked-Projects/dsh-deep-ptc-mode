@@ -96,13 +96,13 @@ const noTools = { v: 1, epoch: 0, blocked: [], report: null };
 
 // Render one conversation's Deep PTC panel (or its capsule) and unmount it even when an assertion
 // fails, so timers never keep the process alive.
-async function withPanel(f, { sessions = {}, tools = noTools, activity, sleep, preset = 'deep-ptc', sessionId = 'deep', entry = f.dock } = {}, body) {
+async function withPanel(f, { sessions = {}, tools = noTools, activity, sleep, project, preset = 'deep-ptc', sessionId = 'deep', entry = f.dock } = {}, body) {
   f.document.sessionId = sessionId;
   const injected = entry.slot.inject(sessionId);
   const jobsStore = injected.hooks?.jobs;
   let view;
   await act(async () => { view = Renderer.create(React.createElement(entry.render, { ...injected, sessionId,
-    useProjection: key => key === 'agentPreset' ? preset : key === 'deepPtcTools' ? tools : key === 'deepPtcActivity' ? activity : key === 'deepPtcSleep' ? sleep : undefined,
+    useProjection: key => key === 'agentPreset' ? preset : key === 'deepPtcTools' ? tools : key === 'deepPtcActivity' ? activity : key === 'deepPtcSleep' ? sleep : key === 'deepPtcProject' ? project : undefined,
     useJobs: jobsStore ? select => select(React.useSyncExternalStore(jobsStore.subscribe, jobsStore.getState)) : undefined,
     useSessionStatus: select => select(new Map()), useSessions: select => select(sessions) })); });
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
@@ -1029,5 +1029,38 @@ test('the panel renders the finished run and the settings gate', async () => {
   await withPanel(fixture({ snapshot: offForm }), {}, async view => {
     assert.equal(view.root.findAll(node => typeof node.props?.className === 'string' && node.props.className.includes('dpt-side-sleep')).length, 0,
       'the section disappears when the feature is switched off');
+  });
+});
+
+test('the project section lists related workspaces and saves this conversation’s access choice', async () => {
+  const f = fixture({ snapshot: windows({ projectCards: true }) });
+  const node = (path, parent, cards = 0) => ({ path, title: path.split('/').at(-1), parent, cards });
+  const project = { v: 1, cards: [], proposals: [], access: { include: [], exclude: ['/r/app/child/deep'], noChildren: false }, family: { self: '/r/app', nodes: [
+    node('/r', null, 1), node('/r/app', '/r', 2), node('/r/app/child', '/r/app', 3), node('/r/app/child/deep', '/r/app/child'),
+    node('/r/lib', '/r', 1), node('/r/lib/inner', '/r/lib'), node('/s', null),
+  ] } };
+  await withPanel(f, { project }, async view => {
+    const head = view.root.find(item => item.props.className === 'dpt-access-head');
+    assert.match(JSON.stringify(view.toJSON()), /accessLinked/u, 'the nested child is read by default');
+    await act(async () => head.props.onClick());
+    const rows = () => view.root.findAll(item => item.props.className === 'dpt-access-name').map(item => item.props.children);
+    assert.deepEqual(rows(), ['r', 'app', 'child', 'lib'], 'one level up: parent, self, child and sibling; deeper levels stay closed');
+    const box = name => view.root.findAll(item => item.props.className === 'dpt-access-label').find(item => item.props.title.endsWith('/' + name)).findByType('input');
+    assert.equal(box('app').props.disabled, true, 'the own workspace is always read');
+    assert.equal(box('child').props.checked, true);
+    assert.equal(box('lib').props.checked, false);
+    await act(async () => box('lib').props.onChange());
+    assert.equal(f.calls.at(-1)[1], '/deep-ptc-project ' + JSON.stringify({ op: 'access', include: ['/r/lib'], exclude: ['/r/app/child/deep'], noChildren: false, serverNotice: true }));
+    // Deeper children and higher folders open on request.
+    const closed = view.root.findAll(item => item.props.className === 'dpt-access-twist' && item.props['aria-expanded'] === false && item.props.onClick);
+    assert.equal(closed.length, 2, 'child and lib have nested workspaces');
+    await act(async () => closed[0].props.onClick());
+    assert.deepEqual(rows(), ['r', 'app', 'child', 'deep', 'lib']);
+    assert.equal(box('deep').props.checked, false, 'an excluded nested workspace stays unticked');
+    await act(async () => view.root.find(item => item.props.className === 'dpt-access-raise').props.onClick());
+    assert.ok(rows().includes('s'), 'the top level shows the other top-level workspaces');
+    const option = view.root.find(item => item.props.className === 'dpt-access-option').findByType('input');
+    await act(async () => option.props.onChange());
+    assert.match(f.calls.at(-1)[1], /"noChildren":true/u);
   });
 });

@@ -13,6 +13,31 @@ export function createNotices() {
     else signal?.addEventListener('abort', abort, { once: true });
   });
 
+  // A held mirror still waits for the user, so the session list shows the host's "waiting for an
+  // answer" dot instead of the running spinner. The host's own question box would publish that, but
+  // it never sees a mirror. Precedence -1: a real host question or approval in the same conversation
+  // stays the one the composer answers.
+  const waiting = { publish: undefined, scopeOf: undefined };
+  let waitingSerial = 0;
+  function markWaiting(owner) {
+    try {
+      const sessionId = waiting.scopeOf?.(owner);
+      if (typeof sessionId !== 'string' || sessionId === '' || typeof waiting.publish !== 'function') return () => {};
+      return waiting.publish({ key: `deep-ptc:${sessionId}:${++waitingSerial}`, kind: 'question', sessionId }, async () => {});
+    } catch { return () => {}; }
+  }
+  function installWaiting(child) {
+    const publish = child.uiSession?.registerPendingInteraction?.(() => -1);
+    if (typeof publish !== 'function' || typeof child.sessions?.scopeOf !== 'function') return;
+    waiting.publish = publish;
+    waiting.scopeOf = owner => child.sessions.scopeOf(owner);
+    child.effect(() => () => {
+      if (waiting.publish !== publish) return;
+      waiting.publish = undefined;
+      waiting.scopeOf = undefined;
+    }, 'deep-ptc: waiting dot');
+  }
+
   // The host's own question box registered before this plugin and answers without passing on, so the
   // listener has to run first. The forwarded event's private name is read from where `$on` put it.
   function listenFirst(child, event, listener) {
@@ -115,7 +140,8 @@ export function createNotices() {
         heard.add(id);
         if (rings('notifySound')) chime('ask', setting);
       }
-      return hold(request.signal);
+      const unmark = markWaiting(this);
+      return hold(request.signal).finally(unmark);
     };
     child.effect(() => listenFirst(child, QUESTION_EVENT, question), 'deep-ptc: mirrored questions');
     const timers = new Map();
@@ -131,5 +157,5 @@ export function createNotices() {
     }, 'deep-ptc: task end sound');
   }
 
-  return { installNotices, isMirror, listenFirst };
+  return { installNotices, installWaiting, isMirror, listenFirst };
 }

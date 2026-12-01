@@ -425,6 +425,24 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     projectPanelGuideHint: "在主对话里由模型提问，引导你建立或完善特点卡片；模型正在工作时也会立刻收到",
     projectPanelGuideSent: "已发到主对话，模型会在那里引导你。",
     projectPanelNoTab: "找不到特点卡片页，请先打开这个对话。",
+    accessTitle: "访问权限",
+    accessHint: "选择这个对话还能读取哪些相关文件夹（工作区）的特点卡片；只对当前对话生效",
+    accessOnlySelf: "仅本工作区",
+    accessLinked: "本工作区 + {count} 个",
+    accessNoChildren: "父文件夹默认不访问子文件夹的特点卡片",
+    accessNoChildrenHint: "打开后每一层只负责自己这一层：子文件夹的卡片也要勾选才会读取",
+    accessRaise: "显示更上层文件夹",
+    accessSelf: "本工作区 · 始终可读",
+    accessParent: "父文件夹",
+    accessAncestor: "上层文件夹",
+    accessChild: "子文件夹",
+    accessNested: "更深的子文件夹",
+    accessSibling: "同级文件夹",
+    accessCards: "{count} 张卡片",
+    accessNoCards: "无卡片",
+    accessExpand: "展开",
+    accessCollapse: "收起",
+    accessNote: "勾选的文件夹的卡片以只读方式进入当前对话；同一工作区的其他对话不受影响。",
     projectMsgGuideFirst: "请在这个对话里引导我为项目建立特点卡片：先用 project_cards read 和工作区里的 AGENTS.md / README 了解现状，再按当前提问设置一次问我几个关键问题（技术栈、代码规范、约束、协作方式）。根据回答用 project_cards propose 提交卡片，我在特点卡片页批准。",
     projectMsgGuideMore: "请在这个对话里引导我完善现有的特点卡片：先用 project_cards read 看看哪些地方缺失、含糊或过时，再按当前提问设置问我需要补充的内容。根据回答用 project_cards propose 提交修改，我在特点卡片页批准。",
     panelLocation: "面板位置",
@@ -673,6 +691,24 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     projectPanelGuideHint: "The model asks you questions in the main conversation to set up or refine the cards; it receives this at once, even mid-task",
     projectPanelGuideSent: "Sent to the main conversation; the model guides you there.",
     projectPanelNoTab: "The Project cards view is not available; open this conversation first.",
+    accessTitle: "Access",
+    accessHint: "Choose which related folders' (workspaces') project cards this conversation also reads; applies to this conversation only",
+    accessOnlySelf: "This workspace only",
+    accessLinked: "This workspace + {count}",
+    accessNoChildren: "Parent folders don't read child folders' cards by default",
+    accessNoChildrenHint: "When on, each level covers only itself: a child folder's cards are read only when ticked",
+    accessRaise: "Show higher folders",
+    accessSelf: "This workspace · always read",
+    accessParent: "Parent",
+    accessAncestor: "Higher folder",
+    accessChild: "Child",
+    accessNested: "Deeper child",
+    accessSibling: "Sibling",
+    accessCards: "{count} cards",
+    accessNoCards: "No cards",
+    accessExpand: "Expand",
+    accessCollapse: "Collapse",
+    accessNote: "Ticked folders' cards reach this conversation read-only; other conversations in this workspace keep their own choice.",
     projectMsgGuideFirst: "Please guide me through setting up project cards here: read the current state with project_cards read and the workspace AGENTS.md / README, then follow the current asking settings to ask me a few key questions together (stack, conventions, constraints, how I work). Propose the cards with project_cards propose; I approve them in the Project cards view.",
     projectMsgGuideMore: "Please guide me through refining the existing project cards here: check with project_cards read what is missing, vague or outdated, then follow the current asking settings to ask me what to add. Propose the changes with project_cards propose; I approve them in the Project cards view.",
     panelLocation: "Panel location",
@@ -1921,6 +1957,123 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           onClick: () => { wantOpen.current = false; void act({ op: 'stop' }); } }, t('virtualStop')) : null));
   }
 
+  // Which related workspaces' project cards this conversation reads (lib/project-access.mjs mirrors
+  // the same rule on the server). The own workspace is always read; nested workspaces are read unless
+  // excluded, or only when ticked once "parent does not read children" is on; any other workspace is
+  // read only when ticked.
+  const pathKey = path => {
+    const text = String(path ?? '').replace(/[\\/]+$/u, '');
+    return /^[A-Za-z]:|\\/u.test(text) ? text.replace(/\//gu, '\\').toLowerCase() : text;
+  };
+
+  /** The family from the project view as a tree, plus the reading rule. Undefined when unusable. */
+  function accessTree(family, access) {
+    if (!family || !Array.isArray(family.nodes)) return undefined;
+    const byKey = new Map(family.nodes.map(node => [pathKey(node.path), node]));
+    const self = byKey.get(pathKey(family.self));
+    if (!self) return undefined;
+    const parentOf = node => node?.parent == null ? undefined : byKey.get(pathKey(node.parent));
+    const children = new Map();
+    for (const node of family.nodes) {
+      const parent = node.parent == null ? '' : pathKey(node.parent);
+      children.set(parent, [...children.get(parent) ?? [], node]);
+    }
+    for (const list of children.values()) list.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    const ancestors = [];
+    for (let node = parentOf(self); node && ancestors.length < 64; node = parentOf(node)) ancestors.push(node);
+    const nested = node => {
+      for (let cursor = parentOf(node), depth = 0; cursor && depth < 64; cursor = parentOf(cursor), depth++) if (cursor === self) return true;
+      return false;
+    };
+    const listed = (list, node) => list.some(path => pathKey(path) === pathKey(node.path));
+    const without = (list, node) => list.filter(path => pathKey(path) !== pathKey(node.path));
+    const byDefault = node => nested(node) && !access.noChildren;
+    const reads = node => node === self || (byDefault(node) ? !listed(access.exclude, node) : listed(access.include, node));
+    const relation = node => {
+      if (node === self) return 'accessSelf';
+      if (nested(node)) return parentOf(node) === self ? 'accessChild' : 'accessNested';
+      if (node === ancestors[0]) return 'accessParent';
+      if (ancestors.includes(node)) return 'accessAncestor';
+      return parentOf(node) === parentOf(self) ? 'accessSibling' : undefined;
+    };
+    return {
+      self, ancestors, reads, relation,
+      top: children.get('') ?? [],
+      kidsOf: node => children.get(pathKey(node.path)) ?? [],
+      onPath: node => node === self || ancestors.includes(node),
+      linked: family.nodes.filter(node => node !== self && reads(node)).length,
+      /** The access choice after flipping one workspace. */
+      toggled(node) {
+        const on = !reads(node);
+        if (byDefault(node)) return { ...access, exclude: on ? without(access.exclude, node) : [...without(access.exclude, node), node.path] };
+        return { ...access, include: on ? [...without(access.include, node), node.path] : without(access.include, node) };
+      },
+    };
+  }
+
+  // The tree starts one level up, so the parent, the siblings and the children show at once; higher
+  // folders and deeper children open on request.
+  function ProjectAccess({ project, runProject, t }) {
+    const [open, setOpen] = React.useState(false);
+    const [up, setUp] = React.useState(1);
+    const [expanded, setExpanded] = React.useState(() => new Set());
+    const [busy, setBusy] = React.useState(false);
+    const [error, setError] = React.useState();
+    const access = { include: [], exclude: [], noChildren: false, ...(project?.access ?? {}) };
+    const tree = accessTree(project?.family, access);
+    if (tree === undefined || typeof runProject !== 'function') return null;
+    const atTop = up > tree.ancestors.length;
+    const roots = atTop ? tree.top : [tree.ancestors[up - 1]];
+    const canRaise = !atTop && (up < tree.ancestors.length || tree.top.length > 1);
+
+    async function save(next) {
+      setBusy(true);
+      setError(undefined);
+      try {
+        const failed = commandError(await runProject({ op: 'access', include: next.include, exclude: next.exclude, noChildren: next.noChildren }), t);
+        if (failed) setError(String(failed).slice(0, 180));
+      } catch (failure) {
+        setError(String(failure?.message ?? failure).slice(0, 180));
+      } finally { setBusy(false); }
+    }
+    const flip = key => setExpanded(previous => {
+      const next = new Set(previous);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+    function row(node, depth) {
+      const kids = tree.kidsOf(node);
+      const key = pathKey(node.path);
+      const fixed = tree.onPath(node);
+      const shown = kids.length > 0 && (fixed || expanded.has(key));
+      const count = Number(node.cards) || 0;
+      const relation = tree.relation(node);
+      const meta = [relation ? t(relation) : '', count > 0 ? tf(t, 'accessCards', { count }) : t('accessNoCards')].filter(Boolean).join(' · ');
+      const twist = kids.length === 0 || fixed
+        ? h('span', { className: 'dpt-access-twist', 'aria-hidden': 'true' }, shown ? '▾' : '')
+        : h('button', { type: 'button', className: 'dpt-access-twist', 'aria-expanded': shown, 'aria-label': t(shown ? 'accessCollapse' : 'accessExpand'), onClick: () => flip(key) }, shown ? '▾' : '▸');
+      return h(React.Fragment, { key },
+        h('li', { className: 'dpt-access-row', 'data-self': node === tree.self ? '' : undefined, style: { '--dpt-depth': depth } }, twist,
+          h('label', { className: 'dpt-access-label', title: node.path },
+            h('input', { type: 'checkbox', checked: tree.reads(node), disabled: node === tree.self || busy, onChange: () => { void save(tree.toggled(node)); } }),
+            h('span', { className: 'dpt-access-name' }, node.title),
+            h('span', { className: 'dpt-access-meta' }, meta))),
+        shown ? kids.map(kid => row(kid, depth + 1)) : null);
+    }
+    return h('div', { className: 'dpt-access' },
+      h('button', { type: 'button', className: 'dpt-access-head', 'aria-expanded': open, title: t('accessHint'), onClick: () => setOpen(!open) },
+        h('span', null, (open ? '▾ ' : '▸ ') + t('accessTitle')),
+        h('span', { className: 'dpt-side-hint' }, tree.linked === 0 ? t('accessOnlySelf') : tf(t, 'accessLinked', { count: tree.linked }))),
+      open ? h('div', { className: 'dpt-access-body' },
+        h('label', { className: 'dpt-access-option', title: t('accessNoChildrenHint') },
+          h('input', { type: 'checkbox', checked: access.noChildren, disabled: busy, onChange: () => { void save({ ...access, noChildren: !access.noChildren }); } }),
+          h('span', null, t('accessNoChildren'))),
+        canRaise ? h('button', { type: 'button', className: 'dpt-access-raise', onClick: () => setUp(up + 1) }, t('accessRaise')) : null,
+        h('ul', { className: 'dpt-access-tree', role: 'list' }, roots.map(node => row(node, 0))),
+        h('p', { className: 'dpt-side-note' }, t('accessNote')),
+        error ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, error) : null) : null);
+  }
+
   // Project cards from the panel: open the editor (the model is not involved), or ask the model to
   // guide setup in the main conversation (first setup or further setup; it asks with question cards).
   function ProjectSection({ sessionId, useProjection, reply, runProject, form, t }) {
@@ -1956,7 +2109,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         h('button', { type: 'button', className: 'dpt-btn', title: t('projectPanelEditHint'), onClick: openEditor }, t('projectPanelEdit')),
         h('button', { type: 'button', className: 'dpt-btn', title: t('projectPanelGuideHint'), onClick: () => { void guide(); } },
           t(cards.length === 0 ? 'projectPanelGuideFirst' : 'projectPanelGuideMore'))),
-      note ? h('p', { className: 'dpt-side-note', role: 'status' }, note) : null);
+      note ? h('p', { className: 'dpt-side-note', role: 'status' }, note) : null,
+      h(ProjectAccess, { key: sessionId, project, runProject, t }));
   }
 
   // One conversation's environment, subagents, jobs, outputs, SSH and tool state.
@@ -2794,6 +2948,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       ctx.inject?.(['remote'], child => installNotices(child, {
         setting: key => formValue(ctx.configForms.get(NS), key), deep: id => SESSIONS.map.get(id)?.preset === 'deep-ptc' }));
     } catch { /* cards keep working without sounds */ }
+    try {
+      ctx.inject?.(['sessions', 'uiSession'], child => installWaiting(child));
+    } catch { /* the session list keeps its running spinner */ }
     ctx.effect(() => injectCss(), `${PLUGIN}: style`);
     ctx.effect(() => watchActiveSession(), `${PLUGIN}: active session`);
     ctx.effect(() => {

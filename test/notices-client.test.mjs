@@ -38,3 +38,30 @@ test('a mirrored question stays open without reaching the host’s question box;
   controller.abort();
   await assert.rejects(held, { code: 'ASK_ABORTED' });
 });
+
+test('a held mirror marks its conversation as waiting for an answer until it settles', async () => {
+  const { child, dispatch } = client();
+  const notices = createNotices();
+  notices.installNotices(child, { setting: () => true, deep: () => true });
+  const published = new Map();
+  let precedence;
+  notices.installWaiting({ effect: fn => fn(), sessions: { scopeOf: () => 'session-a' },
+    uiSession: { registerPendingInteraction(rank) { precedence = rank; return value => { published.set(value.key, value); return () => published.delete(value.key); }; } } });
+  assert.ok(precedence({}) < 0, 'a real host question or approval wins the composer');
+  const controller = new AbortController();
+  const held = dispatch({ questions: [{ id: 'dpt:card:a:1:0:plan' }], signal: controller.signal });
+  await Promise.resolve();
+  assert.deepEqual([...published.values()].map(({ kind, sessionId }) => ({ kind, sessionId })), [{ kind: 'question', sessionId: 'session-a' }]);
+  controller.abort();
+  await assert.rejects(held, { code: 'ASK_ABORTED' });
+  assert.equal(published.size, 0, 'the dot clears when the card settles');
+  // A host without the service keeps the spinner and the mirror still holds.
+  const bare = createNotices();
+  const plain = client();
+  bare.installNotices(plain.child, { setting: () => true, deep: () => true });
+  bare.installWaiting({ effect: fn => fn() });
+  const stop = new AbortController();
+  const still = plain.dispatch({ questions: [{ id: 'dpt:x' }], signal: stop.signal });
+  stop.abort();
+  await assert.rejects(still, { code: 'ASK_ABORTED' });
+});

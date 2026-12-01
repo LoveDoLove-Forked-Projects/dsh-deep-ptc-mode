@@ -7,7 +7,7 @@ import { latestOf } from '../lib/card-state.mjs';
 import { apply as applyQuestionTool } from '../lib/question-tool.mjs';
 
 // A minimal host whose projection folds every appended event, like the real session projection.
-function fakeHost() {
+function fakeHost({ beforeAppend } = {}) {
   const states = new Map();
   const handlers = new Map();
   const registered = new Map();
@@ -33,7 +33,7 @@ function fakeHost() {
   const emit = (session, type, data) => {
     states.set(session, projection.apply(states.get(session) ?? projection.init(), { type, data }));
   };
-  const records = async () => (session, type, value) => { serializable(value); emit(session, type, value); };
+  const records = async () => (session, type, value) => { serializable(value); beforeAppend?.(session, type, value, emit, projection); emit(session, type, value); };
   const turn = (session, n) => emit(session, 'turn/start', { turn: n });
   const state = session => states.get(session) ?? projection.init();
   // The agent records what the server delivers to the model; `steer: false` plays an agent without it.
@@ -232,4 +232,27 @@ test('review questions advance atomically one answer at a time, and free input r
   assert.equal(waiting(), false);
   assert.equal(host.state(session).versions.length, 2);
   assert.match(host.delivered.at(-1).content[0].text, /fresh approval[\s\S]*Location\?|Reorganize[\s\S]*Location\?/u);
+});
+
+test('a review question whose number another card took is posted again', async () => {
+  let raced = false;
+  // Another card lands between reading the state and appending the answer, taking the next number.
+  const host = fakeHost({ beforeAppend(session, _type, value, emit, projection) {
+    if (raced || value?.next === undefined) return;
+    raced = true;
+    emit(session, 'plugin:dsh-deep-ptc-mode/cards', { v: value.v, op: 'show', id: 'other', rev: value.next.rev, turn: 1, body: { title: 'Other', blocks: [{ type: 'text', text: 'x' }] } });
+  } });
+  await install(host.ctx, host.records, { waits: { add() {}, delivering() { return () => {}; } } });
+  const session = { id: 'raced-questions' };
+  host.turn(session, 1);
+  const brief = briefToolDefinition({ api: { enabled: () => true, read: () => ({}) } });
+  const ask = await brief.execute({ action: 'clarify', questions: ['Scope?', 'Format?'].map((prompt, i) => ({
+    id: 'q' + i, prompt, options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] })) }, { agent: { session } });
+  const first = latestOf(host.state(session), ask.id);
+  await host.run(session, { id: first.id, rev: first.rev, action: 'answer', answers: { q0: 'a' } });
+  assert.ok(raced, 'the race happened');
+  const next = await settle(host, session, first.series ?? first.id, () => false) && host.state(session).versions.find(row => row.questions?.[0]?.prompt === 'Format?');
+  assert.ok(next, 'the next question still reaches the user');
+  assert.equal(next.phase, OPEN);
+  assert.ok(next.rev > latestOf(host.state(session), 'other').rev);
 });
