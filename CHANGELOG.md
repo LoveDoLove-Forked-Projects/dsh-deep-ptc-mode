@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.5 — 2026-12-01
+
+- **项目卡片按 DSH 工作区隔离**：PROJECT-CARDS.md 以前像 AGENTS.md 一样从会话目录逐级向上找，子目录里的独立工作区会继承并使用父工作区的卡片——每轮把父工作区全部卡片注入提示词，在子工作区写入时也落到父文件（#63）。现在先按工作区注册表的会话归属确定工作区根，找不到归属时取最近的包含该目录的工作区；路径固定为工作区根下的 PROJECT-CARDS.md，不再向上搜索。没有工作区服务的旧宿主仍保留原来的向上查找。行为变化：嵌套工作区不再读取父目录的卡片，需要共享时请把文件放到工作区根。
+- **回归测试**：新增 9 项（归属匹配、嵌套最长匹配、子目录归属、无服务回退、嵌套读隔离与写隔离）；446 项测试（445 通过、1 跳过）与 npm run check 通过。
+- **虚拟 DSH 实测**：注册父工作区 A 与它的子目录工作区 B；B 会话读到自己的路径且看不到父卡片，写入只生成 B 的文件、父文件哈希不变；A 会话仍读到自己的卡片。
+
+- **Project cards follow the DSH workspace**: PROJECT-CARDS.md used to be found like AGENTS.md by walking up from the conversation's folder, so a workspace nested in a parent folder inherited the parent's cards — every request injected all of them, and a write in the child landed in the parent file (#63). The file is now resolved from the workspace root that owns the session (registry membership first, then the closest enclosing workspace), and it never looks above that root. Hosts without a workspace registry keep the old search. Behaviour change: a nested workspace no longer reads its parent's cards; share them by placing the file at the workspace root.
+- **Tests**: 9 regressions added (ownership, nested closest match, subfolder membership, no-registry fallback, nested read and write isolation); 446 tests (445 passed, 1 skipped) and npm run check passed.
+- **Virtual DSH**: with a parent workspace A and a workspace B in its subfolder registered, the B conversation resolved its own path and saw none of the parent's cards; writing there created only B's file and left the parent's hash unchanged; A still read its own cards.
+
 ## 2.6.4 — 2026-11-30
 
 - **裁剪一条提示音不再覆盖其他提示音**：提示音库的裁剪写回索引时，把其余每一条都替换成了被裁剪那条的旧记录，其他提示音随之从列表里消失（文件仍在磁盘上）。现在只改被裁剪的那一条。设置页目前没有调用裁剪接口，此前没有用户受影响。
