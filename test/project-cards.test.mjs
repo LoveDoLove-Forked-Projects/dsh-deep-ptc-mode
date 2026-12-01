@@ -164,14 +164,61 @@ test('the store finds the file above a subfolder and keeps history outside the r
   assert.equal(store.proposals(path).length, 1, 'a newer proposal for the same card replaces the older one');
 });
 
-function fakeHost(deep = true) {
+test('a nested workspace reads and writes its own cards, never its parent’s', async () => {
+  const { project, store } = workspace();
+  const child = join(project, 'child');
+  mkdirSync(child, { recursive: true });
+  writeFileSync(join(project, PROJECT_FILE), serializeDoc(sampleDoc()));
+  const parentBytes = readFileSync(join(project, PROJECT_FILE), 'utf8');
+  const host = fakeHost(true, [
+    { id: 'parent', path: project, sessionIds: ['parent'] },
+    { id: 'child', path: child, sessionIds: ['child'] },
+  ]);
+  await install(host.ctx, host.records, { store });
+  const parent = { id: 'parent', header: { cwd: project } };
+  const kid = { id: 'child', header: { cwd: child } };
+  assert.match(cardsContextText(host.ctx, store, { agent: { session: parent } }), /前端 React 18/u);
+  const kidCards = cardsContextText(host.ctx, store, { agent: { session: kid } });
+  assert.equal(kidCards.includes('前端 React 18'), false, 'the nested workspace does not inherit the parent cards');
+  assert.equal(kidCards.includes(join(child, PROJECT_FILE)), true, 'the snapshot names the nested workspace file');
+  const run = payload => host.handlers.get(PROJECT_COMMAND)({ agent: { session: kid }, rawInput: JSON.stringify(payload) });
+  await run({ op: 'refresh' });
+  assert.equal(host.state.get(kid).path, join(child, PROJECT_FILE));
+  assert.equal(host.state.get(kid).exists, false);
+  assert.equal((await projectToolDefinition().execute({ action: 'read' }, { agent: { session: kid } })).path, join(child, PROJECT_FILE));
+  const saved = await run({ op: 'submit', path: join(child, PROJECT_FILE), baseVersion: null, title: 'Child rules', items: ['只在子工作区生效'] });
+  assert.equal(saved.kind, 'success');
+  assert.match(readFileSync(join(child, PROJECT_FILE), 'utf8'), /只在子工作区生效/u);
+  assert.equal(readFileSync(join(project, PROJECT_FILE), 'utf8'), parentBytes, 'the parent file is untouched');
+});
+
+test('a conversation in a workspace subfolder still sees that workspace’s cards', async () => {
+  const { project, store } = workspace();
+  writeFileSync(join(project, PROJECT_FILE), serializeDoc(sampleDoc()));
+  const host = fakeHost(true, [{ id: 'only', path: project, sessionIds: [] }]);
+  await install(host.ctx, host.records, { store });
+  const session = { id: 'deep-in-src', header: { cwd: join(project, 'src') } };
+  assert.match(cardsContextText(host.ctx, store, { agent: { session } }), /前端 React 18/u);
+});
+
+test('without a workspace registry the nearest file above the conversation still applies', async () => {
+  const { project, store } = workspace();
+  writeFileSync(join(project, PROJECT_FILE), serializeDoc(sampleDoc()));
+  const host = fakeHost();
+  await install(host.ctx, host.records, { store });
+  const session = { id: 'legacy', header: { cwd: join(project, 'src') } };
+  assert.match(cardsContextText(host.ctx, store, { agent: { session } }), /前端 React 18/u);
+});
+
+function fakeHost(deep = true, workspaces = undefined) {
   const state = new Map();
   const handlers = new Map();
   const tools = new Map();
   let projection;
   const ctx = {
     logger: { warn() {} }, effect(register) { const dispose = register(); return () => dispose?.(); },
-    get: name => name === 'agentPresets' ? { presetForSession: () => deep ? 'deep-ptc' : 'standard' } : undefined,
+    get: name => name === 'agentPresets' ? { presetForSession: () => deep ? 'deep-ptc' : 'standard' }
+      : name === 'workspaceRegistry' && workspaces !== undefined ? { list: () => workspaces } : undefined,
     sessionProjections: { async register(definition) { projection = definition; return { stateOf: session => state.get(session), dispose() {} }; } },
     commands: { register(definition) { handlers.set(definition.name, definition.handler); } },
     tools: { register(definition) { tools.set(definition.name, definition); return () => tools.delete(definition.name); } },
