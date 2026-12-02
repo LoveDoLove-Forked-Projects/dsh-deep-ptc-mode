@@ -25,6 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { format } from 'node:util';
 
 const root = new URL('../', import.meta.url);
 const snapshots = new URL('scripts/snapshots/', root);
@@ -58,7 +59,7 @@ function standInHost(record, owner) {
   const done = () => {};
   const presets = {
     presetForSession: session => session?.header?.agentPreset,
-    register: () => done, readDocument: async () => { throw new Error('no preset documents in the stand-in host'); },
+    register: definition => { record.published.push({ owner, definition }); return done; }, readDocument: async () => { throw new Error('no preset documents in the stand-in host'); },
     list: () => [], compositionInventory: async () => [], defaultId: 'ptc',
   };
   const services = {
@@ -81,7 +82,8 @@ function standInHost(record, owner) {
   };
   const service = name => services[name] ?? (services[name] = anything());
   const ctx = new Proxy({
-    logger: { info: done, warn: done, error: done, debug: done },
+    // An error the plugin logs (a preset that could not be built, a layer that crashed) is part of the contract.
+    logger: { info: done, warn: done, error: (...args) => record.failures.push(`${owner}: logged error: ${format(...args)}`), debug: done },
     fiber: anything(),
     get: name => service(name),
     effect: (fn) => { try { const dispose = fn(); return typeof dispose === 'function' ? dispose : done; } catch (error) { record.failures.push(`${owner}: effect: ${error.message}`); return done; } },
@@ -193,7 +195,7 @@ async function collect() {
   prompts.push(['Persona prefix', persona.prefix], ['Persona suffix', persona.suffix]);
 
   // Registrations: the profile-level plugin, then every preset row module with its derived config.
-  const record = { sections: [], contexts: [], tools: [], commands: [], projections: [], skills: [], hooks: new Set(), failures: [] };
+  const record = { sections: [], contexts: [], tools: [], commands: [], projections: [], skills: [], published: [], hooks: new Set(), failures: [] };
   const entry = await import(new URL('index.mjs', libUrl));
   try { entry.apply(standInHost(record, 'index'), config); } catch (error) { record.failures.push(`index: ${error.message}`); }
   await settle();
@@ -230,6 +232,9 @@ async function collect() {
     prompts.push([`Skill ${registration.name} (${owner})`,`${registration.description ?? ''}\n\n${registration.content ?? ''}`]);
   }
   contract.hooks = [...record.hooks].sort();
+  // The preset the plugin publishes on this platform with the default settings: its id and row names.
+  const rowNames = rows => (rows ?? []).flatMap(row => [row?.name ?? row?.id ?? '?', ...rowNames(Array.isArray(row?.config) ? row.config : []), ...rowNames(row?.plugins)]);
+  contract.published = record.published.map(({ owner, definition }) => ({ owner, id: definition?.id ?? null, rows: rowNames(definition?.plugins) }));
   contract.failures.push(...[...new Set(record.failures)].sort());
   contract.client = collectClient();
   // Machine paths become placeholders in every spelling they appear in: as is, JSON-escaped (prompts

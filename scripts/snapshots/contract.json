@@ -9,6 +9,13 @@
     "brief-context.mjs:BRIEF_KEY": "deepPtcBrief",
     "brief-context.mjs:BRIEF_SOURCE": "deep-ptc-brief",
     "brief-context.mjs:BRIEF_TOOL": "task_brief",
+    "brief-state.mjs:BRIEF_COMMAND": "deep-ptc-brief",
+    "brief-state.mjs:BRIEF_EVENT": "plugin:dsh-deep-ptc-mode/brief",
+    "brief-state.mjs:BRIEF_KEY": "deepPtcBrief",
+    "brief-state.mjs:BRIEF_SOURCE": "deep-ptc-brief",
+    "brief-state.mjs:BRIEF_TOOL": "task_brief",
+    "brief-state.mjs:FEEDBACK_START": "\nUser feedback: ",
+    "brief-state.mjs:REVISION_SOURCE": "deep-ptc-brief-revision",
     "brief-tool.mjs:inject": [
       "tools"
     ],
@@ -104,6 +111,11 @@
     "card-state.mjs:STATE_VERSION": 2,
     "card-text.mjs:VIEW_KEY": "dsh-go/view",
     "card-wait.mjs:PENDING_CARD": "Awaiting a card decision. Resume in the next model step.",
+    "cards-command.mjs:DELIVERED": {
+      "answer": "Answer sent to the model. / 已把回答发给模型。",
+      "choice": "Choice sent to the model. / 已把选择发给模型。",
+      "action": "Card action completed and reported to the model. / 卡片操作已完成并告知模型。"
+    },
     "cards-context.mjs:DELIVERED": {
       "answer": "Answer sent to the model. / 已把回答发给模型。",
       "choice": "Choice sent to the model. / 已把选择发给模型。",
@@ -113,6 +125,80 @@
     "cards-context.mjs:inject": [],
     "cards-context.mjs:name": "deep-ptc-cards",
     "cards-context.mjs:reviewQuestions": {
+      "type": "array",
+      "description": "One or more questions, with no upper limit.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Short id, e.g. plan."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "The question."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "single",
+              "multi",
+              "text"
+            ],
+            "description": "single (default with options), multi, or text (default without options)."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string",
+                  "description": "Why or when to pick it."
+                }
+              }
+            }
+          },
+          "recommended": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "Option value to preselect; a list for multi."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "text questions: example answer."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "The user may leave it blank."
+          }
+        }
+      }
+    },
+    "cards-tools.mjs:reviewQuestions": {
       "type": "array",
       "description": "One or more questions, with no upper limit.",
       "items": {
@@ -257,6 +343,15 @@
       "systemPrompt"
     ],
     "guard.mjs:name": "deep-ptc-reachability-guard",
+    "host-shells.mjs:discoveredShells": [
+      {
+        "id": "path:C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "label": "Windows PowerShell 5.1",
+        "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "family": "powershell"
+      }
+    ],
+    "host-shells.mjs:sshClient": "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
     "http-json.mjs:MAX_JSON_BODY": 65536,
     "index.mjs:inject": [
       "agentPresets"
@@ -462,6 +557,11 @@
       "subagent",
       "chat"
     ],
+    "project-state.mjs:PROJECT_COMMAND": "deep-ptc-project",
+    "project-state.mjs:PROJECT_EVENT": "plugin:dsh-deep-ptc-mode/project",
+    "project-state.mjs:PROJECT_KEY": "deepPtcProject",
+    "project-state.mjs:PROJECT_TOOL": "project_cards",
+    "project-state.mjs:PROPOSAL_EVENT": "plugin:dsh-deep-ptc-mode/project-proposal",
     "project-store.mjs:HISTORY_DEPTH": 10,
     "project-tool.mjs:inject": [
       "tools"
@@ -564,6 +664,7 @@
     "upstream.mjs:OFFICIAL_PRESET_ID": "ptc",
     "upstream.mjs:OFFICIAL_PRESET_SPECIFIER": "@deepseek-ai/dsh-web-app/presets/ptc.patch.yml",
     "upstream.mjs:PRESET_PATH_ENV": "DSH_DEEP_PTC_PRESET",
+    "virtual-approval.mjs:NOT_AUTHORIZED": "Testing in the virtual DSH is not authorized in this conversation. The approval card could not be shown (conversation cards may be off). Ask the user to open the virtual DSH from the side panel (Deep creative mode): you can then test in that run. If the user declined the approval card, respect that refusal.",
     "virtual-dsh-tool.mjs:inject": [
       "tools"
     ],
@@ -572,7 +673,21 @@
     "virtual-dsh.mjs:VIRTUAL_EVENT": "plugin:dsh-deep-ptc-mode/virtual",
     "virtual-dsh.mjs:VIRTUAL_KEY": "deepPtcVirtual",
     "virtual-dsh.mjs:VIRTUAL_SOURCE": "deep-ptc-virtual-dsh",
-    "virtual-dsh.mjs:VIRTUAL_TOOL": "virtual_dsh"
+    "virtual-dsh.mjs:VIRTUAL_TOOL": "virtual_dsh",
+    "virtual-names.mjs:APPROVAL_PREFIX": "virtual-dsh-approval-",
+    "virtual-names.mjs:VIRTUAL_COMMAND": "deep-ptc-virtual-dsh",
+    "virtual-names.mjs:VIRTUAL_EVENT": "plugin:dsh-deep-ptc-mode/virtual",
+    "virtual-names.mjs:VIRTUAL_KEY": "deepPtcVirtual",
+    "virtual-names.mjs:VIRTUAL_TOOL": "virtual_dsh",
+    "virtual-operations.mjs:VIRTUAL_SOURCE": "deep-ptc-virtual-dsh",
+    "virtual-status.mjs:LIVE": [
+      "preparing",
+      "installing",
+      "adding package",
+      "starting",
+      "running",
+      "restarting"
+    ]
   },
   "packageExports": {
     ".": "./lib/index.mjs",
@@ -4659,6 +4774,56 @@
     "tools/pre-execute",
     "tools/result",
     "user-questions/request"
+  ],
+  "published": [
+    {
+      "owner": "index",
+      "id": "deep-ptc",
+      "rows": [
+        "@deepseek-ai/dsh-persona",
+        "@deepseek-ai/dsh-agent-instructions",
+        "@deepseek-ai/dsh-time-context",
+        "cordis:group",
+        "@deepseek-ai/dsh-pwsh-sandbox",
+        "dsh-deep-ptc-mode/terminal",
+        "dsh-deep-ptc-mode/environment",
+        "dsh-deep-ptc-mode/guard",
+        "@deepseek-ai/dsh-tool-fs",
+        "@deepseek-ai/dsh-tool-fs-search",
+        "dsh-deep-ptc-mode/jobs-tool",
+        "@deepseek-ai/dsh-tool-schedule",
+        "@deepseek-ai/dsh-skill-filesystem",
+        "@deepseek-ai/dsh-tool-skill",
+        "@deepseek-ai/dsh-command-goal",
+        "@deepseek-ai/dsh-tool-goal",
+        "cordis:group",
+        "@deepseek-ai/dsh-plan-mode",
+        "cordis:group",
+        "@deepseek-ai/dsh-compaction-basic",
+        "@deepseek-ai/dsh-command-compact",
+        "@deepseek-ai/dsh-compaction-tool-result-pruner",
+        "cordis:group",
+        "@deepseek-ai/dsh-tool-subagent-control",
+        "@deepseek-ai/dsh-tool-subagent",
+        "@deepseek-ai/dsh-tool-subagent",
+        "@deepseek-ai/dsh-workflow-ptc",
+        "@deepseek-ai/dsh-tool-workflow",
+        "dsh-deep-ptc-mode/ask-user",
+        "@deepseek-ai/dsh-tool-todo",
+        "@deepseek-ai/dsh-tool-web",
+        "@deepseek-ai/dsh-tool-executor-ptc",
+        "@deepseek-ai/dsh-tool-present",
+        "@deepseek-ai/dsh-plugin-manager/tools",
+        "@deepseek-ai/dsh-plugin-market/tools",
+        "dsh-deep-ptc-mode/tool-compatibility",
+        "dsh-deep-ptc-mode/question-tool",
+        "dsh-deep-ptc-mode/project-tool",
+        "dsh-deep-ptc-mode/brief-tool",
+        "dsh-deep-ptc-mode/deep-sleep-tool",
+        "dsh-deep-ptc-mode/bundled-skills",
+        "dsh-deep-ptc-mode/skill-manager"
+      ]
+    }
   ],
   "client": {
     "slots": [
