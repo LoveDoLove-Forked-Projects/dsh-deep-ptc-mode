@@ -280,53 +280,175 @@ function ReadField($state) {
 }
 
 # ---- The window ------------------------------------------------------------------------------
-# $open holds the cards in the order they arrived; every card has one page per question. $at is the
-# page on screen: the card's id and the question's index.
-$open = New-Object System.Collections.Specialized.OrderedDictionary
-$at = @{ id = $null; step = 0 }
-$ui = $null
+# One window per waiting session (cards of that session are pages of it), one separate window for
+# the latest finished turn, and one aggregate window once more than three sessions wait. New windows
+# grow upward from the bottom-right corner: the first session at the bottom, later ones above it.
+$script:cards = New-Object System.Collections.Specialized.OrderedDictionary
+$script:states = New-Object System.Collections.Specialized.OrderedDictionary
+$script:waitingOrder = New-Object System.Collections.ArrayList
+$script:doneState = $null
+$script:aggregateState = $null
+$script:defaultLabels = $null
+$script:serial = 0
+$script:arranging = $false
+$script:ending = $false
 $WIDTH = 332
-function Animate($target, $property, [double]$from, [double]$to, [int]$ms) {
-  $a = New-Object System.Windows.Media.Animation.DoubleAnimation $from, $to, (New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds($ms)))
-  $ease = New-Object System.Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'; $a.EasingFunction = $ease
-  $target.BeginAnimation($property, $a)
+$GAP = 8
+$LIMIT = 3
+
+function CardOf([string]$id) {
+  if ($script:cards.Contains($id)) { return $script:cards[$id] }
+  return $null
 }
-function Corner {
-  $area = [System.Windows.SystemParameters]::WorkArea
-  $ui.window.Left = $area.Right - $ui.window.ActualWidth - 2
-  $ui.window.Top = [Math]::Max($area.Top, $area.Bottom - $ui.window.ActualHeight - 2)
+function NewState([string]$key, [string]$kind, $labels) {
+  @{ key = $key; kind = $kind; cards = New-Object System.Collections.ArrayList; page = 0; labels = $labels;
+    data = $null; app = ''; window = $null; ui = $null; visible = $false; dismissed = $false; sessionId = '' }
 }
+function ConvertLabels($data) {
+  $labels = @{}
+  if ($null -ne $data.labels) { foreach ($p in $data.labels.PSObject.Properties) { $labels[$p.Name] = $p.Value } }
+  $labels
+}
+function Pages($state) {
+  $list = New-Object System.Collections.ArrayList
+  foreach ($id in @($state.cards)) {
+    $entry = CardOf ([string]$id)
+    if ($null -eq $entry) { continue }
+    for ($i = 0; $i -lt $entry.pages.Count; $i++) { [void]$list.Add(@{ card = [string]$id; step = $i }) }
+  }
+  , $list
+}
+function LatestWaiting() {
+  $last = ''
+  foreach ($entry in @($script:cards.Values)) {
+    if ($entry.group -eq 'waiting') { $last = [string]$entry.sessionId }
+  }
+  $last
+}
+function WaitingCount() {
+  $count = 0
+  foreach ($key in @($script:waitingOrder)) {
+    $state = $script:states[$key]
+    if ($null -ne $state -and $state.cards.Count -gt 0) { $count++ }
+  }
+  $count
+}
+function ShowWindow($state) {
+  if ($null -eq $state.ui) { BuildWindow $state }
+  if (-not $state.visible) {
+    $state.window.Show()
+    $state.visible = $true
+  }
+}
+function HideWindow($state) {
+  if ($null -ne $state -and $null -ne $state.window -and $state.visible) {
+    $state.window.Hide()
+    $state.visible = $false
+  }
+}
+function EnsureAggregate() {
+  if ($null -ne $script:aggregateState) { return $script:aggregateState }
+  $labels = $script:defaultLabels
+  if ($null -eq $labels) { $labels = @{} }
+  $state = NewState 'aggregate' 'aggregate' $labels
+  foreach ($key in @($script:waitingOrder)) {
+    $waiting = $script:states[$key]
+    if ($null -ne $waiting -and $waiting.app) { $state.app = $waiting.app; break }
+  }
+  $script:aggregateState = $state
+  $state
+}
+function Arrange() {
+  if ($script:arranging) { return }
+  $script:arranging = $true
+  try {
+    $area = [System.Windows.SystemParameters]::WorkArea
+    $rows = New-Object System.Collections.ArrayList
+    $rank = 0
+    foreach ($key in @($script:waitingOrder)) {
+      $state = $script:states[$key]
+      if ($null -eq $state -or $state.cards.Count -eq 0) { continue }
+      if ($rank -lt $LIMIT) { [void]$rows.Add($state); $rank++ } else { HideWindow $state }
+    }
+    if ((WaitingCount) -gt $LIMIT) {
+      $agg = EnsureAggregate
+      $agg.sessionId = LatestWaiting
+      if (-not $agg.dismissed) {
+        Render $agg
+        [void]$rows.Add($agg)
+      } else { HideWindow $agg }
+    } elseif ($null -ne $script:aggregateState) {
+      HideWindow $script:aggregateState
+    }
+    if ($null -ne $script:doneState -and $script:doneState.cards.Count -gt 0) {
+      [void]$rows.Add($script:doneState)
+    } elseif ($null -ne $script:doneState) {
+      HideWindow $script:doneState
+    }
+    $bottom = $area.Bottom - 2
+    foreach ($state in $rows) {
+      ShowWindow $state
+      if ($state.kind -eq 'aggregate') { Render $state }
+      $state.window.UpdateLayout()
+      $width = $state.window.ActualWidth
+      $height = $state.window.ActualHeight
+      if ($width -le 0) { $width = $WIDTH }
+      if ($height -le 0) { $height = 140 }
+      $state.window.Left = $area.Right - $width - 2
+      $state.window.Top = [Math]::Max($area.Top, $bottom - $height)
+      $bottom = $state.window.Top - $GAP
+    }
+  } finally {
+    $script:arranging = $false
+  }
+}
+
+# ---- Focus -----------------------------------------------------------------------------------
+$script:focusNative = $null
+function FocusApp([string]$name) {
+  if (-not $name) { return }
+  try {
+    if ($null -eq $script:focusNative) {
+      $script:focusNative = Add-Type -PassThru -Namespace DeepPtc -Name FocusWindow -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);'
+    }
+    foreach ($process in @(Get-Process -Name $name -ErrorAction SilentlyContinue)) {
+      $handle = $process.MainWindowHandle
+      if ($handle -eq [IntPtr]::Zero) { continue }
+      if ($script:focusNative::IsIconic($handle)) { [void]$script:focusNative::ShowWindow($handle, 9) }
+      [void]$script:focusNative::ShowWindow($handle, 5)
+      [void]$script:focusNative::SetForegroundWindow($handle)
+    }
+  } catch { }
+}
+function ForegroundIs([string]$name) {
+  try {
+    if ($null -eq $script:native) {
+      $script:native = Add-Type -PassThru -Namespace DeepPtc -Name Foreground -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint id);'
+    }
+    $processId = 0
+    [void]$script:native::GetWindowThreadProcessId($script:native::GetForegroundWindow(), [ref]$processId)
+    return (Get-Process -Id $processId).ProcessName -eq $name
+  } catch { return $false }
+}
+
+# ---- Card rendering --------------------------------------------------------------------------
 function QuietButton($content, [string]$name, $click) {
   $b = New-Object System.Windows.Controls.Button; $b.Style = $styles['Quiet']; $b.Content = $content; $b.VerticalAlignment = 'Center'
   if ($name) { $b.ToolTip = $name; [System.Windows.Automation.AutomationProperties]::SetName($b, $name) }
   $b.Add_Click($click); $b
 }
-function Pages {
-  $list = New-Object System.Collections.ArrayList
-  foreach ($entry in @($open.Values)) { for ($i = 0; $i -lt $entry.pages.Count; $i++) { [void]$list.Add(@{ id = $entry.id; step = $i }) } }
-  , $list
-}
-function Turn([int]$by) {
-  $pages = Pages
-  for ($i = 0; $i -lt $pages.Count; $i++) {
-    if ($pages[$i].id -eq $at.id -and $pages[$i].step -eq $at.step) {
-      $next = $i + $by
-      if ($next -ge 0 -and $next -lt $pages.Count) { $at.id = $pages[$next].id; $at.step = $pages[$next].step; Render $by }
-      return
-    }
-  }
-}
-function BuildWindow($labels) {
+function BuildWindow($state) {
+  $labels = $state.labels
   $window = New-Object System.Windows.Window
   $window.WindowStyle = 'None'; $window.AllowsTransparency = $true; $window.Background = [System.Windows.Media.Brushes]::Transparent
   $window.ResizeMode = 'NoResize'; $window.ShowInTaskbar = $false; $window.Topmost = $true; $window.ShowActivated = $false
   $window.SizeToContent = 'Height'; $window.Width = $WIDTH; $window.FontFamily = New-Object System.Windows.Media.FontFamily $fontName
-  $window.UseLayoutRounding = $true; $window.SnapsToDevicePixels = $true; $window.Title = 'Deep PTC'
+  $window.UseLayoutRounding = $true; $window.SnapsToDevicePixels = $true; $window.Title = 'Deep PTC ' + [string]$state.key
+  $window.Tag = $state
   foreach ($key in @($styles.Keys)) { $window.Resources[$key] = $styles[$key] }
   $area = [System.Windows.SystemParameters]::WorkArea
   $window.Left = $area.Right - $WIDTH - 2; $window.Top = $area.Bottom
   $layers = New-Object System.Windows.Controls.Grid; $window.Content = $layers
-  # The shadow sits on a sibling so text stays crisp.
   $back = New-Object System.Windows.Controls.Border; $back.CornerRadius = 14; $back.Background = Brush 'card'; $back.Margin = 12
   $shadow = New-Object System.Windows.Media.Effects.DropShadowEffect; $shadow.BlurRadius = 18; $shadow.ShadowDepth = 3; $shadow.Direction = 270; $shadow.Opacity = 0.26
   $back.Effect = $shadow; [void]$layers.Children.Add($back)
@@ -336,10 +458,13 @@ function BuildWindow($labels) {
   $head = New-Object System.Windows.Controls.Grid; Columns $head @('auto', '1', 'auto', 'auto', 'auto', 'auto')
   $dot = New-Object System.Windows.Shapes.Ellipse; $dot.Width = 7; $dot.Height = 7; $dot.VerticalAlignment = 'Center'; $dot.Margin = '0,0,7,0'
   $kicker = Text '' 11.5 'muted'; $kicker.VerticalAlignment = 'Center'; $kicker.TextWrapping = 'NoWrap'; $kicker.TextTrimming = 'CharacterEllipsis'
-  $prev = QuietButton ([string][char]0x2039) $labels.previous { Turn -1 }
+  $prev = QuietButton ([string][char]0x2039) ([string]$labels.previous) { param($sender, $e) Turn $sender.Tag -1 }
+  $prev.Tag = $state
   $count = Text '' 11.5 'muted'; $count.VerticalAlignment = 'Center'; $count.Margin = '1,0,1,0'
-  $next = QuietButton ([string][char]0x203A) $labels.next { Turn 1 }
-  $close = QuietButton ([string][char]0x2715) $labels.hide { $n = [string]$at.id; Drop $n; Send @{ event = 'hide'; id = $n } }
+  $next = QuietButton ([string][char]0x203A) ([string]$labels.next) { param($sender, $e) Turn $sender.Tag 1 }
+  $next.Tag = $state
+  $close = QuietButton ([string][char]0x2715) ([string]$labels.hide) { param($sender, $e) CloseState $sender.Tag }
+  $close.Tag = $state
   $close.FontSize = 10; $close.Margin = '2,0,-6,0'
   Place $head $dot 0 0; Place $head $kicker 0 1; Place $head $prev 0 2; Place $head $count 0 3; Place $head $next 0 4; Place $head $close 0 5
   [void]$page.Children.Add($head)
@@ -352,115 +477,249 @@ function BuildWindow($labels) {
   $note = Text '' 11 'muted'; $note.MaxHeight = 30; $note.TextTrimming = 'CharacterEllipsis'; [void]$page.Children.Add((Gap $note 6))
   $errorText = Text '' 11.5 'danger'; [void]$page.Children.Add((Gap $errorText 5))
   $foot = New-Object System.Windows.Controls.Grid; Columns $foot @('auto', '1')
-  $go = QuietButton $labels.open '' { Send @{ event = 'open'; id = [string]$at.id } }; $go.Margin = '-6,0,0,0'
+  $go = QuietButton $labels.open '' { param($sender, $e) OpenState $sender.Tag }; $go.Margin = '-6,0,0,0'
+  $go.Tag = $state
   Place $foot $go 0 0
   $actions = New-Object System.Windows.Controls.WrapPanel; $actions.HorizontalAlignment = 'Right'; Place $foot $actions 0 1
   [void]$page.Children.Add((Gap $foot 8))
-  $window.Add_SizeChanged({ Corner })
+  $window.Add_SizeChanged({ param($sender, $e) Arrange })
   $window.Add_PreviewKeyDown({
-    if ($_.Key -eq 'Escape') { $n = [string]$at.id; Drop $n; Send @{ event = 'hide'; id = $n }; $_.Handled = $true }
-    elseif ($_.OriginalSource -isnot [System.Windows.Controls.TextBox]) {
-      if ($_.Key -eq 'Left') { Turn -1; $_.Handled = $true } elseif ($_.Key -eq 'Right') { Turn 1; $_.Handled = $true }
+    param($sender, $e)
+    if ($e.Key -eq 'Escape') { CloseState $sender.Tag; $e.Handled = $true }
+    elseif ($e.OriginalSource -isnot [System.Windows.Controls.TextBox]) {
+      if ($e.Key -eq 'Left') { Turn $sender.Tag -1; $e.Handled = $true } elseif ($e.Key -eq 'Right') { Turn $sender.Tag 1; $e.Handled = $true }
     }
   })
-  # Alt+F4 hides the notice; the cards stay in DSH.
-  $window.Add_Closing({ if (-not $ui.ending) { $_.Cancel = $true; foreach ($n in @($open.Keys)) { Drop $n; Send @{ event = 'hide'; id = $n } } } })
-  $script:ui = @{ window = $window; layers = $layers; dot = $dot; kicker = $kicker; prev = $prev; count = $count; next = $next; title = $title; subtitle = $subtitle
-    scroll = $scroll; note = $note; error = $errorText; actions = $actions; go = $go; foot = $foot; labels = $labels; visible = $false; ending = $false }
+  $window.Add_Closing({
+    param($sender, $e)
+    if (-not $script:ending) { $e.Cancel = $true; HideAllNotices }
+  })
+  $state.ui = @{ window = $window; layers = $layers; dot = $dot; kicker = $kicker; prev = $prev; count = $count; next = $next; title = $title
+    subtitle = $subtitle; scroll = $scroll; note = $note; error = $errorText; actions = $actions; go = $go; foot = $foot; labels = $labels }
+  $state.window = $window
 }
 function ShowText($element, [string]$value) { $element.Text = $value; $element.ToolTip = $(if ($value.Length -gt 60) { $value } else { $null }); $element.Visibility = $(if ($value) { 'Visible' } else { 'Collapsed' }) }
-function ActionButton([string]$label, [string]$style, $click, $tag) {
+function ActionButton([string]$label, [string]$style, $state, [string]$button) {
   $b = New-Object System.Windows.Controls.Button
   $b.Style = switch ($style) { 'primary' { $styles['Primary'] } 'danger' { $styles['Danger'] } default { $styles['Button'] } }
-  $b.Content = $label; $b.Margin = '6,0,0,4'; $b.Tag = $tag; $b.Add_Click($click)
-  [void]$ui.actions.Children.Add($b)
+  $b.Content = $label; $b.Margin = '6,0,0,4'
+  if ($button) {
+    $b.Tag = @{ state = $state; id = $button }
+    $b.Add_Click({ param($sender, $e) SubmitCard $sender.Tag.state $sender.Tag.id })
+  } else {
+    $b.Tag = $state
+    $b.Add_Click({ param($sender, $e) Turn $sender.Tag 1 })
+  }
+  [void]$state.ui.actions.Children.Add($b)
 }
-function Render([int]$direction = 0) {
-  $entry = $open[[string]$at.id]
-  $pages = Pages
-  $index = 0
-  for ($i = 0; $i -lt $pages.Count; $i++) { if ($pages[$i].id -eq $at.id -and $pages[$i].step -eq $at.step) { $index = $i } }
+function Render($state, [int]$direction = 0) {
+  if ($null -eq $state -or $null -eq $state.ui) { return }
+  $ui = $state.ui
+  if ($state.kind -eq 'aggregate') {
+    $ui.dot.Fill = ToneBrush 'accent'
+    $ui.kicker.Text = [string]$state.labels.app
+    ShowText $ui.title ([string]$state.labels.aggregateTitle)
+    ShowText $ui.subtitle ([string]$state.labels.aggregateNote)
+    $ui.scroll.Visibility = 'Collapsed'; $ui.scroll.Content = $null
+    ShowText $ui.note ''
+    ShowText $ui.error ''
+    $ui.actions.Children.Clear()
+    foreach ($part in @($ui.prev, $ui.count, $ui.next)) { $part.Visibility = 'Collapsed' }
+    $ui.go.IsEnabled = $true
+    return
+  }
+  if ($state.kind -eq 'done') {
+    if ($state.cards.Count -eq 0) { return }
+    $entry = CardOf ([string]$state.cards[0])
+    if ($null -eq $entry) { return }
+    $data = $entry.data
+    $ui.dot.Fill = ToneBrush ([string]$data.tone)
+    $ui.kicker.Text = [string]$data.kicker
+    ShowText $ui.title ([string]$data.title)
+    ShowText $ui.subtitle ([string]$data.subtitle)
+    $ui.scroll.Visibility = 'Collapsed'; $ui.scroll.Content = $null
+    ShowText $ui.note ([string]$data.note)
+    ShowText $ui.error ([string]$entry.error)
+    $ui.actions.Children.Clear()
+    foreach ($part in @($ui.prev, $ui.count, $ui.next)) { $part.Visibility = 'Collapsed' }
+    $ui.go.IsEnabled = $true
+    return
+  }
+  $pages = Pages $state
+  if ($pages.Count -eq 0) { HideWindow $state; return }
+  if ($state.page -lt 0) { $state.page = 0 }
+  if ($state.page -ge $pages.Count) { $state.page = $pages.Count - 1 }
+  $at = $pages[$state.page]
+  $entry = CardOf ([string]$at.card)
+  if ($null -eq $entry) { return }
+  $index = [int]$state.page
+  $many = $pages.Count -gt 1
   $ui.dot.Fill = ToneBrush ([string]$entry.data.tone)
   $ui.kicker.Text = [string]$entry.data.kicker
-  $many = $pages.Count -gt 1
   foreach ($part in @($ui.prev, $ui.count, $ui.next)) { $part.Visibility = $(if ($many) { 'Visible' } else { 'Collapsed' }) }
   $ui.count.Text = [string]($index + 1) + '/' + $pages.Count
   $ui.prev.IsEnabled = $index -gt 0; $ui.next.IsEnabled = $index -lt $pages.Count - 1
   ShowText $ui.title ([string]$entry.data.title)
   ShowText $ui.subtitle ([string]$entry.data.subtitle)
-  $ui.scroll.Content = $entry.pages[$at.step]; $ui.scroll.ScrollToTop()
-  $ui.scroll.Visibility = $(if ($entry.pages[$at.step].Children.Count -gt 0) { 'Visible' } else { 'Collapsed' })
+  $ui.scroll.Content = $entry.pages[[int]$at.step]; $ui.scroll.ScrollToTop()
+  $ui.scroll.Visibility = $(if ($entry.pages[[int]$at.step].Children.Count -gt 0) { 'Visible' } else { 'Collapsed' })
   ShowText $ui.note ([string]$entry.data.note)
   ShowText $ui.error ([string]$entry.error)
   $ui.actions.Children.Clear()
-  if ($at.step -lt $entry.pages.Count - 1) { ActionButton $ui.labels.nextQuestion 'primary' { Turn 1 } $null }
-  else { foreach ($button in @($entry.data.buttons)) { if ($button) { ActionButton ([string]$button.label) ([string]$button.style) { Submit ([string]$this.Tag) } ([string]$button.id) } } }
-  $ui.scroll.IsEnabled = -not $entry.busy; $ui.actions.IsEnabled = -not $entry.busy
+  if ([int]$at.step -lt $entry.pages.Count - 1) { ActionButton $ui.labels.nextQuestion 'primary' $state $null }
+  else { foreach ($button in @($entry.data.buttons)) { if ($button) { ActionButton ([string]$button.label) ([string]$button.style) $state ([string]$button.id) } } }
+  $ui.scroll.IsEnabled = -not $entry.busy; $ui.actions.IsEnabled = -not $entry.busy; $ui.go.IsEnabled = -not $entry.busy
   if ($direction -ne 0) {
     $move = New-Object System.Windows.Media.TranslateTransform; $ui.scroll.RenderTransform = $move
     Animate $move ([System.Windows.Media.TranslateTransform]::XProperty) (14 * $direction) 0 160
     Animate $ui.scroll ([System.Windows.UIElement]::OpacityProperty) 0.2 1 160
   }
 }
-function Submit([string]$button) {
-  $entry = $open[[string]$at.id]
+function Turn($state, [int]$by) {
+  if ($null -eq $state -or $state.kind -ne 'waiting') { return }
+  $pages = Pages $state
+  if ($pages.Count -eq 0) { return }
+  $next = [int]$state.page + $by
+  if ($next -ge 0 -and $next -lt $pages.Count) { $state.page = $next; Render $state $by }
+}
+function SubmitCard($state, [string]$button) {
+  if ($null -eq $state -or $state.kind -ne 'waiting') { return }
+  $pages = Pages $state
+  if ($pages.Count -eq 0) { return }
+  $entry = CardOf ([string]$pages[$state.page].card)
+  if ($null -eq $entry) { return }
   $values = @{}
-  foreach ($state in $entry.fields) { $values[$state.id] = ReadField $state }
+  foreach ($field in $entry.fields) { $values[$field.id] = ReadField $field }
   $entry.error = ''; $entry.busy = $true
-  Render
+  Render $state
   Send @{ event = 'submit'; id = $entry.id; button = $button; values = $values }
 }
-# Take a card out; the window moves on to the next one, or hides after the last.
-function Drop([string]$id) {
-  if (-not $open.Contains($id)) { return }
-  $ids = @($open.Keys); $place = [Array]::IndexOf($ids, $id)
-  $open.Remove($id)
-  if ($open.Count -eq 0) { $at.id = $null; $ui.visible = $false; $ui.window.Hide(); return }
-  if ($at.id -eq $id) { $at.id = @($open.Keys)[[Math]::Min($place, $open.Count - 1)]; $at.step = 0; Render 1 } else { Render }
+function OpenState($state) {
+  if ($null -eq $state) { return }
+  $id = 'aggregate'; $sessionId = [string]$state.sessionId
+  if ($state.kind -eq 'waiting') {
+    $pages = Pages $state
+    if ($pages.Count -gt 0) { $entry = CardOf ([string]$pages[$state.page].card); if ($null -ne $entry) { $id = $entry.id; $sessionId = [string]$entry.sessionId } }
+  } elseif ($state.kind -eq 'done') {
+    if ($state.cards.Count -gt 0) { $entry = CardOf ([string]$state.cards[0]); if ($null -ne $entry) { $id = $entry.id; $sessionId = [string]$entry.sessionId } }
+  }
+  FocusApp ([string]$state.app)
+  Send @{ event = 'open'; id = $id; sessionId = $sessionId }
+  if ($state.kind -eq 'aggregate') { $state.dismissed = $true; HideWindow $state; Arrange }
+  elseif ($id -ne 'aggregate') { DropCard $id }
+}
+function CloseState($state) {
+  if ($null -eq $state) { return }
+  if ($state.kind -eq 'aggregate') { $state.dismissed = $true; HideWindow $state; return }
+  $ids = @($state.cards)
+  foreach ($id in $ids) { Send @{ event = 'hide'; id = [string]$id } }
+  foreach ($id in $ids) { DropCard ([string]$id) }
+}
+function DropCard([string]$id) {
+  $entry = CardOf $id
+  if ($null -eq $entry) { return }
+  [void]$script:cards.Remove($id)
+  if ($entry.group -eq 'done') {
+    if ($null -ne $script:doneState) {
+      [void]$script:doneState.cards.Remove($id)
+      if ($script:doneState.cards.Count -eq 0) { HideWindow $script:doneState; $script:doneState = $null } else { Render $script:doneState }
+    }
+    Arrange
+    return
+  }
+  $key = 'waiting|' + [string]$entry.sessionId
+  $state = $script:states[$key]
+  if ($null -ne $state) {
+    [void]$state.cards.Remove($id)
+    if ($state.cards.Count -eq 0) {
+      HideWindow $state
+      $script:states.Remove($key)
+      [void]$script:waitingOrder.Remove($key)
+    } else {
+      $pages = Pages $state
+      if ($state.page -ge $pages.Count) { $state.page = $pages.Count - 1 }
+      Render $state
+    }
+  }
+  Arrange
+}
+function HideAllNotices() {
+  $ids = @()
+  foreach ($entry in @($script:cards.Values)) { $ids += [string]$entry.id }
+  foreach ($id in $ids) { Send @{ event = 'hide'; id = $id } }
+  foreach ($state in @($script:states.Values)) { HideWindow $state }
+  if ($null -ne $script:aggregateState) { HideWindow $script:aggregateState }
+  if ($null -ne $script:doneState) { HideWindow $script:doneState }
+  $script:cards.Clear(); $script:states.Clear(); $script:waitingOrder.Clear()
+  $script:doneState = $null; $script:aggregateState = $null
 }
 function ShowNotice($data) {
   $id = [string]$data.id
-  if ($open.Contains($id)) { return }
-  $labels = @{}; foreach ($p in $data.labels.PSObject.Properties) { $labels[$p.Name] = $p.Value }
-  if ($null -eq $ui) { BuildWindow $labels }
-  $entry = @{ id = $id; data = $data; pages = New-Object System.Collections.ArrayList; fields = New-Object System.Collections.ArrayList; error = ''; busy = $false }
+  if ($script:cards.Contains($id)) { return }
+  $labels = ConvertLabels $data
+  if ($null -eq $script:defaultLabels) { $script:defaultLabels = $labels }
+  $group = [string]$data.group
+  if (-not $group) { $group = 'waiting' }
+  $sessionId = [string]$data.sessionId
+  if (-not $sessionId) { $sessionId = $id }
+  $entry = @{ id = $id; data = $data; pages = New-Object System.Collections.ArrayList; fields = New-Object System.Collections.ArrayList
+    error = ''; busy = $false; sessionId = $sessionId; group = $group; arrival = ($script:serial + 1) }
+  $script:serial++
   $page = New-Object System.Windows.Controls.StackPanel; $page.Margin = '0,0,8,0'
   foreach ($block in @($data.blocks)) { if ($block) { [void]$page.Children.Add((Gap (Block $block) 6)) } }
   $first = $true
   foreach ($field in @($data.fields)) {
     if (-not $field) { continue }
-    # The card's content leads the first question; every further question has its own page.
     if (-not $first) { [void]$entry.pages.Add($page); $page = New-Object System.Windows.Controls.StackPanel; $page.Margin = '0,0,8,0' }
     $first = $false
     [void]$entry.fields.Add((Field $field $labels $page))
   }
   [void]$entry.pages.Add($page)
-  $open[$id] = $entry
-  if ($null -eq $at.id) { $at.id = $id; $at.step = 0 }
-  Render
-  if (-not $ui.visible) {
-    $ui.visible = $true
-    $slide = New-Object System.Windows.Media.TranslateTransform; $ui.layers.RenderTransform = $slide
-    $ui.window.Show(); Corner
-    Animate $ui.layers ([System.Windows.UIElement]::OpacityProperty) 0 1 180
-    Animate $slide ([System.Windows.Media.TranslateTransform]::XProperty) 28 0 220
+  $script:cards[$id] = $entry
+  if ($group -eq 'done') {
+    if ($null -ne $script:doneState) {
+      foreach ($old in @($script:doneState.cards)) { [void]$script:cards.Remove([string]$old) }
+      $script:doneState.cards.Clear()
+    } else {
+      $script:doneState = NewState 'done' 'done' $labels
+    }
+    $state = $script:doneState
+    $state.labels = $labels; $state.app = [string]$data.app; $state.data = $data
+    [void]$state.cards.Add($id)
+    ShowWindow $state
+    Render $state
+  } else {
+    $key = 'waiting|' + $sessionId
+    $state = $script:states[$key]
+    if ($null -eq $state) {
+      $state = NewState $key 'waiting' $labels
+      $state.sessionId = $sessionId
+      $script:states[$key] = $state
+      [void]$script:waitingOrder.Add($key)
+    }
+    $state.labels = $labels; $state.app = [string]$data.app
+    [void]$state.cards.Add($id)
+    if ($state.page -ge (Pages $state).Count) { $state.page = (Pages $state).Count - 1 }
+    if ($null -ne $script:aggregateState) { $script:aggregateState.dismissed = $false }
+    ShowWindow $state
+    Render $state
+  }
+  Arrange
+}
+function ShowSafely($data) {
+  $id = [string]$data.id
+  try { ShowNotice $data; return } catch { [Console]::Error.WriteLine('notice fallback: ' + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber) }
+  try {
+    if ($script:cards.Contains($id)) { DropCard $id }
+    ShowNotice ([pscustomobject]@{ op = 'show'; id = $id; sessionId = [string]$data.sessionId; group = [string]$data.group; kicker = [string]$data.kicker; title = [string]$data.title; subtitle = ''; tone = [string]$data.tone
+      blocks = @(); note = ''; fields = @(); buttons = @(); labels = $data.labels; app = [string]$data.app })
+  } catch {
+    [Console]::Error.WriteLine('notice failed: ' + $_.Exception.Message)
+    DropCard $id
+    Send @{ event = 'hide'; id = $id }
   }
 }
 
-# ---- Focus -----------------------------------------------------------------------------------
-$native = $null
-function ForegroundIs([string]$name) {
-  try {
-    if ($null -eq $script:native) {
-      $script:native = Add-Type -PassThru -Namespace DeepPtc -Name Foreground -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint id);'
-    }
-    $processId = 0
-    [void]$script:native::GetWindowThreadProcessId($script:native::GetForegroundWindow(), [ref]$processId)
-    return (Get-Process -Id $processId).ProcessName -eq $name
-  } catch { return $false }
-}
-
-# ---- Messages --------------------------------------------------------------------------------
 # ---- Sound -----------------------------------------------------------------------------------
 $script:sounds = New-Object System.Collections.ArrayList
 function PlayAlert($message) {
@@ -512,45 +771,49 @@ $script:soundTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:soundTimer.Interval = [TimeSpan]::FromMilliseconds(60)
 $script:soundTimer.Add_Tick({ TickSounds })
 $script:soundTimer.Start()
-# A card whose content cannot be drawn still announces itself with its title and the way back to DSH;
-# if even that fails, the host learns that nothing is shown.
-function ShowSafely($data) {
-  $id = [string]$data.id
-  try { ShowNotice $data; return } catch { [Console]::Error.WriteLine('notice fallback: ' + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber) }
-  try {
-    if ($open.Contains($id)) { $open.Remove($id) }
-    if ($at.id -eq $id) { $at.id = $(if ($open.Count -gt 0) { @($open.Keys)[0] } else { $null }); $at.step = 0 }
-    ShowNotice ([pscustomobject]@{ op = 'show'; id = $id; kicker = [string]$data.kicker; title = [string]$data.title; subtitle = ''; tone = [string]$data.tone
-      blocks = @(); note = ''; fields = @(); buttons = @(); labels = $data.labels })
-  } catch {
-    [Console]::Error.WriteLine('notice failed: ' + $_.Exception.Message)
-    if ($open.Contains($id)) { if ($ui) { Drop $id } else { $open.Remove($id) } }
-    Send @{ event = 'hide'; id = $id }
-  }
-}
+
+# ---- Messages --------------------------------------------------------------------------------
 function Handle($message) {
   switch ($message.op) {
     'show' { if (-not ($message.unless -and (ForegroundIs ([string]$message.unless)))) { ShowSafely $message } else { Send @{ event = 'hide'; id = [string]$message.id } } }
-    'close' { Drop ([string]$message.id) }
+    'close' { DropCard ([string]$message.id) }
     'error' {
-      if ($open.Contains([string]$message.id)) { $entry = $open[[string]$message.id]; $entry.error = [string]$message.text; $entry.busy = $false; if ($at.id -eq $entry.id) { Render } }
+      $id = [string]$message.id
+      $entry = CardOf $id
+      if ($null -ne $entry) {
+        $entry.error = [string]$message.text; $entry.busy = $false
+        if ($entry.group -eq 'done') { if ($null -ne $script:doneState) { Render $script:doneState } }
+        else { $state = $script:states['waiting|' + [string]$entry.sessionId]; if ($null -ne $state) { Render $state } }
+      }
     }
     'sound' { PlayAlert $message }
-    'exit' { if ($ui) { $ui.ending = $true }; [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown() }
+    'exit' {
+      $script:ending = $true
+      foreach ($state in @($script:states.Values)) { if ($null -ne $state.window) { $state.window.Close() } }
+      if ($null -ne $script:doneState -and $null -ne $script:doneState.window) { $script:doneState.window.Close() }
+      if ($null -ne $script:aggregateState -and $null -ne $script:aggregateState.window) { $script:aggregateState.window.Close() }
+      [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown()
+    }
   }
 }
-$pending = $reader.ReadLineAsync()
+$script:pending = $reader.ReadLineAsync()
 $timer = New-Object System.Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(40)
 $timer.Add_Tick({
   while ($script:pending.IsCompleted) {
     $line = $script:pending.Result
-    # The host closed the pipe: nothing can answer any more.
-    if ($null -eq $line) { $timer.Stop(); [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown(); return }
+    if ($null -eq $line) {
+      $timer.Stop(); $script:ending = $true
+      foreach ($state in @($script:states.Values)) { if ($null -ne $state.window) { $state.window.Close() } }
+      if ($null -ne $script:doneState -and $null -ne $script:doneState.window) { $script:doneState.window.Close() }
+      if ($null -ne $script:aggregateState -and $null -ne $script:aggregateState.window) { $script:aggregateState.window.Close() }
+      [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown()
+      return
+    }
     $script:pending = $reader.ReadLineAsync()
     if ($line.Trim()) { try { Handle (ConvertFrom-Json $line) } catch { [Console]::Error.WriteLine($_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber) } }
   }
 })
 $timer.Start()
-Send @{ event = 'ready' }
+Send @{ event = 'ready'; pid = $PID }
 [System.Windows.Threading.Dispatcher]::Run()

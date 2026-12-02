@@ -377,7 +377,7 @@ function runCollector() {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   if (process.argv.includes('--collect')) {
     const result = await collect();
-    process.stdout.write(JSON.stringify(result));
+    await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));
     process.exit(0);
   }
   const { contract, prompts } = runCollector();

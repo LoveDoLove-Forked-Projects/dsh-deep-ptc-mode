@@ -171,6 +171,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client notices
   const { installNotices, installWaiting } = createNotices();
 
+  // @client notice-open
+  const { installOpenBridge } = createNoticeOpen();
+
   // @client sound-settings
   const { SoundSettings } = createSoundSettings({ React, h, tf, useFormValue });
 
@@ -359,6 +362,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     try {
       ctx.inject?.(['sessions', 'uiSession'], child => installWaiting(child));
     } catch { /* the session list keeps its running spinner */ }
+    try {
+      ctx.inject?.(['uiWorkspace'], child => installOpenBridge(child, {
+        setting: key => formValue(ctx.configForms.get(NS), key), workspace: () => child.uiWorkspace ?? HOST.ctx?.get?.('uiWorkspace') }));
+    } catch { /* a host without workspace navigation keeps the notice as a focus-only action */ }
     ctx.effect(() => injectCss(), `${PLUGIN}: style`);
     ctx.effect(() => watchActiveSession(), `${PLUGIN}: active session`);
     ctx.effect(() => {

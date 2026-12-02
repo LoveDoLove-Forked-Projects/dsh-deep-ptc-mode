@@ -201,10 +201,16 @@ test('the notice chimes once, answers through the command and shows a refusal in
   await wait(900);
   const done = calls.filter(([name]) => name === 'sound').at(-1);
   assert.match(done[1].path, /done[.]wav$/u);
+  const doneCard = calls.filter(([name, notice]) => name === 'show' && notice.group === 'done').at(-1);
+  assert.ok(doneCard, 'a finished turn shows a done notice');
+  assert.equal(doneCard[1].title, '任务完成');
+  assert.equal(doneCard[1].sessionId, 's');
   const before = calls.length;
+  const soundsBefore = calls.filter(([name]) => name === 'sound').length;
   h.apply({ type: 'turn/end', data: { turn: 2, reason: { kind: 'aborted' } } });
   await wait(900);
-  assert.equal(calls.length, before, 'a turn the user stopped ends silently');
+  assert.ok(calls.slice(before).some(([name, id]) => name === 'close' && id === doneCard[1].id), 'a new turn closes the finished card');
+  assert.equal(calls.filter(([name]) => name === 'sound').length, soundsBefore, 'a turn the user stopped adds no done sound');
 });
 
 test('notices run only where the host shares the screen with the user', () => {
