@@ -337,6 +337,14 @@
     "environment.mjs:name": "deep-ptc-execution-instructions",
     "executor.mjs:inject": [],
     "executor.mjs:name": "deep-ptc-mapped-executor",
+    "files.mjs:RENAME_RETRY_MS": [
+      10,
+      20,
+      40,
+      80,
+      160,
+      250
+    ],
     "freshness.mjs:CHECK_TIMEOUT_MS": 5000,
     "guard.mjs:inject": [
       "tools",
