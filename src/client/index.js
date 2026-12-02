@@ -336,6 +336,14 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       useLocaleRevision();
       return h(component, { ...props, t: props.t ?? t });
     }
+    // A slot the plugin can do without: when the host cannot register it, the host's default stays.
+    const optional = (slots, spec, render) => {
+      try { slots.inject(spec.name, () => slots.register(spec, render)); } catch { /* the host's default stays */ }
+    };
+    // A command row kept out of the chat: a failed command still shows its error in place.
+    const quietCommand = key => props => h(LocalizedSlot, { ...props, component: ({ node, t: tt }) => node?.outcome?.kind === 'error'
+      ? h('div', { className: 'dpt-command-error', role: 'status' }, commandText(node.outcome.text, tt))
+      : h('span', { hidden: true, 'data-dpt-hidden-command': key }) });
     ctx.effect(() => ctx.locale.register('deep-ptc', dictionaries));
     installPresetLabels(ctx.slots, t, useLocaleRevision);
     try {
@@ -380,16 +388,11 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       } catch { /* the nav keeps its default icon */ }
       return () => disposers.reverse().forEach(dispose => dispose?.());
     }));
-    try {
-      ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
-        name: 'conversation.chat.commandview', key: SKILL_COMMAND_NAME, locale: 'deep-ptc',
-      }, props => h(LocalizedSlot, { ...props, component: SkillCommandRow })));
-    } catch { /* without the renderer the host shows its generic command row */ }
-    try {
-      ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
-        name: 'conversation.chat.commandview', key: CARD_COMMAND_NAME, locale: 'deep-ptc',
-      }, props => h(LocalizedSlot, { ...props, component: CardCommandRow })));
-    } catch { /* the host shows its generic command row */ }
+    // Without these renderers the host shows its generic command rows.
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: SKILL_COMMAND_NAME, locale: 'deep-ptc' },
+      props => h(LocalizedSlot, { ...props, component: SkillCommandRow }));
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: CARD_COMMAND_NAME, locale: 'deep-ptc' },
+      props => h(LocalizedSlot, { ...props, component: CardCommandRow }));
     try {
       ctx.inject?.(['uiConversation', 'remote', 'remote.commands'], child => {
         const prefix = 'plugin:dsh-deep-ptc-mode/';
@@ -456,26 +459,11 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         }, props => h(ProjectSync, { ...props, form })));
       });
     } catch { /* the conversation keeps working without the card */ }
-    try {
-      // The Virtual DSH card asks for its status through a command: keep those rows out of the chat.
-      ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
-        name: 'conversation.chat.commandview', key: 'deep-ptc-virtual-dsh', locale: 'deep-ptc',
-      }, () => h('span', { hidden: true, 'data-dpt-hidden-command': 'deep-ptc-virtual-dsh' })));
-    } catch { /* the host shows its generic command row */ }
-    try {
-      ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
-        name: 'conversation.chat.commandview', key: BRIEF_COMMAND_NAME, locale: 'deep-ptc',
-      }, props => h(LocalizedSlot, { ...props, component: ({ node, t: tt }) => node?.outcome?.kind === 'error'
-        ? h('div', { className: 'dpt-command-error', role: 'status' }, commandText(node.outcome.text, tt))
-        : h('span', { hidden: true, 'data-dpt-hidden-command': BRIEF_COMMAND_NAME }) })));
-    } catch { /* the host shows its generic command row */ }
-    try {
-      ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
-        name: 'conversation.chat.commandview', key: PROJECT_COMMAND_NAME, locale: 'deep-ptc',
-      }, props => h(LocalizedSlot, { ...props, component: ({ node, t: tt }) => node?.outcome?.kind === 'error'
-        ? h('div', { className: 'dpt-command-error', role: 'status' }, commandText(node.outcome.text, tt))
-        : h('span', { hidden: true, 'data-dpt-hidden-command': PROJECT_COMMAND_NAME }) })));
-    } catch { /* the host shows its generic command row */ }
+    // The Virtual DSH card asks for its status through a command: keep those rows out of the chat.
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: 'deep-ptc-virtual-dsh', locale: 'deep-ptc' },
+      () => h('span', { hidden: true, 'data-dpt-hidden-command': 'deep-ptc-virtual-dsh' }));
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: BRIEF_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(BRIEF_COMMAND_NAME));
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: PROJECT_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(PROJECT_COMMAND_NAME));
     try {
       // The 特点卡片 view joins 对话 / 轨迹 / 统计 only while a Deep PTC conversation is on screen and
       // project cards are on; other conversations still read the cards in their prompt.
@@ -499,27 +487,17 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         }, `${PLUGIN}: project cards view`);
       });
     } catch { /* conversations keep their other views */ }
-    try {
-      // Each conversation header reports which session is on screen and whether it works.
-      ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
-        name: 'conversation.session.header.actions', id: 'deep-ptc-session', order: 31,
-      }, props => h(Boundary, null, h(SessionBridge, props))));
-    } catch { /* the conversation keeps working without the look */ }
+    // Each conversation header reports which session is on screen and whether it works.
+    optional(ctx.slots, { name: 'conversation.session.header.actions', id: 'deep-ptc-session', order: 31 },
+      props => h(Boundary, null, h(SessionBridge, props)));
     try {
       ctx.inject?.(['remote', 'remote.commands'], child => {
-        try {
-          // The capsule renders in the composer's own dock, in the page flow.
-          child.slots.inject('conversation.composer.dock', () => child.slots.register({
-            name: 'conversation.composer.dock', id: 'deep-ptc-side', order: 89, locale: 'deep-ptc',
-            inject: sessionTools(child),
-          }, props => h(LocalizedSlot, { ...props, form, component: DockHost })));
-        } catch { /* the composer stays usable when this slot cannot register */ }
-        try {
-          // The compact capsule joins the host's tool row, so a one-row composer keeps one row.
-          child.slots.inject('conversation.input.right', () => child.slots.register({
-            name: 'conversation.input.right', id: 'deep-ptc-capsule', order: 80, locale: 'deep-ptc',
-          }, props => h(LocalizedSlot, { ...props, form, component: ToolbarHost })));
-        } catch { /* the capsule stays below the composer */ }
+        // The capsule renders in the composer's own dock, in the page flow.
+        optional(child.slots, { name: 'conversation.composer.dock', id: 'deep-ptc-side', order: 89, locale: 'deep-ptc', inject: sessionTools(child) },
+          props => h(LocalizedSlot, { ...props, form, component: DockHost }));
+        // The compact capsule joins the host's tool row, so a one-row composer keeps one row.
+        optional(child.slots, { name: 'conversation.input.right', id: 'deep-ptc-capsule', order: 80, locale: 'deep-ptc' },
+          props => h(LocalizedSlot, { ...props, form, component: ToolbarHost }));
       });
     } catch { /* the composer stays usable when this slot cannot register */ }
     try {
