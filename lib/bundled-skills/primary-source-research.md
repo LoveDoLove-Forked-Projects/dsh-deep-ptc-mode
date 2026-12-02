@@ -1,16 +1,16 @@
-# 原始资料检索与来源核验
+# Primary-source research and source verification
 
-把问题改写成待核实的具体主张，先明确对象、日期或版本、比较口径。对于“某更新让速度提升 30%”，至少分别查更新是否发生、指标怎样测量、30% 适用于什么样本。
+Rewrite the question as specific claims to verify, and first pin down the subject, the date or version and the basis of comparison. For "an update made it 30% faster", check at least separately whether the update happened, how the metric was measured and what sample the 30% applies to.
 
-1. 按主张选一手来源。产品行为找对应版本的声明、发布记录和源码；实验结论找论文方法、数据集与原始表格；历史问题找事件当时的原件和档案记录。搜索摘要可帮助定位，引用前打开原件。
-2. 记录作者或发布机构、发生日期与发表日期、版本、页码或表号，以及能回到该段的链接。区分「机构确实这么说」与「该效果已被独立观察」。多家媒体转引同一公告只形成一条来源链。
-3. 数字核对分母、单位、统计区间、比较基线。遇到冲突先检查样本、定义与时间，再说明证据各自支持的范围。找不到原件时标明哪一步缺证。
-4. 交付时让关键主张能追到具体来源。重要推断写清中间一步；访问受限或证据只覆盖旧版本时说明限制。读网页、PDF 或仓库文档时，使用当前可用的检索和读取工具。
+1. Pick first-hand sources by claim. For product behavior, the declarations, release notes and source of the matching version; for experimental conclusions, the paper's method, dataset and original tables; for historical questions, the original documents and archive records from the time. Search snippets help you locate; open the original before citing it.
+2. Record the author or publishing organization, the date of the event and of publication, the version, the page or table number, and a link that leads back to the passage. Distinguish "the organization did say this" from "the effect has been independently observed". Several outlets repeating one announcement form a single source chain.
+3. For numbers, check the denominator, the unit, the period and the baseline. When sources conflict, check the sample, the definitions and the time first, then say how far each piece of evidence goes. When you cannot find the original, say which step lacks evidence.
+4. When you deliver, every key claim must trace back to a specific source. Spell out the intermediate step of an important inference; say so when access was restricted or the evidence covers only an older version. Read web pages, PDFs and repository documents with the search and reading tools available now.
 
-### 从主张追到可复核段落
+### From a claim to a passage anyone can recheck
 
-用附带的 [HTML 段落定位器](examples/source_evidence.py) 记录最终网址、抓取时间、页面哈希、邻近标题和实际段落。需要 Python 与 beautifulsoup4（DSH 自带的 Python 不含它，先检查，缺少时征得用户同意再安装）。例：`python source_evidence.py "https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/" "primary sources"`。未匹配返回退出码 1，检查同义词、页面版本、是否由 JS 渲染或应当读原始 PDF。哈希能比较两次抓取是否相同，可信度仍需阅读原文判断。
+The attached [HTML passage locator](examples/source_evidence.py) records the final URL, the fetch time, the page hash, the nearby heading and the actual passage. It needs Python and beautifulsoup4 (the Python bundled with DSH does not include it: check first, and ask the user before installing it). Example: `python source_evidence.py "https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/" "primary sources"`. No match exits with code 1: check synonyms, the page version, whether the page is rendered by JS, or whether the original PDF should be read instead. The hash tells whether two fetches are identical; credibility still needs reading the original.
 
-把结论写成「主张｜原始出处与段落｜支持程度｜仍缺什么」。例如公告只写“支持热重载”，不能直接推断“替换任意已安装包无需重启”；继续查版本对应的插件生命周期文档或做两种安装方式的对照。
+Write conclusions as "claim | original source and passage | degree of support | what is still missing". For example, an announcement that only says "supports hot reload" does not let you conclude "replacing any installed package needs no restart"; go on to the plugin lifecycle documentation for that version, or compare the two installation methods.
 
-资料分析方法参考 [美国国会图书馆的一手资料指南](https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/)。
+Method reference: [the Library of Congress guide to primary sources](https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/).

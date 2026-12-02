@@ -3,7 +3,7 @@
 For work on a Windows machine, with or without WSL. Check which shell this session uses (execution-environment section) before applying a rule.
 
 ## Paths
-- Windows `C:\Users\me\file.txt` is `/mnt/c/Users/me/file.txt` in WSL. Convert with `wslpath -u 'C:\path'` and `wslpath -w /mnt/c/path`; quote both forms, since paths often contain spaces and non-ASCII characters (中文目录名 are common).
+- Windows `C:\Users\me\file.txt` is `/mnt/c/Users/me/file.txt` in WSL. Convert with `wslpath -u 'C:\path'` and `wslpath -w /mnt/c/path`; quote both forms, since paths often contain spaces and non-ASCII characters (Chinese folder names are common).
 - File tools and a tool's `workdir` take the host (Windows) path. Only the command text inside WSL uses `/mnt/...`.
 - The Windows user folders are not where Linux puts them: Downloads, Desktop and Documents may be redirected (OneDrive, another drive). Read the real location from the registry (`reg.exe query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"`) or ask, instead of assuming `C:\Users\<name>\Downloads`.
 - The WSL home (`/home/<user>`) is on ext4 and fast; `/mnt/c` is a network-like 9P mount and slow for many small files (node_modules, git status on big repos). Build and install inside the Linux filesystem when the project allows; edit Windows files in place when the user works on them there.

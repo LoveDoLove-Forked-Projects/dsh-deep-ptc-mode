@@ -2217,49 +2217,49 @@ Cards sit on a six-column grid in the order you create them. `size` sets the wid
 ````text
 Navigate DSH and Deep PTC: choose tools, skills, cards, task state or profiles; which cards wait for the user; approvals, quarantined tools and common mistakes.
 
-# Deep PTC 与 DSH 操作导航
+# Navigating Deep PTC and DSH
 
-用户问「怎么用 DeepSeek Harness」时，先区分要操作的是当前会话、用户界面，还是某个插件。会话里的工具以当前 SDK 声明为准；界面位置和支持的配置跟随已安装宿主版本。
+When the user asks how to use DeepSeek Harness, first tell apart what they want to operate: the current conversation, the user interface, or a plugin. The tools in a conversation are what the current SDK declares; interface locations and supported settings follow the installed host version.
 
-- 查功能或界面：先从 Skill 目录找 `dsh-doc`，可用时读取相应章节。缺少文档时，只检查这项操作涉及的命令帮助或已安装版本的声明。说明结论适用的版本。
-- 查 CLI：`dsh --help` 查 profile（宿主配置组合）和启动方式，`dsh plugin --help` 查插件包管理。先确认用户的目标 profile。Web 和桌面可以有各自的插件清单。
-- 找工具和 Skill：在 Deep PTC 用 `deep_ptc_tools` 的 `search` / `skills` 查能力，按返回的 `loadWith` 读取正文。用户询问未加载的第三方能力时，以当前会话目录为准。
-- 分清三类状态：本次任务的目标、约束和验收在 `task_brief`；长期项目约定在项目卡；当前作业的运行和完成状态在侧栏与 `job_output`。依赖用户决定时按当前提问开关选择工具。
-- 查卡片细节：界面块与按钮读 `deep-ptc-cards`，开发场景模板读 `deep-ptc-card-examples`，长期约定、提案与回滚读 `deep-ptc-project-cards`。按需加载对应的一篇。
-- 查当前 Deep PTC：侧栏列出执行环境和任务，工具目录给出本会话可用能力。设置保存成功和已运行会话采用新预设是两件事；新增预设能力在新会话验证。
-- 做插件开发：深度创造模式可从侧栏开启。官方文档没写到的宿主细节（提示词缓存代价、SDK schema 子集、插槽渲染时机、桌面版测试）读 `deep-ptc-dsh-plugin-dev`；在虚拟 DSH 里测试改动读 `deep-ptc-virtual-dsh-testing`。新会话里读取宿主提供的 `cordis-plugin-development`；改预设时找 `editing-cordis-compositions`，核对 YAML 用 `cordis-composition-reference`，设计工具描述用 `agent-experience`。通过 Cordis Inspect 查用到的实际接口；在独立测试实例中挂载开发包。在真实桌面安装或启用插件是单独的操作。
-- 排查故障时记录触发操作、宿主与插件版本、目标 profile 和第一条相关错误。优先读取具体组件的诊断，避免把整份会话历史或账户文件送入上下文。
+- Features or the interface: first look for `dsh-doc` in the skill catalog and read the relevant section when it is available. Without the documentation, check only the command help or the installed version's declarations this operation involves. Say which version a conclusion applies to.
+- The CLI: `dsh --help` for profiles (host configuration combinations) and how to start them, `dsh plugin --help` for plugin package management. Confirm the user's target profile first. Web and desktop can have separate plugin lists.
+- Tools and skills: in Deep PTC use `deep_ptc_tools` with `search` / `skills` to find capabilities, and read the body with the returned `loadWith`. When the user asks about a third-party capability that is not loaded, the current conversation's catalog is what counts.
+- Three kinds of state: this task's goals, constraints and acceptance are in `task_brief`; long-term project conventions are in the project cards; the running and finished state of current jobs is in the side panel and `job_output`. When something depends on the user's decision, pick the tool by the current question-card switch.
+- Card details: blocks and buttons in `deep-ptc-cards`, development templates in `deep-ptc-card-examples`, long-term conventions, proposals and rollback in `deep-ptc-project-cards`. Load the one you need when you need it.
+- The current Deep PTC: the side panel lists the execution environment and jobs; the tool catalog gives this conversation's capabilities. A setting saved successfully and a running conversation using the new preset are two different things; verify new preset capabilities in a new conversation.
+- Plugin development: deep creative mode can be turned on from the side panel. For host details the official documentation does not cover (prompt cache cost, the SDK schema subset, slot render timing, testing the desktop app) read `deep-ptc-dsh-plugin-dev`; for testing a change in a virtual DSH read `deep-ptc-virtual-dsh-testing`. In a new conversation read the host's `cordis-plugin-development`; for editing a preset find `editing-cordis-compositions`, check YAML with `cordis-composition-reference`, and design tool descriptions with `agent-experience`. Check the actual interfaces you use through Cordis Inspect; mount a development build in a separate test instance. Installing or enabling a plugin in the real desktop app is a separate operation.
+- When troubleshooting, record the triggering action, the host and plugin versions, the target profile and the first relevant error. Read the specific component's diagnostics first; do not bring the whole conversation history or account files into context.
 
-### 卡片：哪些要等用户，哪些不用
+### Cards: which wait for the user and which do not
 
-主代理给子代理下发任务时，写明目标、范围和验收条件。新子代理从委派指令接收任务；给既有的可继续子代理发工作卡时，用 `task_brief assign`。子代理自行处理可逆细节，只有阻塞任务的决定才报给主代理，由主代理决定后发回确认。
+When the main agent hands a task to a subagent, it states the goal, the scope and the acceptance criteria. A new subagent receives its task from the delegation prompt; to send a work card to an existing continuable subagent, use `task_brief assign`. The subagent handles reversible details itself and reports only decisions that block the task to the main agent, which decides and sends back the confirmation.
 
-卡片一发出就显示给用户：本轮进行中嵌入对话正文，本轮结束后留在对话里。数量不限。
+A card is shown to the user as soon as it is posted: embedded in the conversation while the turn runs, and kept in the conversation after the turn ends. There is no limit on how many.
 
-| 需要什么 | 用什么 | 发出后 |
+| What you need | What to use | After posting |
 | --- | --- | --- |
-| 继续之前必须由用户提供的信息或决定 | `ask_user` 提问卡（单选、多选或文本，标出推荐项） | 单独发起工具调用，本轮等待回答后继续 |
-| 用户对你展示的结果做选择 | `ui_card` 加 `choice` 块和带 `reply` 的按钮 | 同上，等待选择 |
-| 展示结果、进度或状态 | `ui_card` 展示块，没有按钮 | 继续工作 |
-| 用户之后可能触发的安全操作（停服务、重跑） | `ui_card` 带 `run` 的按钮，需要时加 `keep` | 等待首次操作或关闭；操作完成后继续 |
+| Information or a decision the user must provide before you continue | an `ask_user` question card (single choice, multiple choice or text; mark the recommended option) | Make it a call of its own; the turn waits for the answer, then continues |
+| The user chooses among results you show | `ui_card` with a `choice` block and a button with `reply` | Same as above: wait for the choice |
+| Show results, progress or status | `ui_card` display blocks, no buttons | Keep working |
+| A safe action the user may trigger later (stop a service, rerun) | `ui_card` with a `run` button, plus `keep` when needed | Wait for the first action or the close; continue once the action finishes |
 
-回答以 `[Card answer: …]` 消息送达，按钮选择以 `[Card button: …]` 送达。不要在等待期间基于假设的答案继续做依赖它的事。
+Answers arrive as `[Card answer: …]` messages and button choices as `[Card button: …]`. While waiting, do not go on with work that depends on an assumed answer.
 
-### 审批与失效工具
+### Approvals and quarantined tools
 
-- 带 `sandbox_permissions` 的 shell 调用会立即返回 `approval-N` 任务号，用户同时看到审批框。告诉用户在等什么审批，继续不依赖它的工作；结束本轮前用 `job_output`（`wait: true`）读一次结果。被拒或撤回就是最终结果，不要换个写法重试。
-- 第三方工具因提供方不可用或反复失败被隔离后，本会话内不要重试、探测或修复它，除非用户要求；改用可用的替代或官方工具，收尾时列出失效的工具和所属插件。只有用户点「重载所有工具状态」才会解除隔离。
+- A shell call with `sandbox_permissions` returns an `approval-N` job id at once, and the user sees the approval prompt at the same time. Tell the user which approval you are waiting for and continue with work that does not depend on it; before ending the turn, read the result once with `job_output` (`wait: true`). A denial or withdrawal is final: do not retry with a different wording.
+- After a third-party tool is quarantined because its provider is unavailable or it failed repeatedly, do not retry, probe or repair it in this conversation unless the user asks; use a working alternative or an official tool, and list the failed tools and their plugins when you wrap up. Only the user clicking "Reload all tool states" (重载所有工具状态) lifts the quarantine.
 
-### 常见误用
+### Common mistakes
 
-| 误用 | 改为 |
+| Mistake | Instead |
 | --- | --- |
-| 翻 DSH 安装目录或本插件源码来了解功能 | 读系统提示、SDK 声明和本篇；宿主事实读 `dsh-doc` |
-| 用猜的参数试调工具 | 先读工具声明 |
-| 长时间前台等待或 sleep | 改成后台任务，然后继续或结束本轮 |
-| 在正文里提问，或把卡片里的问题再用文字问一遍 | 发一张提问卡，然后等 |
-| 直接修改设定卡（R） | 用 `project_cards propose`，由用户批准 |
-| 没跑过就说测试通过 | 实际运行，或写明「未验证」 |
+| Browsing the DSH installation or this plugin's source to learn a feature | Read the system prompt, the SDK declarations and this skill; read `dsh-doc` for host facts |
+| Calling a tool with guessed arguments | Read the tool declaration first |
+| Long foreground waits or sleep | Make it a background job, then continue or end the turn |
+| Asking in the reply text, or asking a card's question again in text | Post a question card, then wait |
+| Editing a setting card (R) directly | Use `project_cards propose` and let the user approve |
+| Saying tests passed without running them | Run them, or say "not verified" |
 
 ````
 
@@ -2318,22 +2318,22 @@ Work on a development checkout separate from any directory the active profile wa
 ````text
 Build frontend pages with reliable interaction states: layout, responsive design, forms and stale requests; includes a runnable async query page.
 
-# 从使用场景到可用的前端界面
+# From a use case to a working frontend
 
-先确定页面服务的对象、首要操作和完成标志。例如插件管理页的核心是找到目标、看到当前版本、执行操作并确认生效。现有项目先看最相近的页面、组件、颜色与间距变量。新增页面沿用已有语言；独立项目可围绕内容选一种明确的排版和视觉方向。
+First settle who the page serves, its primary action and what done looks like. For a plugin management page, for example, the core is finding the target, seeing the current version, acting and confirming it took effect. In an existing project, start from the closest page, components and color and spacing variables. A new page follows the existing language; a standalone project can pick one deliberate layout and visual direction around its content.
 
-- 用真实长度的标题、数量、单位和按钮文案排版。信息层级由内容顺序、字号、留白和对齐表达。把状态说明放在会改变用户下一步的位置。导航、提交、取消、重试都要连到实际行为。
-- 数据密集界面先确定用户比较哪几列，对齐数值和单位；小屏优先保留主任务，给次要细节一个可访问入口。品牌或展示类页面围绕一个主视觉组织首屏，保留文字可读性与加载后的布局稳定性。
-- 一次提交要能区分未保存、提交中、已保存和失败。失败保留输入，重复点击不产生第二次提交；异步更新时确认当前对象仍与请求对应。
-- 验收时至少走通主操作，再按页面风险选择窄屏、长文本、空状态、键盘操作或失败恢复。记录实际观察。需要操作浏览器时加载 `deep-ptc-local-web-testing`；开发 DSH 自身界面时从 Cordis Inspect 读取实际插槽和主题。
+- Lay out with real-length titles, counts, units and button text. Express the information hierarchy through content order, type size, whitespace and alignment. Put status explanations where they change the user's next step. Navigation, submit, cancel and retry must all be wired to real behavior.
+- For data-dense interfaces, first decide which columns the user compares, and align numbers and units; on small screens keep the main task first and give secondary details an accessible way in. A brand or showcase page organizes its first screen around one main visual, keeps the text readable and keeps the layout stable once loaded.
+- A submission must distinguish unsaved, submitting, saved and failed. A failure keeps the input, and repeated clicks do not submit twice; on asynchronous updates, confirm the current object still matches the request.
+- At acceptance, at least walk through the main action, then pick narrow screens, long text, empty states, keyboard use or failure recovery by the page's risks. Record what you actually observed. Load `deep-ptc-local-web-testing` when you need to drive a browser; when developing DSH's own interface, read the actual slots and theme from Cordis Inspect.
 
-### 可运行的界面切片
+### A runnable slice of interface
 
-用浏览器打开附带的 [构建记录示例](examples/frontend-states.html)。输入 `empty` 可看无结果，输入 `error` 可看可恢复错误。先查 `slow` 并马上改查 `main`，即使旧查询最后返回，屏幕也应停在 main。复用这段实现时，把 lookup 替换成项目的数据源，保留请求代号检查与状态区。查询允许改选，付款或提交订单则要把按钮禁用到确认完成，服务端使用幂等键。
+Open the attached [build-record example](examples/frontend-states.html) in a browser. Typing `empty` shows no results, typing `error` shows a recoverable error. Search `slow` and switch to `main` at once: even when the old query returns last, the screen should stay on main. When you reuse this implementation, replace lookup with the project's data source and keep the request-token check and the status area. A search may be changed freely; a payment or an order submission keeps its button disabled until the confirmation arrives, and the server uses an idempotency key.
 
-将同一套数据做成两种页面时：后台列表优先把名称和状态放一行，数值列用等宽数字，筛选放在列表上方；公开展示页先决定访客要理解的主张与代表图，再确定行动按钮的位置。可在浏览器用 375px 与 1280px 宽度检查主操作和焦点顺序。
+When the same data becomes two kinds of page: an admin list puts the name and status on one line first, uses tabular figures in numeric columns and puts filters above the list; a public showcase page first decides the claim and the representative image a visitor should take in, then places the call-to-action button. Check the main action and focus order in a browser at 375px and 1280px widths.
 
-配色、字体、间距和明暗主题等视觉方向加载 `deep-ptc-ui-visual-design`。本篇针对 Deep PTC 编写，视觉设计参考 [Anthropic 官方 frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md)。
+For visual direction (color, type, spacing, light and dark themes) load `deep-ptc-ui-visual-design`. Written for Deep PTC; visual design reference: [Anthropic's frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md).
 
 ````
 
@@ -2341,16 +2341,16 @@ Build frontend pages with reliable interaction states: layout, responsive design
 ````text
 Verify a local web interaction in a real browser: locate controls, trigger the action, check what the user sees and how many requests ran (Playwright).
 
-# 本地 Web 交互验证
+# Verifying a local web interaction
 
-适用于验证真实浏览器中的一个具体行为，例如提交表单后只产生一次通知。先找仓库已有的浏览器测试入口和可用的 Playwright 环境。
+For verifying one specific behavior in a real browser, for example that submitting a form produces exactly one notification. First look for the repository's existing browser test entry point and a usable Playwright environment.
 
-1. 明确一个动作和一个可观察的结果。已有测试地址时复用它；需要自己启动服务时记录本次任务的后台任务 ID 与地址。
-2. 打开页面，等目标控件可见、可用。桌面插件的页面可能保持长连接；优先等具体控件或状态。读当前页面上的角色、可见名称或测试 ID 选择元素。
-3. 执行动作，断言用户看到的状态。遇到重复提交问题，额外核对请求或接收消息的次数。记录相关控制台错误、失败请求或一张能说明问题的截图。
-4. 关闭自己创建的页面和临时服务。交付时区分浏览器里实际验证的链路与组件测试覆盖的链路。
+1. Pin down one action and one observable result. Reuse an existing test address when there is one; when you start the service yourself, record this task's background job ID and the address.
+2. Open the page and wait until the target control is visible and enabled. A desktop plugin's page may keep a long-lived connection; wait for a specific control or state instead. Select elements by role, visible name or test ID on the current page.
+3. Perform the action and assert the state the user sees. For duplicate-submission problems, also check how many requests were sent or messages received. Record relevant console errors, failed requests or one screenshot that shows the problem.
+4. Close the pages and temporary services you created. When you deliver, separate the paths actually verified in the browser from the paths only component tests cover.
 
-本篇为 DSH 场景独立编写。工作流参考 [Anthropic 官方 webapp-testing](https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md)。
+Written for DSH on its own. Workflow reference: [Anthropic's webapp-testing](https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md).
 
 ````
 
@@ -2358,25 +2358,25 @@ Verify a local web interaction in a real browser: locate controls, trigger the a
 ````text
 Deliver editable Office outputs with cross-file reconciliation; includes a CSV to Excel and Word monthly report generator.
 
-# 办公交付与跨文件核对
+# Office deliverables and cross-file reconciliation
 
-先确定读者要拿成品做什么。需要筛选、更新和重算时用工作簿；需要审批或保留论证时用文档；需要现场讲解决策时用演示。修改现有材料时沿用模板、术语和用户指定的编辑范围。
+First settle what the reader will do with the result. Use a workbook when they need to filter, update and recalculate; a document when they need approval or a lasting argument; a presentation when a decision is explained live. When editing existing material, keep its template, terminology and the editing scope the user set.
 
-在当前 Skill 目录里查 `office`。宿主提供时按任务加载 `office-docx`、`office-xlsx` 或 `office-pptx`；重算、渲染和导出分别查 `office-recalculate`、`office-render`、`office-export-pdf`。以返回的依赖路径为准。缺少 provider 时使用当前环境已具备的格式库，并说明实际能验证的环节。
+Look for `office` in the current skill catalog. When the host provides them, load `office-docx`, `office-xlsx` or `office-pptx` for the task; for recalculation, rendering and export look for `office-recalculate`, `office-render` and `office-export-pdf`. Use the dependency paths they return. Without a provider, use the format libraries the current environment already has, and say which steps you could actually verify.
 
-以「把销售表整理成月报」为例：
-- 核对期间、货币、含税口径、退款与去重规则。保留原始数据，对汇总值建立独立对账，例如分类合计应等于总计。
-- 工作簿把输入、计算和读者视图区分开，用公式链接可变数字。修改已有文件时保留无关工作表、公式和格式。重算后检查代表性单元格、总额和公式错误。
-- 文档或幻灯片从同一份已核对的汇总读取数字。每张关键表或图标明单位与期间，说明异常来自哪些记录。渲染交付版本，查看换页、裁切、字体、表格和图例。
-- 交付可编辑文件；用户要求分享版时同时导出 PDF，并核对页数和关键数字。说明用的输入版本、对账结果和仍待确认的口径。
+Taking "turn the sales sheet into a monthly report" as the example:
+- Confirm the period, the currency, whether amounts include tax, and the refund and deduplication rules. Keep the raw data and reconcile the totals independently, for example the category sums must equal the grand total.
+- In the workbook, keep inputs, calculations and the reader's view apart, and link changing numbers with formulas. When editing an existing file, keep unrelated sheets, formulas and formatting. After recalculating, check representative cells, the totals and formula errors.
+- The document or slides read their numbers from the same reconciled summary. Every key table or chart states its unit and period and says which records an anomaly comes from. Render the delivered version and check page breaks, clipping, fonts, tables and legends.
+- Deliver editable files; when the user asks for a shareable version, also export a PDF and check the page count and key numbers. State the input version used, the reconciliation result and the definitions still to be confirmed.
 
-### 从交易行生成可编辑的两件成品
+### Two editable deliverables from transaction rows
 
-附带的 [月报生成器](examples/office_report.py) 使用 Python、xlsxwriter、python-docx。输入 UTF-8 CSV，列为 `id,team,amount`，金额限同币种、两位小数，退款记负数。运行 `python office_report.py sales.csv out`，输出目录应是新路径。示例用十进制数汇总，重复交易 ID 直接报出行号；团队名称中的通配符按普通字符对待。
+The attached [monthly report generator](examples/office_report.py) uses Python, xlsxwriter and python-docx. The input is a UTF-8 CSV with the columns `id,team,amount`; amounts are in one currency with two decimals, and refunds are negative. Run `python office_report.py sales.csv out`; the output directory should be a new path. The example sums with decimals, reports duplicate transaction IDs with their line numbers, and treats wildcard characters in team names as ordinary characters.
 
-输出 report.xlsx 有原始表、冻结表头、筛选、按团队引用原始行的公式及初始计算值；report.docx 有同口径的总额和团队表。重新读取两份文件，比较团队、行数与总额。修改已有金额可在 Excel 里直接重算；新增交易或团队时重新运行生成器。需要 PPT 时直接以这份已对账的数据为图表输入，再走 office-pptx 与渲染流程。
+The output report.xlsx has the raw sheet with a frozen header and filters, formulas that reference the raw rows per team, and their initial computed values; report.docx has the total and the team table on the same basis. Read both files back and compare the teams, the row count and the total. Changing an existing amount recalculates directly in Excel; for new transactions or teams, run the generator again. When slides are needed, use this reconciled data directly as the chart input, then follow office-pptx and the rendering flow.
 
-复用 DSH Office provider 的现有操作 Skill；工作簿交付另参考 [Anthropic 官方 xlsx Skill](https://github.com/anthropics/skills/tree/main/skills/xlsx)。
+Reuses the operation skills of the DSH Office provider; for workbook delivery see also [Anthropic's xlsx skill](https://github.com/anthropics/skills/tree/main/skills/xlsx).
 
 ````
 
@@ -2384,22 +2384,22 @@ Deliver editable Office outputs with cross-file reconciliation; includes a CSV t
 ````text
 Check claims, numbers, versions and citations against primary sources; includes an HTML passage locator.
 
-# 原始资料检索与来源核验
+# Primary-source research and source verification
 
-把问题改写成待核实的具体主张，先明确对象、日期或版本、比较口径。对于“某更新让速度提升 30%”，至少分别查更新是否发生、指标怎样测量、30% 适用于什么样本。
+Rewrite the question as specific claims to verify, and first pin down the subject, the date or version and the basis of comparison. For "an update made it 30% faster", check at least separately whether the update happened, how the metric was measured and what sample the 30% applies to.
 
-1. 按主张选一手来源。产品行为找对应版本的声明、发布记录和源码；实验结论找论文方法、数据集与原始表格；历史问题找事件当时的原件和档案记录。搜索摘要可帮助定位，引用前打开原件。
-2. 记录作者或发布机构、发生日期与发表日期、版本、页码或表号，以及能回到该段的链接。区分「机构确实这么说」与「该效果已被独立观察」。多家媒体转引同一公告只形成一条来源链。
-3. 数字核对分母、单位、统计区间、比较基线。遇到冲突先检查样本、定义与时间，再说明证据各自支持的范围。找不到原件时标明哪一步缺证。
-4. 交付时让关键主张能追到具体来源。重要推断写清中间一步；访问受限或证据只覆盖旧版本时说明限制。读网页、PDF 或仓库文档时，使用当前可用的检索和读取工具。
+1. Pick first-hand sources by claim. For product behavior, the declarations, release notes and source of the matching version; for experimental conclusions, the paper's method, dataset and original tables; for historical questions, the original documents and archive records from the time. Search snippets help you locate; open the original before citing it.
+2. Record the author or publishing organization, the date of the event and of publication, the version, the page or table number, and a link that leads back to the passage. Distinguish "the organization did say this" from "the effect has been independently observed". Several outlets repeating one announcement form a single source chain.
+3. For numbers, check the denominator, the unit, the period and the baseline. When sources conflict, check the sample, the definitions and the time first, then say how far each piece of evidence goes. When you cannot find the original, say which step lacks evidence.
+4. When you deliver, every key claim must trace back to a specific source. Spell out the intermediate step of an important inference; say so when access was restricted or the evidence covers only an older version. Read web pages, PDFs and repository documents with the search and reading tools available now.
 
-### 从主张追到可复核段落
+### From a claim to a passage anyone can recheck
 
-用附带的 [HTML 段落定位器](examples/source_evidence.py) 记录最终网址、抓取时间、页面哈希、邻近标题和实际段落。需要 Python 与 beautifulsoup4（DSH 自带的 Python 不含它，先检查，缺少时征得用户同意再安装）。例：`python source_evidence.py "https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/" "primary sources"`。未匹配返回退出码 1，检查同义词、页面版本、是否由 JS 渲染或应当读原始 PDF。哈希能比较两次抓取是否相同，可信度仍需阅读原文判断。
+The attached [HTML passage locator](examples/source_evidence.py) records the final URL, the fetch time, the page hash, the nearby heading and the actual passage. It needs Python and beautifulsoup4 (the Python bundled with DSH does not include it: check first, and ask the user before installing it). Example: `python source_evidence.py "https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/" "primary sources"`. No match exits with code 1: check synonyms, the page version, whether the page is rendered by JS, or whether the original PDF should be read instead. The hash tells whether two fetches are identical; credibility still needs reading the original.
 
-把结论写成「主张｜原始出处与段落｜支持程度｜仍缺什么」。例如公告只写“支持热重载”，不能直接推断“替换任意已安装包无需重启”；继续查版本对应的插件生命周期文档或做两种安装方式的对照。
+Write conclusions as "claim | original source and passage | degree of support | what is still missing". For example, an announcement that only says "supports hot reload" does not let you conclude "replacing any installed package needs no restart"; go on to the plugin lifecycle documentation for that version, or compare the two installation methods.
 
-资料分析方法参考 [美国国会图书馆的一手资料指南](https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/)。
+Method reference: [the Library of Congress guide to primary sources](https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/).
 
 ````
 
@@ -2407,34 +2407,34 @@ Check claims, numbers, versions and citations against primary sources; includes 
 ````text
 Turn experimental data into scientific figures, statistics tables and ui_card results, handling units, error bars and missing values.
 
-# 科学图表与 Deep PTC 结果卡片
+# Scientific figures and Deep PTC result cards
 
-从同一份计算结果生成图、卡片与结论。先记录变量、单位、样本数、缺失值处理和分组方式。每个误差条标清是标准差、标准误还是置信区间；给出区间的计算方法。仅凭几组均值无法反推出样本分布。
+Produce the figure, the card and the conclusion from one set of computed results. First record the variables, units, sample sizes, how missing values were handled and how the data is grouped. Label every error bar as a standard deviation, a standard error or a confidence interval, and give how the interval was computed. A few group means alone cannot recover the sample distribution.
 
-| 数据或目的 | 对话卡片 | 导出图 |
+| Data or purpose | Conversation card | Exported figure |
 | --- | --- | --- |
-| 比较少量非负指标 | `bars`，最多 8 项，共用单位；需要分母时加 `rows` 或 `table` | 用点图或柱图，并在有重复样本时展示波动 |
-| 等间隔、单序列变化 | `line`，2–48 个有限数值，标签和点一一对应 | 使用实际 x 坐标；不等间隔、断点或多序列用独立图 |
-| 两变量关系、误差条、对数轴、热图 | 用 `stats` 或小表给出样本数、关键观测及单位 | 用散点图、误差图或热图，保留坐标、图例、色标和说明 |
-| 精确值、负数或缺失 | 用 `table` 写数值或「缺测」 | 按原始数据绘制；缺失值保留间断 |
+| Compare a few non-negative measures | `bars`, at most 8 items, one shared unit; add `rows` or `table` when a denominator is needed | A dot plot or bar chart, showing the spread when there are repeated samples |
+| Change of one series at even intervals | `line`, 2–48 finite values, one label per point | Use the actual x values; uneven intervals, gaps or several series get their own figure |
+| Relation of two variables, error bars, log axes, heat maps | `stats` or a small table with sample sizes, key observations and units | A scatter plot, error-bar plot or heat map, keeping axes, legend, color scale and notes |
+| Exact values, negatives or missing data | `table` with the values, or a "missing" mark | Plot from the raw data; keep the gap for missing values |
 
-下面是用于验证卡片格式的**演示数据**，实际任务用真实计算值替换。它是 `ui_card` 的参数对象：
+Below is **demonstration data** for checking the card format; replace it with real computed values in a real task. It is a `ui_card` argument object:
 
 ```json
 {"action":"show","id":"latency-summary","title":"延迟对比（演示数据）","blocks":[{"type":"bars","title":"中位延迟","unit":"ms","items":[{"label":"版本 A","value":48},{"label":"版本 B","value":36}]},{"type":"rows","items":[{"label":"每组样本","value":"20 次"},{"label":"测量条件","value":"相同输入，预热后计时"}]}]}
 ```
 
-用显示卡汇报即可继续工作。卡片关闭时以文字或表格给出同一组结果。要求论文、报告或可复用图时输出独立 SVG、PDF 或足够分辨率的 PNG，以及绘图代码或对应数据；在卡片附近给出成品路径。导出后打开图，检查中文字体、负号、轴标签、误差与图例，并抽查卡片数值和成品是否一致。卡片排版细节按需加载 `deep-ptc-cards`。
+Report with a display card and keep working. When cards are off, give the same results as text or a table. When a paper, a report or a reusable figure is requested, export a standalone SVG, PDF or high-enough-resolution PNG together with the plotting code or the data behind it, and give the file paths next to the card. After exporting, open the figure and check CJK fonts, minus signs, axis labels, error bars and the legend, and spot-check that the card's values match the file. Load `deep-ptc-cards` for card layout details when needed.
 
-### 实际生成图、表与卡片
+### Producing the figure, table and card
 
-附带的 [绘图与卡片生成器](examples/figure_from_csv.py) 使用 Python 与 Matplotlib。DSH 自带的 Python 不含 Matplotlib（已有 numpy、pandas、openpyxl、XlsxWriter、python-docx/pptx、Pillow）：先用 `python -c "import matplotlib"` 检查，缺少时征得用户同意再安装，或改用已有的环境。输入 UTF-8 CSV，列为 `group,value`。运行 `python figure_from_csv.py measurements.csv out "Latency (ms)"`，输出目录应是新路径。为中文组名选择含相应字形的 Matplotlib 字体并检查导出图。
+The attached [figure and card generator](examples/figure_from_csv.py) uses Python and Matplotlib. The Python bundled with DSH has no Matplotlib (it has numpy, pandas, openpyxl, XlsxWriter, python-docx/pptx and Pillow): check with `python -c "import matplotlib"` first, and when it is missing ask the user before installing it, or use an environment that already has it. The input is a UTF-8 CSV with the columns `group,value`. Run `python figure_from_csv.py measurements.csv out "Latency (ms)"`; the output directory should be a new path. For Chinese group names, choose a Matplotlib font that has those glyphs and check the exported figure.
 
-它写出完整 summary.csv、显示每个观测值及「均值 ± 样本标准差」的 figure.svg，以及可直接作为 ui_card 参数的 card.json。空值不计入 n；n=1 时不绘误差条，结果表和卡片均保留缺测标记；超过八组时卡片明确标出展示比例，完整文件保留全部组。用自己的读取工具解析 card.json，卡片启用时调用 ui_card；把 SVG 和 CSV 路径一并交给用户。
+It writes a complete summary.csv, a figure.svg showing every observation and "mean ± sample standard deviation", and a card.json usable directly as ui_card arguments. Empty values do not count toward n; with n=1 no error bar is drawn, and the result table and the card keep the missing mark; with more than eight groups the card states which share it shows, and the full files keep every group. Parse card.json with your own reading tool, call ui_card when cards are on, and give the user the SVG and CSV paths too.
 
-自校验例：A 组输入 48、52，B 组输入 36 与一条空值。A 的均值应为 50、样本标准差约 2.8284；B 的 n 应为 1，标准差应为空。在独立图与卡片中检查同一组的标签、单位和均值。
+Self-check: group A gets 48 and 52, group B gets 36 and one empty value. A's mean should be 50 and its sample standard deviation about 2.8284; B's n should be 1 and its standard deviation empty. Check the same group's label, unit and mean in the standalone figure and in the card.
 
-绘图接口参考 [Matplotlib 误差图文档](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.errorbar.html)。
+Plotting API reference: [Matplotlib errorbar documentation](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.errorbar.html).
 
 ````
 
@@ -2442,18 +2442,18 @@ Turn experimental data into scientific figures, statistics tables and ui_card re
 ````text
 Evaluate whether an agent picks the right tool, fills its arguments and finishes the task: fixed cases, machine-checkable results, comparing two versions.
 
-# Agent 工具实效评测
+# Evaluating how well an agent uses its tools
 
-适用于工具已经能调用，但需要判断模型能否选对工具、补齐参数并完成任务。准备一组固定、可重新创建的输入，保留机器能核对的期望结果；使用该 Agent 实际能看见的说明和工具入口。
+For when a tool can already be called, and you need to judge whether the model picks the right tool, fills in its arguments and finishes the task. Prepare a fixed set of inputs that can be recreated, keep expected results a machine can check, and use the instructions and tool entry points that agent actually sees.
 
-例：测试项目卡读取时，造两张同标题、不同 ID 的卡，其中一张改过版本。给模型自然语言任务「找出目前生效的约定，给我条目编号和依据」，让评分程序分别检查卡 ID、条目 ID、版本与内容。不在问题里提示工具名。
+Example: to test reading project cards, create two cards with the same title and different IDs, one of them revised. Give the model a natural-language task, "find the conventions in force now and give me their item numbers and the basis", and have the grader check the card ID, the item ID, the version and the content separately. Do not name the tool in the question.
 
-- 每个案例记录输入、初始状态、允许的工具和验收谓词。覆盖正常任务、歧义、缺少信息、空结果，以及一次失败后的恢复。涉及写入时使用可重置的假数据。
-- 对照旧版和新版时固定模型、设置、可用工具、测试数据；每个案例开新会话。记录完成次数/运行次数和调用轨迹。模型有随机性；一次跑绿只是一条样本。
-- 把失败归到首次偏离处：未发现工具、选错对象、参数错误、结果缺字段、错误解释，或工具实现错误。针对该处修正后重跑相同案例。
-- 交付案例表、验证方式、两版结果和一个有代表性的失败轨迹。静态 schema 检查、模拟调用、真实模型运行分别标注。
+- Record each case's input, initial state, allowed tools and acceptance predicate. Cover a normal task, ambiguity, missing information, an empty result and recovery after one failure. Use resettable fake data whenever the case writes.
+- When comparing an old and a new version, fix the model, the settings, the available tools and the test data; start a new conversation for each case. Record completions/runs and the call trace. Models are random: one green run is one sample.
+- Attribute a failure to its first deviation: the tool was not found, the wrong object was chosen, an argument was wrong, the result lacked a field, it was misread, or the tool's implementation was wrong. Fix that point and rerun the same cases.
+- Deliver the case table, how it was verified, both versions' results and one representative failing trace. Label static schema checks, simulated calls and real model runs separately.
 
-参考 [Anthropic MCP 工具评测指南](https://github.com/anthropics/skills/blob/main/skills/mcp-builder/reference/evaluation.md)。
+Reference: [Anthropic's MCP tool evaluation guide](https://github.com/anthropics/skills/blob/main/skills/mcp-builder/reference/evaluation.md).
 
 ````
 
@@ -2461,62 +2461,62 @@ Evaluate whether an agent picks the right tool, fills its arguments and finishes
 ````text
 Give an interface a deliberate look: reuse the existing design system, define colour, type and spacing variables with light and dark themes, set hierarchy, keep layouts from jumping, avoid template looks, and self-check; includes a runnable variables and components page.
 
-# 界面视觉设计
+# Interface visual design
 
-适用于新做页面、改版、「做得好看一点」、配色字体间距不协调、明暗主题不一致这类问题。交互状态（提交中、失败、过期请求）看 `deep-ptc-frontend-design`；需要在浏览器里核对时加载 `deep-ptc-local-web-testing`。
+For new pages, redesigns, "make it look nicer", color, type and spacing that do not fit together, and light and dark themes that disagree. For interaction states (submitting, failed, stale requests) see `deep-ptc-frontend-design`; load `deep-ptc-local-web-testing` when you need to check in a browser.
 
-## 先读已有的设计系统
+## Read the existing design system first
 
-- 项目里有设计变量、主题文件、组件库或 CLAUDE.md/AGENTS.md 里的约定时，全部沿用，只补空缺。优先级：用户的明确要求 → 项目已有系统 → 你的选择。
-- 给 DSH 写插件界面时，颜色、圆角、阴影用宿主的 `--dsw-*` 变量并带兜底值，跟随宿主明暗，不另起一套主题色。宿主实际用了哪些变量，用 Cordis Inspect 或 DevTools 读出来再用。
-- 独立项目没有现成系统时，先用一句话写下：给谁用、这个页面唯一的任务、想要的气质。再挑一个只属于这个题材的细节作为内容的一部分（真实单位、行业术语、该领域的版式习惯），而不是装饰。
+- When the project has design variables, theme files, a component library or conventions in CLAUDE.md/AGENTS.md, follow all of them and only fill the gaps. Priority: the user's explicit request → the project's existing system → your own choice.
+- For a DSH plugin interface, take colors, radii and shadows from the host's `--dsw-*` variables with fallback values, follow the host's light and dark mode, and do not start a separate set of theme colors. Read which variables the host actually uses with Cordis Inspect or DevTools before using them.
+- For a standalone project without a system, first write one sentence: who it is for, this page's single job, and the character you want. Then pick one detail that belongs only to this subject as part of the content (real units, the trade's terminology, the field's layout habits), not as decoration.
 
-## 定一套小而完整的变量
+## Settle a small, complete set of variables
 
-把决定写成变量放在样式最前面，后面的规则只引用变量。
+Write the decisions as variables at the top of the stylesheet; later rules only reference the variables.
 
-- **颜色 4–6 个**：页面底色、表面色、正文/次要/弱化三级文字、分隔线、一个强调色。成功、警告、错误是语义色，单独定义，不算强调色。中性灰向强调色的色相轻微偏移，比纯灰显得有意图。
-- **明暗两套同名变量**：浅色写在 `:root`，深色只重新赋值同一批变量（跟随 `prefers-color-scheme`，有显式切换时再按 `data-theme` 覆盖）。深色不是反色：降低大面积的亮度，阴影换成细边框，强调色调到在深底上同样清楚。
-- **字体两种以内**：正文一种，标题或数据可选一种。中文栈写全（如 `"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui`）；数字列加 `font-variant-numeric: tabular-nums`。
-- **字号阶梯固定**：如 12 / 13 / 14 / 16 / 20 / 24 / 32，正文行高 1.6–1.75，标题 1.25–1.35。一页里不要出现阶梯外的字号。
-- **间距以 4 或 8 为基数**：同级元素用 flex/grid 的 `gap`，不靠每个元素各自的 margin。
+- **4–6 colors**: page background, surface, three levels of text (body, secondary, muted), divider, one accent. Success, warning and error are semantic colors, defined separately and not counted as accents. Shifting the neutral grays slightly toward the accent's hue looks more intentional than pure gray.
+- **Light and dark sets with the same variable names**: light in `:root`; dark only reassigns the same variables (following `prefers-color-scheme`, and overridden by `data-theme` when there is an explicit switch). Dark is not inverted: lower the brightness of large areas, replace shadows with thin borders, and tune the accent so it stays as clear on a dark background.
+- **At most two typefaces**: one for body text, optionally one for headings or data. Write the full Chinese font stack (e.g. `"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui`); give numeric columns `font-variant-numeric: tabular-nums`.
+- **A fixed type scale**: e.g. 12 / 13 / 14 / 16 / 20 / 24 / 32, body line height 1.6–1.75, headings 1.25–1.35. No size outside the scale on a page.
+- **Spacing on a base of 4 or 8**: siblings use the `gap` of flex/grid, not margins on each element.
 
-## 层级与排版
+## Hierarchy and layout
 
-- 一屏只有一个焦点：一个主按钮（实心），其余按钮用描边或文字样式。次要信息靠颜色变淡而不是缩到看不清（正文不小于 12px）。
-- 重复的元素（卡片、列表行、标签）边缘、基线、内边距一致，同一种元素放在同样的位置。容器高度由内容决定；选列数时让最后一行不留孤零零的一格。
-- 边框、底色、圆角、阴影都在说「这是一个独立对象」，按角色给，不要每块都套一样的卡片。
-- 编号、眉题、分隔线要表达真实信息（例如确实有先后顺序才编号）。
-- 长文本最多约 65 个字符宽；表格、代码、图在各自容器内横向滚动，页面本身不出现横向滚动条。
+- One focus per screen: one primary button (filled), the others outlined or text-styled. Secondary information gets a lighter color rather than shrinking until unreadable (body text no smaller than 12px).
+- Repeated elements (cards, list rows, tags) share edges, baselines and padding, and the same kind of element sits in the same place. Content decides a container's height; choose the column count so the last row does not leave a single lonely cell.
+- Borders, backgrounds, radii and shadows all say "this is a separate object": give them by role, and do not wrap every block in the same card.
+- Numbering, eyebrows and dividers must carry real information (number things only when they really are in sequence).
+- Long text is at most about 65 characters wide; tables, code and figures scroll horizontally inside their own containers, and the page itself never shows a horizontal scrollbar.
 
-## 稳定：界面不要忽上忽下
+## Stable: the interface must not jump
 
-- 会出现又消失的内容（任务、通知、计数）先给它固定的位置：区块常驻、空时一行写「无」，而不是插入再移除。
-- 很快结束的东西不必显示（例如 1.5 秒内结束的后台命令）；显示过的条目结束后原位停留几秒再离开。
-- 一直在变的数字用等宽数字和固定最小宽度，秒数跳动时文字不挤动。
-- 异步内容先占好高度（骨架或预留行），加载完成后不推开下面的内容。
+- Give content that comes and goes (tasks, notifications, counts) a fixed place first: the section stays, and shows one line saying "None" when empty, instead of being inserted and removed.
+- Things that end very quickly need not be shown (e.g. background commands that finish within 1.5 seconds); an entry that was shown stays in place for a few seconds after it ends, then leaves.
+- Numbers that keep changing use tabular figures and a fixed minimum width, so ticking seconds do not push the text around.
+- Asynchronous content reserves its height first (a skeleton or placeholder rows), so loading does not push the content below it.
 
-## 动效与可访问性
+## Motion and accessibility
 
-- 动效只用在一个有意义的时刻（进入、完成、切换），时长 150–250ms，用 `cubic-bezier(.22,1,.36,1)` 这类缓出曲线；`prefers-reduced-motion` 时关闭。
-- 正文对比度至少 4.5:1，图标与大号文字 3:1；颜色不是唯一的信息载体（图表直接标数值，状态有文字）。
-- 每个可点击元素有可见的 `:focus-visible`，触控目标不小于 32px。
+- Use motion only for a meaningful moment (entering, completing, switching), 150–250ms, with an ease-out curve such as `cubic-bezier(.22,1,.36,1)`; turn it off under `prefers-reduced-motion`.
+- Body text contrast at least 4.5:1, icons and large text 3:1; color is never the only carrier of information (charts label values directly, states have text).
+- Every clickable element has a visible `:focus-visible`, and touch targets are at least 32px.
 
-## 避开模板味
+## Avoid the template look
 
-用户没有指定风格时，不要落到这些常见套路上：米白底配衬线标题和赤陶色；近黑底配单一荧光绿；紫蓝渐变首屏；emoji 当小标题；所有内容居中；每个块都是同样的大圆角加大阴影。用户点名要其中某种风格时照做。
+When the user has not named a style, do not fall into these common patterns: off-white background with serif headings and terracotta; near-black background with a single neon green; a purple-blue gradient hero; emoji as subheadings; everything centered; every block with the same large radius and large shadow. When the user asks for one of these styles by name, do it.
 
-## 交付前自检
+## Self-check before delivering
 
-1. 375px 与 1280px 宽度：主操作可达，没有横向滚动，文字没被截断。
-2. 浅色与深色各看一遍：没有只在一种主题下可读的颜色，`body` 有明确的背景色。
-3. 最长的真实文案、空状态、加载中、出错各看一次。
-4. 键盘 Tab 一遍：焦点顺序合理、可见。
-5. 把看到的问题记下来再改，不靠猜。
+1. At 375px and 1280px wide: the main action is reachable, there is no horizontal scroll, no text is cut off.
+2. Look at light and dark once each: no color is readable in only one theme, and `body` has an explicit background color.
+3. Look once each at the longest real text, the empty state, loading and an error.
+4. Tab through with the keyboard once: the focus order makes sense and is visible.
+5. Write down what you saw before changing anything; do not guess.
 
-### 可运行示例
+### Runnable example
 
-用浏览器打开 [变量与组件示例](examples/visual-tokens.html)：一套完整的明暗变量、字号阶梯、按钮层级和一行稳定的状态条。右上角切换浅色、深色和跟随系统，确认每个组件在两种主题下都可读。复用时先替换变量的值，不改组件规则。
+Open the [variables and components example](examples/visual-tokens.html) in a browser: a complete set of light and dark variables, a type scale, button hierarchy and a stable status row. Switch between light, dark and follow-system at the top right and confirm every component is readable in both themes. When reusing it, replace the variables' values first and leave the component rules alone.
 
 ````
 
@@ -2573,7 +2573,7 @@ Work across Windows and WSL: path mapping and Chinese paths, interop, PowerShell
 For work on a Windows machine, with or without WSL. Check which shell this session uses (execution-environment section) before applying a rule.
 
 ## Paths
-- Windows `C:\Users\me\file.txt` is `/mnt/c/Users/me/file.txt` in WSL. Convert with `wslpath -u 'C:\path'` and `wslpath -w /mnt/c/path`; quote both forms, since paths often contain spaces and non-ASCII characters (中文目录名 are common).
+- Windows `C:\Users\me\file.txt` is `/mnt/c/Users/me/file.txt` in WSL. Convert with `wslpath -u 'C:\path'` and `wslpath -w /mnt/c/path`; quote both forms, since paths often contain spaces and non-ASCII characters (Chinese folder names are common).
 - File tools and a tool's `workdir` take the host (Windows) path. Only the command text inside WSL uses `/mnt/...`.
 - The Windows user folders are not where Linux puts them: Downloads, Desktop and Documents may be redirected (OneDrive, another drive). Read the real location from the registry (`reg.exe query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"`) or ask, instead of assuming `C:\Users\<name>\Downloads`.
 - The WSL home (`/home/<user>`) is on ext4 and fast; `/mnt/c` is a network-like 9P mount and slow for many small files (node_modules, git status on big repos). Build and install inside the Linux filesystem when the project allows; edit Windows files in place when the user works on them there.

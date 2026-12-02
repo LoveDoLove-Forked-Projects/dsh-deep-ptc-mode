@@ -1,16 +1,16 @@
-# 从使用场景到可用的前端界面
+# From a use case to a working frontend
 
-先确定页面服务的对象、首要操作和完成标志。例如插件管理页的核心是找到目标、看到当前版本、执行操作并确认生效。现有项目先看最相近的页面、组件、颜色与间距变量。新增页面沿用已有语言；独立项目可围绕内容选一种明确的排版和视觉方向。
+First settle who the page serves, its primary action and what done looks like. For a plugin management page, for example, the core is finding the target, seeing the current version, acting and confirming it took effect. In an existing project, start from the closest page, components and color and spacing variables. A new page follows the existing language; a standalone project can pick one deliberate layout and visual direction around its content.
 
-- 用真实长度的标题、数量、单位和按钮文案排版。信息层级由内容顺序、字号、留白和对齐表达。把状态说明放在会改变用户下一步的位置。导航、提交、取消、重试都要连到实际行为。
-- 数据密集界面先确定用户比较哪几列，对齐数值和单位；小屏优先保留主任务，给次要细节一个可访问入口。品牌或展示类页面围绕一个主视觉组织首屏，保留文字可读性与加载后的布局稳定性。
-- 一次提交要能区分未保存、提交中、已保存和失败。失败保留输入，重复点击不产生第二次提交；异步更新时确认当前对象仍与请求对应。
-- 验收时至少走通主操作，再按页面风险选择窄屏、长文本、空状态、键盘操作或失败恢复。记录实际观察。需要操作浏览器时加载 `deep-ptc-local-web-testing`；开发 DSH 自身界面时从 Cordis Inspect 读取实际插槽和主题。
+- Lay out with real-length titles, counts, units and button text. Express the information hierarchy through content order, type size, whitespace and alignment. Put status explanations where they change the user's next step. Navigation, submit, cancel and retry must all be wired to real behavior.
+- For data-dense interfaces, first decide which columns the user compares, and align numbers and units; on small screens keep the main task first and give secondary details an accessible way in. A brand or showcase page organizes its first screen around one main visual, keeps the text readable and keeps the layout stable once loaded.
+- A submission must distinguish unsaved, submitting, saved and failed. A failure keeps the input, and repeated clicks do not submit twice; on asynchronous updates, confirm the current object still matches the request.
+- At acceptance, at least walk through the main action, then pick narrow screens, long text, empty states, keyboard use or failure recovery by the page's risks. Record what you actually observed. Load `deep-ptc-local-web-testing` when you need to drive a browser; when developing DSH's own interface, read the actual slots and theme from Cordis Inspect.
 
-### 可运行的界面切片
+### A runnable slice of interface
 
-用浏览器打开附带的 [构建记录示例](examples/frontend-states.html)。输入 `empty` 可看无结果，输入 `error` 可看可恢复错误。先查 `slow` 并马上改查 `main`，即使旧查询最后返回，屏幕也应停在 main。复用这段实现时，把 lookup 替换成项目的数据源，保留请求代号检查与状态区。查询允许改选，付款或提交订单则要把按钮禁用到确认完成，服务端使用幂等键。
+Open the attached [build-record example](examples/frontend-states.html) in a browser. Typing `empty` shows no results, typing `error` shows a recoverable error. Search `slow` and switch to `main` at once: even when the old query returns last, the screen should stay on main. When you reuse this implementation, replace lookup with the project's data source and keep the request-token check and the status area. A search may be changed freely; a payment or an order submission keeps its button disabled until the confirmation arrives, and the server uses an idempotency key.
 
-将同一套数据做成两种页面时：后台列表优先把名称和状态放一行，数值列用等宽数字，筛选放在列表上方；公开展示页先决定访客要理解的主张与代表图，再确定行动按钮的位置。可在浏览器用 375px 与 1280px 宽度检查主操作和焦点顺序。
+When the same data becomes two kinds of page: an admin list puts the name and status on one line first, uses tabular figures in numeric columns and puts filters above the list; a public showcase page first decides the claim and the representative image a visitor should take in, then places the call-to-action button. Check the main action and focus order in a browser at 375px and 1280px widths.
 
-配色、字体、间距和明暗主题等视觉方向加载 `deep-ptc-ui-visual-design`。本篇针对 Deep PTC 编写，视觉设计参考 [Anthropic 官方 frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md)。
+For visual direction (color, type, spacing, light and dark themes) load `deep-ptc-ui-visual-design`. Written for Deep PTC; visual design reference: [Anthropic's frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md).
