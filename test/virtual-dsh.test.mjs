@@ -237,8 +237,11 @@ test('the virtual_dsh tool adds and removes plugins, edits configuration and rea
   const calls = [];
   const restarts = [];
   const fake = { connected: true, send(message) { restarts.push(message); }, on() {} };
-  // The launcher this host started: a restart is a message to it, never a process kill.
-  const api = createApi({ stateFile: file, process: fake, run: async (args, at) => { calls.push({ args, at }); return { status: 0, output: 'ok' }; } });
+  // The launcher this host started: a restart is a message to it, never a process kill. Packages are
+  // staged inside this test's own folder: the default is the user's real ~/.dsh-virtual.
+  const packages = join(root, '..', 'deep-ptc-packages');
+  const api = createApi({ stateFile: file, process: fake, run: async (args, at) => { calls.push({ args, at }); return { status: 0, output: 'ok' }; },
+    stage: spec => stagePackage(spec, { root: packages }) });
   // One approval per conversation: the first change asks, later ones do not; a refusal stops it.
   const asked = [];
   let answer = 'rejected';
@@ -268,6 +271,7 @@ test('the virtual_dsh tool adds and removes plugins, edits configuration and rea
   const added = await tool.execute({ action: 'add_plugin', spec: pkg }, exec);
   const staged = calls[0].args.at(-1);
   assert.match(staged, /deep-ptc-packages.*my-plugin-1\.0\.0-[0-9a-f]{10}\.tgz$/u, 'a copy with its own name');
+  assert.ok(staged.startsWith(packages), 'the test never stages into the real ~/.dsh-virtual');
   assert.equal(calls[0].at, root, 'the CLI runs against the virtual home only');
   assert.equal(added.state, 'running');
   assert.deepEqual(restarts, [{ type: 'restart' }], 'installing restarts the virtual DSH with its environment and port');
