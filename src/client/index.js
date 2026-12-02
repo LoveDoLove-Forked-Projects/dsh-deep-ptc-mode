@@ -760,7 +760,16 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const ON_DARK = 'body[data-dpt-ui][data-ds-dark-theme]:not([data-ds-dark-theme="false"])';
   const COMPOSER = '[data-composer-card]';
   const BUBBLE = ':is([data-chat-flow-kind="user"],[data-chat-flow-kind="steering"]) [data-message-bubble]';
+  // A boundary keeps a failing bridge or panel from taking the conversation with it.
+  class Boundary extends React.Component {
+    constructor(props) { super(props); this.state = { failed: false }; }
+    static getDerivedStateFromError() { return { failed: true }; }
+    componentDidCatch(error) { console.warn(`[${PLUGIN}] conversation extras disabled:`, error); }
+    render() { return this.state.failed ? null : this.props.children; }
+  }
+
   // @client styles
+  const { CARD_CSS, THEME_CSS } = createStyles({ ON, DARK, ON_DARK, COMPOSER, BUBBLE });
 
   function injectCss() {
     if (typeof document === 'undefined') return () => {};
@@ -1306,10 +1315,13 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   }
 
   // @client notices
+  const { installNotices, installWaiting } = createNotices();
 
   // @client sound-settings
+  const { SoundSettings } = createSoundSettings({ React, h, tf, useFormValue });
 
   // @client conversation-cards
+  const { ConversationCards, DecisionCard, commandError } = createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary });
 
   // ---------------------------------------------------------------------------------------------
   // Settings switches for the two card features, and the 特点卡片 (project cards) view.
@@ -1376,8 +1388,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       h(ToggleRow, { form, t, setting: 'mobileCards', labelKey: 'mobileSwitch', hintKey: 'mobileSwitchHint' }));
   }
   // @client project-cards
+  const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, openTab: openConversationTab, TaskSection: props => h(BriefProjectSection, props) });
 
   // @client task-brief
+  const { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock } = createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, openTab: openConversationTab });
 
   // ---------------------------------------------------------------------------------------------
   // The Deep PTC panel. Subagent rows follow the official subagent catalog and timing projections;
@@ -2603,14 +2617,6 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         placement === 'dock' ? h(CapsuleButton, { ...props, open }) : null,
         panel),
       open && !layout && typeof ReactDOM?.createPortal !== 'function' ? h(DeepPtcPanel, { ...props, inline: true }) : null);
-  }
-
-  // A boundary keeps a failing bridge or panel from taking the conversation with it.
-  class Boundary extends React.Component {
-    constructor(props) { super(props); this.state = { failed: false }; }
-    static getDerivedStateFromError() { return { failed: true }; }
-    componentDidCatch(error) { console.warn(`[${PLUGIN}] conversation extras disabled:`, error); }
-    render() { return this.state.failed ? null : this.props.children; }
   }
 
   // When this conversation's model starts the virtual DSH, the user gets to see it: it opens in the right

@@ -253,6 +253,8 @@ async function collect() {
 function collectClient() {
   const source = readFileSync(new URL('lib/client.js', root), 'utf8');
   const slots = [];
+  // The UI text, by language and key (sorted, so moving entries between blocks changes nothing).
+  const dictionaries = {};
   const extra = [];
   let plugin;
   const done = () => {};
@@ -262,7 +264,7 @@ function collectClient() {
   };
   const ctx = new Proxy({
     slots: slotApi,
-    locale: { bind: () => key => key, register: () => done, subscribe: () => done, getSnapshot: () => ({ revision: 0 }) },
+    locale: { bind: () => key => key, register: (_ns, value) => { for (const [lang, table] of Object.entries(value ?? {})) dictionaries[lang] = Object.fromEntries(Object.entries(table).sort(([a], [b]) => a.localeCompare(b))); return done; }, subscribe: () => done, getSnapshot: () => ({ revision: 0 }) },
     configForms: { get: () => ({ getSnapshot: () => ({ status: 'unavailable' }), subscribe: () => done }), whileServed: (_names, run) => run() },
     effect: fn => { try { const dispose = fn(); return typeof dispose === 'function' ? dispose : done; } catch { return done; } },
     inject: (names, callback) => {
@@ -285,6 +287,7 @@ function collectClient() {
   const matches = pattern => [...new Set([...source.matchAll(pattern)].map(match => match[1]))].sort();
   return {
     slots: sorted(slots, row => `${row.name}|${row.id}|${row.key}`),
+    dictionaries,
     registrations: [...new Set(extra)].sort(),
     storageKeys: matches(/`\$\{PLUGIN\}:([\w-]+)`/gu),
     dataAttributes: matches(/['"`\[ ](data-dpt-[\w-]+)/gu),
