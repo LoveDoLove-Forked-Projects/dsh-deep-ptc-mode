@@ -257,6 +257,7 @@
       "systemPrompt"
     ],
     "guard.mjs:name": "deep-ptc-reachability-guard",
+    "http-json.mjs:MAX_JSON_BODY": 65536,
     "index.mjs:inject": [
       "agentPresets"
     ],
