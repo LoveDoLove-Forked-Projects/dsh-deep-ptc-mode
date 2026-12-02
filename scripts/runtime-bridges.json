@@ -1,0 +1,9 @@
+{
+  "briefRuntime": "brief-context.mjs",
+  "cardsRuntime": "cards-context.mjs",
+  "directRuntime": "subagent-direct.mjs",
+  "interventionRuntime": "intervention.mjs",
+  "projectRuntime": "project-context.mjs",
+  "sleepRuntime": "deep-sleep.mjs",
+  "virtualRuntime": "virtual-dsh.mjs"
+}

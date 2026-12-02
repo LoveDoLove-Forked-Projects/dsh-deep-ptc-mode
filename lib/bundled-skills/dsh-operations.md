@@ -1,43 +1,43 @@
-# Deep PTC 与 DSH 操作导航
+# Navigating Deep PTC and DSH
 
-用户问「怎么用 DeepSeek Harness」时，先区分要操作的是当前会话、用户界面，还是某个插件。会话里的工具以当前 SDK 声明为准；界面位置和支持的配置跟随已安装宿主版本。
+When the user asks how to use DeepSeek Harness, first tell apart what they want to operate: the current conversation, the user interface, or a plugin. The tools in a conversation are what the current SDK declares; interface locations and supported settings follow the installed host version.
 
-- 查功能或界面：先从 Skill 目录找 `dsh-doc`，可用时读取相应章节。缺少文档时，只检查这项操作涉及的命令帮助或已安装版本的声明。说明结论适用的版本。
-- 查 CLI：`dsh --help` 查 profile（宿主配置组合）和启动方式，`dsh plugin --help` 查插件包管理。先确认用户的目标 profile。Web 和桌面可以有各自的插件清单。
-- 找工具和 Skill：在 Deep PTC 用 `deep_ptc_tools` 的 `search` / `skills` 查能力，按返回的 `loadWith` 读取正文。用户询问未加载的第三方能力时，以当前会话目录为准。
-- 分清三类状态：本次任务的目标、约束和验收在 `task_brief`；长期项目约定在项目卡；当前作业的运行和完成状态在侧栏与 `job_output`。依赖用户决定时按当前提问开关选择工具。
-- 查卡片细节：界面块与按钮读 `deep-ptc-cards`，开发场景模板读 `deep-ptc-card-examples`，长期约定、提案与回滚读 `deep-ptc-project-cards`。按需加载对应的一篇。
-- 查当前 Deep PTC：侧栏列出执行环境和任务，工具目录给出本会话可用能力。设置保存成功和已运行会话采用新预设是两件事；新增预设能力在新会话验证。
-- 做插件开发：深度创造模式可从侧栏开启。官方文档没写到的宿主细节（提示词缓存代价、SDK schema 子集、插槽渲染时机、桌面版测试）读 `deep-ptc-dsh-plugin-dev`；在虚拟 DSH 里测试改动读 `deep-ptc-virtual-dsh-testing`。新会话里读取宿主提供的 `cordis-plugin-development`；改预设时找 `editing-cordis-compositions`，核对 YAML 用 `cordis-composition-reference`，设计工具描述用 `agent-experience`。通过 Cordis Inspect 查用到的实际接口；在独立测试实例中挂载开发包。在真实桌面安装或启用插件是单独的操作。
-- 排查故障时记录触发操作、宿主与插件版本、目标 profile 和第一条相关错误。优先读取具体组件的诊断，避免把整份会话历史或账户文件送入上下文。
+- Features or the interface: first look for `dsh-doc` in the skill catalog and read the relevant section when it is available. Without the documentation, check only the command help or the installed version's declarations this operation involves. Say which version a conclusion applies to.
+- The CLI: `dsh --help` for profiles (host configuration combinations) and how to start them, `dsh plugin --help` for plugin package management. Confirm the user's target profile first. Web and desktop can have separate plugin lists.
+- Tools and skills: in Deep PTC use `deep_ptc_tools` with `search` / `skills` to find capabilities, and read the body with the returned `loadWith`. When the user asks about a third-party capability that is not loaded, the current conversation's catalog is what counts.
+- Three kinds of state: this task's goals, constraints and acceptance are in `task_brief`; long-term project conventions are in the project cards; the running and finished state of current jobs is in the side panel and `job_output`. When something depends on the user's decision, pick the tool by the current question-card switch.
+- Card details: blocks and buttons in `deep-ptc-cards`, development templates in `deep-ptc-card-examples`, long-term conventions, proposals and rollback in `deep-ptc-project-cards`. Load the one you need when you need it.
+- The current Deep PTC: the side panel lists the execution environment and jobs; the tool catalog gives this conversation's capabilities. A setting saved successfully and a running conversation using the new preset are two different things; verify new preset capabilities in a new conversation.
+- Plugin development: deep creative mode can be turned on from the side panel. For host details the official documentation does not cover (prompt cache cost, the SDK schema subset, slot render timing, testing the desktop app) read `deep-ptc-dsh-plugin-dev`; for testing a change in a virtual DSH read `deep-ptc-virtual-dsh-testing`. In a new conversation read the host's `cordis-plugin-development`; for editing a preset find `editing-cordis-compositions`, check YAML with `cordis-composition-reference`, and design tool descriptions with `agent-experience`. Check the actual interfaces you use through Cordis Inspect; mount a development build in a separate test instance. Installing or enabling a plugin in the real desktop app is a separate operation.
+- When troubleshooting, record the triggering action, the host and plugin versions, the target profile and the first relevant error. Read the specific component's diagnostics first; do not bring the whole conversation history or account files into context.
 
-### 卡片：哪些要等用户，哪些不用
+### Cards: which wait for the user and which do not
 
-主代理给子代理下发任务时，写明目标、范围和验收条件。新子代理从委派指令接收任务；给既有的可继续子代理发工作卡时，用 `task_brief assign`。子代理自行处理可逆细节，只有阻塞任务的决定才报给主代理，由主代理决定后发回确认。
+When the main agent hands a task to a subagent, it states the goal, the scope and the acceptance criteria. A new subagent receives its task from the delegation prompt; to send a work card to an existing continuable subagent, use `task_brief assign`. The subagent handles reversible details itself and reports only decisions that block the task to the main agent, which decides and sends back the confirmation.
 
-卡片一发出就显示给用户：本轮进行中嵌入对话正文，本轮结束后留在对话里。数量不限。
+A card is shown to the user as soon as it is posted: embedded in the conversation while the turn runs, and kept in the conversation after the turn ends. There is no limit on how many.
 
-| 需要什么 | 用什么 | 发出后 |
+| What you need | What to use | After posting |
 | --- | --- | --- |
-| 继续之前必须由用户提供的信息或决定 | `ask_user` 提问卡（单选、多选或文本，标出推荐项） | 单独发起工具调用，本轮等待回答后继续 |
-| 用户对你展示的结果做选择 | `ui_card` 加 `choice` 块和带 `reply` 的按钮 | 同上，等待选择 |
-| 展示结果、进度或状态 | `ui_card` 展示块，没有按钮 | 继续工作 |
-| 用户之后可能触发的安全操作（停服务、重跑） | `ui_card` 带 `run` 的按钮，需要时加 `keep` | 等待首次操作或关闭；操作完成后继续 |
+| Information or a decision the user must provide before you continue | an `ask_user` question card (single choice, multiple choice or text; mark the recommended option) | Make it a call of its own; the turn waits for the answer, then continues |
+| The user chooses among results you show | `ui_card` with a `choice` block and a button with `reply` | Same as above: wait for the choice |
+| Show results, progress or status | `ui_card` display blocks, no buttons | Keep working |
+| A safe action the user may trigger later (stop a service, rerun) | `ui_card` with a `run` button, plus `keep` when needed | Wait for the first action or the close; continue once the action finishes |
 
-回答以 `[Card answer: …]` 消息送达，按钮选择以 `[Card button: …]` 送达。不要在等待期间基于假设的答案继续做依赖它的事。
+Answers arrive as `[Card answer: …]` messages and button choices as `[Card button: …]`. While waiting, do not go on with work that depends on an assumed answer.
 
-### 审批与失效工具
+### Approvals and quarantined tools
 
-- 带 `sandbox_permissions` 的 shell 调用会立即返回 `approval-N` 任务号，用户同时看到审批框。告诉用户在等什么审批，继续不依赖它的工作；结束本轮前用 `job_output`（`wait: true`）读一次结果。被拒或撤回就是最终结果，不要换个写法重试。
-- 第三方工具因提供方不可用或反复失败被隔离后，本会话内不要重试、探测或修复它，除非用户要求；改用可用的替代或官方工具，收尾时列出失效的工具和所属插件。只有用户点「重载所有工具状态」才会解除隔离。
+- A shell call with `sandbox_permissions` returns an `approval-N` job id at once, and the user sees the approval prompt at the same time. Tell the user which approval you are waiting for and continue with work that does not depend on it; before ending the turn, read the result once with `job_output` (`wait: true`). A denial or withdrawal is final: do not retry with a different wording.
+- After a third-party tool is quarantined because its provider is unavailable or it failed repeatedly, do not retry, probe or repair it in this conversation unless the user asks; use a working alternative or an official tool, and list the failed tools and their plugins when you wrap up. Only the user clicking "Reload all tool states" (重载所有工具状态) lifts the quarantine.
 
-### 常见误用
+### Common mistakes
 
-| 误用 | 改为 |
+| Mistake | Instead |
 | --- | --- |
-| 翻 DSH 安装目录或本插件源码来了解功能 | 读系统提示、SDK 声明和本篇；宿主事实读 `dsh-doc` |
-| 用猜的参数试调工具 | 先读工具声明 |
-| 长时间前台等待或 sleep | 改成后台任务，然后继续或结束本轮 |
-| 在正文里提问，或把卡片里的问题再用文字问一遍 | 发一张提问卡，然后等 |
-| 直接修改设定卡（R） | 用 `project_cards propose`，由用户批准 |
-| 没跑过就说测试通过 | 实际运行，或写明「未验证」 |
+| Browsing the DSH installation or this plugin's source to learn a feature | Read the system prompt, the SDK declarations and this skill; read `dsh-doc` for host facts |
+| Calling a tool with guessed arguments | Read the tool declaration first |
+| Long foreground waits or sleep | Make it a background job, then continue or end the turn |
+| Asking in the reply text, or asking a card's question again in text | Post a question card, then wait |
+| Editing a setting card (R) directly | Use `project_cards propose` and let the user approve |
+| Saying tests passed without running them | Run them, or say "not verified" |

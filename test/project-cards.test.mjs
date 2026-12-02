@@ -148,8 +148,12 @@ function workspace() {
 
 test('the store finds the file above a subfolder and keeps history outside the repo', () => {
   const { root, project, store } = workspace();
-  assert.equal(store.locate(join(project, 'src')), undefined);
-  assert.equal(store.target(join(project, 'src')), join(project, 'src', PROJECT_FILE));
+  // The search climbs past this test's folder to the system temp folder and the user's home. A
+  // PROJECT-CARDS.md out there belongs to someone else: the test only requires none inside its folder.
+  const outside = store.locate(root);
+  assert.ok(outside === undefined || !outside.startsWith(root), 'nothing inside the test folder yet');
+  assert.equal(store.locate(join(project, 'src')), outside);
+  assert.equal(store.target(join(project, 'src')), outside ?? join(project, 'src', PROJECT_FILE));
   writeFileSync(join(project, PROJECT_FILE), serializeDoc(sampleDoc()));
   const path = store.locate(join(project, 'src'));
   assert.equal(path, join(project, PROJECT_FILE));

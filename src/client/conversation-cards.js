@@ -1,4 +1,4 @@
-export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue }) {
+export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in

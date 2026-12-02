@@ -1,5 +1,19 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.0 · 2026-12-02
+
+- Windows、Node 24：490 项测试与 npm run check 通过；完整测试连续 8 轮全部通过。新增回归：契约快照比对与提示词快照、运行时共享对象固定在原文件、子目录的热更新检查、中英词典键一致、客户端与服务端名称一致、插件路由在 Web 服务晚挂载时仍注册、原子写在 Windows 瞬时锁下重试、定时器与记录写入的同步拒绝（其中 #49 定时器、深度睡眠写入与钩子归属三项在旧代码上失败）、项目卡片存储测试不再依赖临时目录之外有没有 PROJECT-CARDS.md。
+- 与 2.6.9 对照：同一份契约脚本分别在 2.6.9 与本版上运行，注册项、导出常量、派生预设、客户端插槽与词典一致；英文化之前提示词逐字相同，英文化只改动九个内置 Skill 正文。拆分出的每个文件都核对过：原文件导入过的名字在新文件中均已导入。
+- 测试隔离：完整测试前后对比 ~/.dsh/storages 与 ~/.dsh-virtual 的文件清单与修改时间，无任何变化。
+- 虚拟 DSH（2.7.0 候选，--no-credentials）：插件加载无 Deep PTC 相关警告或错误；模式选择器显示「深度 PTC 模式」；设置 → 深度 PTC 的三个分区渲染；新建 Deep PTC 会话后出现胶囊与「特点卡片」页，侧边面板显示执行环境、深度睡眠、深度创造、特点卡片与作用范围、子代理、后台任务、输出文件、SSH 与工具状态；打开深度创造模式返回「Deep creative mode is on in this conversation.」，虚拟 DSH 状态命令成功；客户端控制台从加载起无报错。提示音路由修复前在该环境返回 404，修复由回归测试覆盖。
+- 未覆盖：真实模型的行为验收（live-behavior）需要登录，未运行；在已打开 Deep PTC 对话的桌面版里实际热更新未演练，热更新只做了导出名与共享对象位置的静态检查。
+
+- Windows and Node 24: 490 tests and npm run check passed; the full suite passed 8 runs in a row. New regressions: the contract and prompt snapshots, runtime bridges pinned to their files, live-update checks across subfolders, zh/en dictionary parity, client/server name parity, plugin routes registering when the web server mounts late, the atomic-write retry under a transient Windows lock, and synchronous refusals in timers and record writes (the #49 timer, deep sleep writes and hook ownership fail on the old code), and the project-card store test no longer depending on PROJECT-CARDS.md outside its temp folder.
+- Against 2.6.9: one contract script run on 2.6.9 and on this version gives the same registrations, exported constants, derived presets, client slots and dictionaries; before the English step the prompts were identical word for word, and the English step changed only the nine bundled skill bodies. Every split file was checked for names its original imported that it uses without importing.
+- Test isolation: listings of ~/.dsh/storages and ~/.dsh-virtual with modification times before and after a full test run are identical.
+- Virtual DSH (2.7.0 candidate, --no-credentials): no Deep PTC warning or error at load; the mode picker shows the Deep PTC label; Settings → Deep PTC renders its three modules; a new Deep PTC conversation shows the capsule and the project-cards view, and the side panel shows environment, deep sleep, deep creative mode, project cards with scope, subagents, jobs, output files, SSH and tool state; turning deep creative mode on returned "Deep creative mode is on in this conversation." and the virtual DSH status command succeeded; no client console errors from load on. The sound route answered 404 there before its fix, which a regression test covers.
+- Not covered: the real-model behavior run (live-behavior) needs a signed-in account and was not run; a live update inside a desktop app with an open Deep PTC conversation was not rehearsed — live updates were checked statically (exported names and bridge locations).
+
 ## 2.6.9 · 2026-12-02
 
 - Windows、Node 24：468 项测试（467 通过、1 跳过）与 npm run check 通过。新增回归覆盖：两个 Deep PTC 会话独立开关、子代理与非 Deep PTC 会话拒绝、创造工具目录过滤与直接调用守卫、项目卡提示词/工具/命令/面板只对 Deep PTC、投影注册重试。面板测试确认开关发送 /deep-ptc-creative，且不再写 profile 表单；子代理状态隐藏开关。

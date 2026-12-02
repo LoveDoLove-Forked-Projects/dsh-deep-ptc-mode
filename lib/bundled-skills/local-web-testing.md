@@ -1,10 +1,10 @@
-# 本地 Web 交互验证
+# Verifying a local web interaction
 
-适用于验证真实浏览器中的一个具体行为，例如提交表单后只产生一次通知。先找仓库已有的浏览器测试入口和可用的 Playwright 环境。
+For verifying one specific behavior in a real browser, for example that submitting a form produces exactly one notification. First look for the repository's existing browser test entry point and a usable Playwright environment.
 
-1. 明确一个动作和一个可观察的结果。已有测试地址时复用它；需要自己启动服务时记录本次任务的后台任务 ID 与地址。
-2. 打开页面，等目标控件可见、可用。桌面插件的页面可能保持长连接；优先等具体控件或状态。读当前页面上的角色、可见名称或测试 ID 选择元素。
-3. 执行动作，断言用户看到的状态。遇到重复提交问题，额外核对请求或接收消息的次数。记录相关控制台错误、失败请求或一张能说明问题的截图。
-4. 关闭自己创建的页面和临时服务。交付时区分浏览器里实际验证的链路与组件测试覆盖的链路。
+1. Pin down one action and one observable result. Reuse an existing test address when there is one; when you start the service yourself, record this task's background job ID and the address.
+2. Open the page and wait until the target control is visible and enabled. A desktop plugin's page may keep a long-lived connection; wait for a specific control or state instead. Select elements by role, visible name or test ID on the current page.
+3. Perform the action and assert the state the user sees. For duplicate-submission problems, also check how many requests were sent or messages received. Record relevant console errors, failed requests or one screenshot that shows the problem.
+4. Close the pages and temporary services you created. When you deliver, separate the paths actually verified in the browser from the paths only component tests cover.
 
-本篇为 DSH 场景独立编写。工作流参考 [Anthropic 官方 webapp-testing](https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md)。
+Written for DSH on its own. Workflow reference: [Anthropic's webapp-testing](https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md).
