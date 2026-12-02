@@ -1,5 +1,17 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.8 · 2026-12-02
+
+- Windows、Node 24：462 项测试（461 通过、1 跳过）与 npm run check 通过。新增 6 项：一句话任务的建卡提醒与 asksWork、首步提醒在第一次工具调用前出现、投影注册瞬时失败重试、两个会话任务卡互不影响且完成后新任务从 G2 开始、项目卡“已完成任务”满 1000 条后仍能追加、基础人设不含任务卡提示。
+- 虚拟 DSH（2.6.8 候选，与发布包同一份代码）：一句话任务「创建 hello.txt」的第一次工具调用是 task_brief，确认任务卡后才写文件；新建会话的第一次工具调用同样是 task_brief；完成过任务的会话再发一句话任务，新目标为 G2，项目卡的已完成任务为 T1–T3。
+- 任务卡层验证：提示只来自任务卡 section 与首步提醒；关闭任务卡时 section、context 和工具行都不安装，基础人设没有这段文字。
+- 未安装到活动 profile。
+
+- Windows and Node 24: 462 tests (461 passed, 1 skipped) and npm run check passed. Six regressions added: the one-line task reminder and asksWork, the first-step reminder before the first tool call, retrying a transient projection registration failure, two conversations with separate briefs and a new task starting at G2 after completion, the tasks card still accepting an entry at 1,000, and the base persona free of the task-card guidance.
+- Virtual DSH (2.6.8 candidate, the same code as the release): the one-line task "create hello.txt" called task_brief first and wrote the file only after the brief was confirmed; a new conversation also called task_brief first; after a completed task, the next one-line task filed G2, and the project cards held T1–T3.
+- Task-card layer check: the guidance comes only from the task-card section and the first-step reminder; with task cards off, the section, context and tool row are not installed, and the base persona carries no such text.
+- Not installed into the active profile.
+
 ## 2.6.7 · 2026-12-01
 
 - Windows、Node 24：456 项测试与 npm run check 通过。更新面板关系树（默认只显示父文件夹、本工作区与子文件夹，同级与更上层的其他文件夹收起后可展开）和深度睡眠说明（运行中与结束后都保持开启前的说明）的用例；新增虚拟 DSH 卡片在安装中不显示状态标签、步骤和测试包说明的用例。

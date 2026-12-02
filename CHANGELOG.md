@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.8 — 2026-12-02
+
+- **先建卡，再动手**：任务卡提示要求每一轮有实质任务时，在第一次调用其他工具之前先调用 task_brief；一句话的小任务也算任务。首步提醒改为在第一次工具调用之前就出现（以前要等模型至少走一步），并且不再只认长消息；建卡提示建议先提交一个只含目标与验收的小调用，再分次补充约束和背景，避免很长的工具调用被截断后整张卡都没建成。提示只装在任务卡开启时的 section 与 context 里，关闭任务卡后不会出现，也不改基础人设。
+- **稀有“任务卡不再出现”的加固**：任务卡投影注册改为短暂重试（最多 4 次、递增等待），一次瞬时失败不再让整个进程（包括之后新建的会话）永久失去任务卡；完成归档遇到同一工作区的并发写冲突时会重读并再追加一次，任务仍能关闭。具体触发未能在本机复现。
+- **上限核实**：任务卡 200 条上限按会话独立，完成时清空，不占下一个任务；项目卡“已完成任务”每工作区共享 1000 条，追加保留最新、不会因满额拒绝新增。新增回归覆盖两个会话各自建卡、完成后新任务从 G2 开始、任务卡满 1000 条后仍能追加。
+- **测试**：新增 6 项；462 项测试（461 通过、1 跳过）与 npm run check 通过。虚拟 DSH 实测一句话任务和新建会话的第一次工具调用都是 task_brief，完成过的会话新任务从 G2 开始，项目卡 T1–T3 递增。
+
+- **File the card before acting**: when a turn asks for work, the model files the task brief before the first other tool call; a one-line task counts too. The first-step reminder now arrives before that first call (it used to wait for a step) and no longer requires a long message. The guidance also suggests a small first call with the goal and its acceptance check, then adding constraints and context in later calls, so a cut-off long call cannot cost the whole card. The text lives only in the task-card section and context and disappears when task cards are off; the base persona is unchanged.
+- **Rare missing cards hardened**: the task-brief projection registration is retried briefly (four attempts, increasing waits), so one transient failure no longer turns the brief off for the rest of the process, including conversations created later. A completed-task archive that meets a concurrent write conflict re-reads and appends once more; the task still closes. The exact trigger could not be reproduced locally.
+- **Caps checked**: the 200-item brief cap is per conversation and cleared on completion, so a finished task does not occupy the next one; the project tasks card is shared per workspace with 1,000 entries, keeps the newest and still accepts the next. Regressions cover two conversations with separate briefs, a new task starting at G2 after completion, and appending at 1,000 entries.
+- **Tests**: six regressions added; 462 tests (461 passed, 1 skipped) and npm run check passed. In the virtual DSH, a one-line task and a new conversation both called task_brief first, a task after a completed one filed G2, and the project cards held T1–T3.
+
 ## 2.6.7 — 2026-12-01
 
 - **特点卡片作用范围改为折线树、默认更精简**：「访问权限」更名为「编辑特点卡片作用范围」，避免与 DSH 的访问权限混淆。文件夹关系改用折线连接，上下层一目了然；默认只显示父文件夹、本工作区和它的子文件夹，同级文件夹收进一行「N 个同级文件夹」（有勾选时显示已勾选数），点开才列出；更上层文件夹的其他子文件夹同样收起。本工作区用小标签标出，卡片数改为右侧的小计数，去掉了每行的关系说明和底部说明文字。

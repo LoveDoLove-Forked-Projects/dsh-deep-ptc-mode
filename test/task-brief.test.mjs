@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { installCardWait } from '../lib/card-wait.mjs';
 import { BRIEF_GUIDANCE, applyUpdate, applyUserEdit, blankBrief, coverage, promptText, stateText, stubText, substantive } from '../lib/task-brief.mjs';
+import { asksWork } from '../lib/brief-work.mjs';
 import { acceptanceProgress } from '../lib/brief-progress.mjs';
 import { BRIEF_COMMAND, BRIEF_EVENT, briefContextText, briefRuntime, cardAnswerText, briefToolDefinition, briefView, foldBrief, install, reminderText,
   sectionText, settleCondensing } from '../lib/brief-context.mjs';
@@ -83,16 +84,22 @@ test('a substantive message is long, has several clauses or carries a rule word'
 });
 
 // A host that folds every appended event into the projection, with a session surface.
-function fakeHost() {
+function fakeHost({ failRegister = 0 } = {}) {
   const states = new Map();
   const handlers = new Map();
   const listeners = new Map();
   let projection;
+  let registerCalls = 0;
   const ctx = {
     logger: { warn() {} },
     effect(register) { const dispose = register(); return () => dispose?.(); },
     on(name, listener) { listeners.set(name, listener); return () => {}; },
-    sessionProjections: { async register(definition) { projection = definition; return { stateOf: session => states.get(session), dispose() {} }; } },
+    sessionProjections: { async register(definition) {
+      registerCalls += 1;
+      if (registerCalls <= failRegister) throw new Error('the projection key is already registered');
+      projection = definition;
+      return { stateOf: session => states.get(session), dispose() {} };
+    } },
     commands: { register(definition) { handlers.set(definition.name, definition.handler); } },
     get: () => undefined,
   };
@@ -114,7 +121,7 @@ function fakeHost() {
     return s;
   }
   const say = (s, text) => s.append('user/message', { id: `u${Math.random()}`, role: 'user', content: [{ type: 'text', text }], source: { kind: 'user' } }, { surfaceOp: 'append' });
-  return { ctx, records, handlers, listeners, session, say, state: s => states.get(s) };
+  return { ctx, records, handlers, listeners, session, say, state: s => states.get(s), registerCalls: () => registerCalls };
 }
 
 test('condensing swaps the message for its stub before the next request, and restoring brings it back', async () => {
@@ -233,23 +240,72 @@ test('selecting the last version closes the review and condenses the reviewed me
   assert.equal(host.state(s).messages[0].pending, 'condense', 'a version choice that ends the review condenses too');
 });
 
-test('an unfiled substantive message earns at most two reminders, and none once it is filed', async () => {
+test('an unfiled message gets a first-step reminder even for a one-line task, at most twice', async () => {
   const host = fakeHost();
   await install(host.ctx, host.records);
   const s = host.session('brief-2');
   const agent = { session: s };
   s.append('turn/start', { turn: 1 });
-  host.say(s, MESSAGE);
+  host.say(s, '把标题改一下');
   const ctx = { get: () => undefined };
-  assert.equal(reminderText(ctx, agent), '', 'no reminder before the model has taken a step');
-  s.append('assistant/message', { message: { content: [{ type: 'tool-call' }] } });
-  assert.match(reminderText(ctx, agent), /is not in the task brief/u);
-  assert.match(reminderText(ctx, agent), /is not in the task brief/u);
+  assert.match(reminderText(ctx, agent), /Before your first tool call/u, 'the first tool call has not happened yet');
+  s.append('assistant/message', { message: { content: [{ type: 'text', text: 'ok' }] } });
+  assert.match(reminderText(ctx, agent), /still not in the task brief/u, 'the second chance comes after a step');
   assert.equal(reminderText(ctx, agent), '', 'it stops nagging');
   host.say(s, '只改客户端，不要动服务端协议');
-  s.append('assistant/message', { message: { content: [{ type: 'text', text: 'ok' }] } });
+  assert.match(reminderText(ctx, agent), /Before your first tool call/u, 'a new user message earns its own first-step reminder');
   await briefToolDefinition().execute({ action: 'update', items: [{ section: 'constraint', text: '只改客户端', quote: '只改客户端' }] }, { agent });
-  assert.equal(reminderText(ctx, agent), '');
+  assert.equal(reminderText(ctx, agent), '', 'filed text earns no reminder');
+});
+
+test('two conversations keep separate briefs, and a finished task does not occupy the next one', async () => {
+  const host = fakeHost();
+  await install(host.ctx, host.records);
+  const a = host.session('brief-a'), b = host.session('brief-b');
+  const tool = briefToolDefinition();
+  const agentA = { session: a }, agentB = { session: b };
+  a.append('turn/start', { turn: 1 });
+  b.append('turn/start', { turn: 1 });
+  host.say(a, '把标题改一下');
+  host.say(b, '把颜色改一下');
+  await tool.execute({ action: 'update', items: [{ section: 'goal', text: '改标题', quote: '标题改' }] }, { agent: agentA });
+  assert.equal(host.state(a).items.length, 1);
+  assert.equal(host.state(b).items.length, 0, 'the other conversation has no card yet');
+  await tool.execute({ action: 'update', items: [{ section: 'goal', text: '改颜色', quote: '颜色改' }] }, { agent: agentB });
+  assert.equal(host.state(a).items.length, 1, 'A is not touched by B');
+  assert.equal(host.state(b).items.length, 1);
+  await tool.execute({ action: 'update', done: ['G1'] }, { agent: agentA });
+  await tool.execute({ action: 'complete' }, { agent: agentA });
+  assert.deepEqual(host.state(a).items, [], 'a finished task leaves no items behind');
+  await tool.execute({ action: 'update', items: [{ section: 'goal', text: '再改标题', inferred: true }] }, { agent: agentA });
+  assert.equal(host.state(a).items.length, 1, 'the next task starts at zero');
+  assert.equal(host.state(b).items.length, 1, 'B is still untouched');
+});
+
+test('a one-line task asks for work, while greetings and acknowledgements do not', () => {
+  assert.equal(asksWork('好的谢谢'), false);
+  assert.equal(asksWork('好的，谢谢！'), false);
+  assert.equal(asksWork('嗯嗯'), false);
+  assert.equal(asksWork('把标题改一下'), true);
+  assert.equal(asksWork('继续'), true);
+});
+
+test('the brief tells the model to file before the first tool call, one-line tasks included', () => {
+  assert.match(BRIEF_GUIDANCE, /File before acting/u);
+  assert.match(BRIEF_GUIDANCE, /before the first other tool call/u);
+  assert.match(BRIEF_GUIDANCE, /one-line task/u);
+  assert.doesNotMatch(BRIEF_GUIDANCE, /Skip small talk and a clear one-line task/u);
+});
+
+test('a transient projection registration failure does not turn the task brief off', async () => {
+  const host = fakeHost({ failRegister: 2 });
+  await install(host.ctx, host.records, { installRetryMs: 1 });
+  assert.equal(host.registerCalls(), 3, 'the registration is retried until it succeeds');
+  const s = host.session('brief-retry');
+  s.append('turn/start', { turn: 1 });
+  host.say(s, '把标题改一下');
+  assert.match(reminderText({ get: () => undefined }, { session: s }), /Before your first tool call/u,
+    'the brief layer is usable after the retry');
 });
 
 test('a card answer is the user\'s words: the brief can quote the chosen option and the typed text', () => {

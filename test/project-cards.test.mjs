@@ -595,6 +595,24 @@ test('completed tasks are a model record with done or dropped states, and only t
   assert.match(prompt, /Task 110/u);
 });
 
+test('the tasks card keeps the newest thousand entries and still accepts the next one', async () => {
+  const { project, store } = workspace();
+  const host = fakeHost();
+  await install(host.ctx, host.records, { store });
+  const session = { id: 'tasks-cap', header: { cwd: project } };
+  const tool = projectToolDefinition();
+  const first = Array.from({ length: 1000 }, (_, index) => ({ text: 'Task ' + (index + 1) + ' (11/21)' }));
+  await tool.execute({ action: 'write', card: 'tasks', items: first }, { agent: { session } });
+  const before = store.read(store.target(project)).doc.cards.find(card => card.kind === 'tasks').items;
+  assert.equal(before.length, 1000);
+  const appended = await tool.execute({ action: 'write', card: 'tasks', mode: 'append', items: [{ text: 'Newest (11/22)' }] }, { agent: { session } });
+  assert.match(appended.changes, /\+T/u);
+  const after = store.read(store.target(project)).doc.cards.find(card => card.kind === 'tasks').items;
+  assert.equal(after.length, 1000, 'the card stays at its cap');
+  assert.equal(after.at(-1).text, 'Newest (11/22)', 'the newest completion is kept');
+  assert.doesNotMatch(JSON.stringify(after), /Task 1 \(/u, 'the oldest entry makes room');
+});
+
 test('a record card keeps hundreds of items instead of the old sixty', () => {
   const items = Array.from({ length: 300 }, (_, index) => `规则 ${index + 1}`);
   const written = writeCard(blankDoc(), { title: '大卡片', items }, at);

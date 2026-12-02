@@ -38,6 +38,12 @@ test('the host section tells the model what DSH and Deep PTC are, so it does not
   assert.equal(text('deep-ptc:host', 'ptc'), '');
 });
 
+test('the task-card guidance stays out of the base persona', () => {
+  const persona = personaFrom().suffix;
+  assert.doesNotMatch(persona, /File before acting/u);
+  assert.doesNotMatch(persona, /one-line task is still a task/u);
+});
+
 test('the persona names no question tool of its own; reachability names the one in use', () => {
   const persona = personaFrom().suffix;
   assert.doesNotMatch(persona, /ask_user_question/u);
