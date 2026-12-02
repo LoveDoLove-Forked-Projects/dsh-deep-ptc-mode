@@ -31,7 +31,9 @@ export function requiredPeerPackages() {
     /\bfrom\s+['"](@deepseek-ai\/[^'"]+)['"]/gu,
     /\bimport\s*\(\s*['"](@deepseek-ai\/[^'"]+)['"]\s*\)/gu,
   ];
-  for (const name of readdirSync(new URL('lib/', root))) {
+  // Recursive: a module in a folder under lib/ is host code too.
+  for (const entry of readdirSync(new URL('lib/', root), { recursive: true })) {
+    const name = String(entry).replaceAll('\\', '/');
     if (!name.endsWith('.mjs')) continue;
     const text = readFileSync(new URL(`lib/${name}`, root), 'utf8');
     for (const pattern of patterns) {
