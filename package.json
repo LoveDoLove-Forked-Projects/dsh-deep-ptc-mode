@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-ptc-mode",
-  "version": "2.6.8",
+  "version": "2.6.9",
   "description": "Deep PTC for DeepSeek Harness: interruptible jobs, selectable shells, uncapped interactive cards, high-capacity project cards, a task brief that verifies acceptance as the work proceeds, per-skill model visibility, deep sleep mode for unattended runs, adjustable alert sounds with your own audio, on-demand tools and skills, and a virtual DSH for testing plugins.",
   "type": "module",
   "keywords": [
@@ -107,7 +107,8 @@
     "./virtual-dsh-tool": "./lib/virtual-dsh-tool.mjs",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./creative-tool": "./lib/creative-tool.mjs"
   },
   "scripts": {
     "test": "node --test",

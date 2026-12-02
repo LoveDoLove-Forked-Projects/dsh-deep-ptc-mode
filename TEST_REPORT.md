@@ -1,5 +1,32 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.6.9 · 2026-12-02
+
+- Windows、Node 24：468 项测试（467 通过、1 跳过）与 npm run check 通过。新增回归覆盖：两个 Deep PTC 会话独立开关、子代理与非 Deep PTC 会话拒绝、创造工具目录过滤与直接调用守卫、项目卡提示词/工具/命令/面板只对 Deep PTC、投影注册重试。面板测试确认开关发送 /deep-ptc-creative，且不再写 profile 表单；子代理状态隐藏开关。
+- 虚拟 DSH（2.6.9 候选，2.6.9 预设行）：会话 C 点击「深度创造模式」后开关 checked，投影缓存为 on:true；会话 D 新建后为 on:false；C 调用 deep_ptc_tools 搜 cordis 返回 2 条（cordis_inspect_list/query），D 返回 0；C 从系统上下文读到项目卡 R1，standard 会话 E 回答没有，且 E 的界面没有「特点卡片」页。开关切换没有重建预设或中断会话。子代理开关隐藏由面板单测覆盖，虚拟 DSH 未另建子代理。
+- 会话归属审计（2.6.9）：
+
+| 功能 / 状态 | 归属 | 证据与结论 |
+| --- | --- | --- |
+| 任务卡 task_brief | 每会话投影 deepPtcBrief | 2.6.8 回归验证两个会话各自建卡、完成清空；2.6.9 未改 |
+| 深睡眠运行态 | 每会话投影 deepPtcSleep | 运行状态、提问批次与额度按会话；deepSleep 只是 profile 功能开关 |
+| 会话卡 / 特点卡 | 每会话投影 deepPtcCards | 卡片工具、发卡状态与投影按会话 |
+| skill 卡 | 每会话投影 deepPtcSkills | 已加载 skill 的展示按会话；skill 可见性名单是 profile 偏好 |
+| 工具状态 | 每会话投影 deepPtcTools | 重载/停用只改当前会话的工具状态 |
+| 深度创造模式 | 每会话投影 deepPtcCreative | 2.6.9 新增；C/D 交叉实测；工具目录与执行守卫读同一状态；子代理不显示开关 |
+| 虚拟 DSH | 单实例进程，访问与额度按会话 | 只在创造模式开启的会话可用；额度存在会话自己的状态里 |
+| 项目卡片 | 工作区文件 PROJECT-CARDS.md + 每会话投影 deepPtcProject | 文件按工作区根解析；提示词、工具、命令、侧栏页只对 Deep PTC；同工作区其他模式不可见 |
+| 项目卡访问范围 | 每会话投影 deepPtcProject | 父/子/同级文件夹选择存在会话记录里，2.6.6 回归覆盖 |
+| 子代理交互 | 会话投影 / 每会话记录 | 子代理任务卡、直聊与开关按会话 |
+| 预设 revision | 每会话固定 | 创造开关不再触发预设重建；创造工具行常驻 Deep PTC 预设 |
+| profile 偏好 | profile 级，按设计保留 | 执行环境/shell、通知、工具兼容与偏好、紧凑目录、skill 可见性、功能开关（深睡眠/卡片） |
+
+- 结论：2.6.9 前确认的运行态跨会话泄漏只有深度创造模式与项目卡提示词，均已修复；其余运行态本来就有会话投影。项目卡是工作区文件，通用文件工具仍可直接读取 PROJECT-CARDS.md，插件只保证提示词、工具、命令与侧栏页不对非 Deep PTC 会话开放。未安装到活动 profile。
+
+- Windows and Node 24: 468 tests (467 passed, 1 skipped) and npm run check passed. New regressions cover two Deep PTC conversations with independent switches, refusal for subagents and non-Deep-PTC conversations, creative tool-catalog filtering and the direct-call guard, project cards limited to Deep PTC in prompt/tool/command/panel, and projection-registration retry. Panel tests confirm the switch sends /deep-ptc-creative and no longer writes profile forms; subagent state hides the switch.
+- Virtual DSH (2.6.9 candidate, 2.6.9 preset row): conversation C clicked Deep creative mode and the switch became checked with on:true in the projection cache; new conversation D was on:false; C's deep_ptc_tools search for cordis returned 2 entries (cordis_inspect_list/query), D returned 0; C read project-card R1 from its system context, standard conversation E answered no and its UI had no project-card page. Toggling did not rebuild the preset or interrupt the conversation. Subagent hiding is covered by the panel unit test; no separate subagent was created in the virtual DSH.
+- Audit conclusion: before 2.6.9, the runtime state that crossed conversations was deep creative mode and the project-card prompt; both are fixed. The other runtime features already used session projections. Project cards are a workspace file and general file tools can still read PROJECT-CARDS.md; the plugin only keeps the prompt, tool, command and side-panel page away from non-Deep-PTC conversations. Not installed into the active profile.
+
 ## 2.6.8 · 2026-12-02
 
 - Windows、Node 24：462 项测试（461 通过、1 跳过）与 npm run check 通过。新增 6 项：一句话任务的建卡提醒与 asksWork、首步提醒在第一次工具调用前出现、投影注册瞬时失败重试、两个会话任务卡互不影响且完成后新任务从 G2 开始、项目卡“已完成任务”满 1000 条后仍能追加、基础人设不含任务卡提示。

@@ -1,12 +1,19 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.6.8**
+[中文](README.zh.md) · MIT · **2.6.9**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.6.9
+
+- **Deep creative mode is per conversation**: the side-panel switch changes only the current conversation and takes effect immediately; it no longer writes profile configuration or rebuilds the preset. Two Deep PTC conversations can differ, and subagent conversations do not show the switch. The creative tools still ship with the Deep PTC preset, but a conversation with the mode off does not see them in its model-visible tool catalog and direct calls are refused; the virtual DSH is gated the same way.
+- **Project cards are visible only to Deep PTC conversations of the matching workspace**: the system prompt, the project_cards tool, its command and the side-panel page are all Deep PTC-only; standard, ptc and cordis conversations in the same workspace no longer receive any of them, and the project-card skill is no longer registered host-wide. PROJECT-CARDS.md remains an ordinary workspace file that file tools can read.
+- **Runtime-state audit**: the task brief, deep sleep, conversation cards, skill card, tool state and creative mode are per-conversation projections; project cards are per-workspace files injected only into Deep PTC conversations; environment, notifications, tool compatibility and preferences, and skill visibility remain profile-level settings by design. The full table and evidence are in TEST_REPORT.md.
+- **Tests**: new regressions cover the per-conversation creative mode, the tool catalog and execution gate, project-card prompt isolation and the panel; 468 tests (467 passed, 1 skipped) and npm run check passed. The virtual DSH cross-checked two Deep PTC conversations (C on, D off) and one standard conversation.
 
 ## Changes in 2.6.8
 
@@ -200,7 +207,7 @@ Read the running host's official PTC declaration and inherit its rows as they ar
 
 ### 2. Flexible creative-mode tools
 
-Enable Deep creative mode from the side panel for new sessions to access the official creative tools and developer resources. Test candidate packages in a virtual DSH that copies your environment, as described below.
+Enable Deep creative mode from the side panel to give the current conversation the official creative tools and developer resources; the switch takes effect immediately without rebuilding the preset. Test candidate packages in a virtual DSH that copies your environment, as described below.
 
 ### 3. dsh-go screen-control adaptation
 
@@ -256,7 +263,7 @@ Deep PTC sessions add eleven on-demand skills: DSH operations, local web testing
 
 The project's standing rules and records, kept in `PROJECT-CARDS.md` at the workspace root. Like AGENTS.md it lives in the workspace, and other AI tools read it as plain documentation. Each DSH workspace uses its own file at its root: a nested workspace neither inherits its parent's cards nor writes into them; only a host without a workspace registry searches upward.
 
-- **Current file on each request**. The system prompt includes the current `PROJECT-CARDS.md` for DSH conversations in the workspace. User-approved settings take precedence among project documents. Earlier copies quoted in the conversation are historical. The project-card interface is read-only in other modes.
+- **Current file on each request**. Only Deep PTC conversations of the workspace whose root holds it include the current PROJECT-CARDS.md in the system prompt. User-approved settings take precedence among project documents. Earlier copies quoted in the conversation are historical. Standard, ptc and cordis conversations in the same workspace receive no project-card prompt, tool, command or side-panel page; ordinary file tools can still read the file.
 - **Four kinds**:
   - **Setting cards** (R ids) are yours, grouped as stack and environment, code conventions, constraints, workflow, product and other. The model can only propose changes, which take effect once you approve them.
   - **Implemented features** (F): the model records verified behavior, its entry point and relevant checks. Before changing related code, it reads these entries and retests existing behavior affected by the change. Users can question records for the model to verify and correct.
@@ -422,7 +429,7 @@ Existing `disabledShellTools: ['pwsh']` configurations keep working. A card comm
 
 ## Deep creative mode and isolated plugin previews
 
-Enable **Deep creative mode** in its own section of the side panel and open a new Deep PTC conversation. The setting belongs to the profile. Existing conversations retain their preset generation. The mode discovers the host’s creative tools and development skills, including Cordis Inspect where available.
+Enable **Deep creative mode** in its own section of the side panel; the switch applies to the current conversation only, takes effect immediately and does not rebuild the preset. Subagent conversations do not show it. The mode discovers the host’s creative tools and development skills, including Cordis Inspect where available.
 
 Develop in a checkout separate from the active plugin installation, build the candidate and run `npm pack`.
 

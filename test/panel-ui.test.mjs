@@ -96,13 +96,13 @@ const noTools = { v: 1, epoch: 0, blocked: [], report: null };
 
 // Render one conversation's Deep PTC panel (or its capsule) and unmount it even when an assertion
 // fails, so timers never keep the process alive.
-async function withPanel(f, { sessions = {}, tools = noTools, activity, sleep, project, preset = 'deep-ptc', sessionId = 'deep', entry = f.dock } = {}, body) {
+async function withPanel(f, { sessions = {}, tools = noTools, activity, sleep, project, creative, preset = 'deep-ptc', sessionId = 'deep', entry = f.dock } = {}, body) {
   f.document.sessionId = sessionId;
   const injected = entry.slot.inject(sessionId);
   const jobsStore = injected.hooks?.jobs;
   let view;
   await act(async () => { view = Renderer.create(React.createElement(entry.render, { ...injected, sessionId,
-    useProjection: key => key === 'agentPreset' ? preset : key === 'deepPtcTools' ? tools : key === 'deepPtcActivity' ? activity : key === 'deepPtcSleep' ? sleep : key === 'deepPtcProject' ? project : undefined,
+    useProjection: key => key === 'agentPreset' ? preset : key === 'deepPtcTools' ? tools : key === 'deepPtcActivity' ? activity : key === 'deepPtcSleep' ? sleep : key === 'deepPtcProject' ? project : key === 'deepPtcCreative' ? creative : undefined,
     useJobs: jobsStore ? select => select(React.useSyncExternalStore(jobsStore.subscribe, jobsStore.getState)) : undefined,
     useSessionStatus: select => select(new Map()), useSessions: select => select(sessions) })); });
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
@@ -153,15 +153,23 @@ test('the panel holds the environment switch, outputs, SSH and tool state', asyn
   });
 });
 
-test('the creative mode switch persists both transitions for new sessions', async () => {
+test('the creative mode switch asks this conversation only, never the profile', async () => {
+  for (const [on, action] of [[false, 'on'], [true, 'off']]) {
+    const f = fixture({ snapshot: windows() });
+    await withPanel(f, { creative: { v: 1, on, subagent: false } }, async view => {
+      const toggle = view.root.findByProps({ role: 'switch', 'aria-label': 'creativeSwitch' });
+      assert.equal(toggle.props['aria-checked'], on);
+      await act(async () => toggle.props.onClick());
+      assert.deepEqual(plain(f.calls.at(-1).slice(0, 2)), ['deep', '/deep-ptc-creative ' + JSON.stringify({ action })]);
+      assert.equal(f.writes.length, 0, 'no profile setting is written');
+    });
+  }
+});
+
+test('a subagent conversation shows no creative mode switch', async () => {
   const f = fixture({ snapshot: windows() });
-  await withPanel(f, {}, async view => {
-    const toggle = () => view.root.findByProps({ role: 'switch', 'aria-label': 'creativeSwitch' });
-    for (const next of [true, false]) {
-      await act(async () => toggle().props.onClick());
-      assert.equal(toggle().props['aria-checked'], next);
-      assert.deepEqual(plain(f.writes.at(-1).ops), [{ op: 'set', path: ['pluginLab'], value: next }]);
-    }
+  await withPanel(f, { creative: { v: 1, on: false, subagent: true } }, async view => {
+    assert.equal(view.root.findAllByProps({ role: 'switch', 'aria-label': 'creativeSwitch' }).length, 0);
   });
 });
 
@@ -1077,7 +1085,7 @@ test('the project section lists related workspaces and saves this conversationâ€
 test('the virtual DSH card shows its title and buttons, never a progress text', async () => {
   const status = { state: 'installing', package: 'C:/tmp/dsh-deep-ptc-mode-9.9.9.tgz', added: [{ name: 'extra' }] };
   const f = fixture({ snapshot: windows({ pluginLab: true }), outcome: { ok: true, value: { result: { kind: 'success', text: '[dpt:virtual] ' + JSON.stringify(status) } } } });
-  await withPanel(f, {}, async view => {
+  await withPanel(f, { creative: { v: 1, on: true, subagent: false } }, async view => {
     const card = view.root.find(node => node.props.className === 'dpt-virtual');
     assert.equal(card.props['data-state'], 'installing', 'the status was read');
     const text = JSON.stringify(card.findAll(node => typeof node.type === 'string').flatMap(node => typeof node.props.children === 'string' ? [node.props.children] : []));

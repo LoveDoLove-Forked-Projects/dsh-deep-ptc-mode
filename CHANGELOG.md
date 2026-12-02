@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.9 — 2026-12-02
+
+- **深度创造模式改为按会话独立（#67）**：旧实现把开关存在 profile 配置里，一个会话打开会让所有会话都拿到创造工具，切换还要重建预设。现在开关是会话投影，配合一个 Deep PTC 预设行：只改当前会话、立即生效、不重建预设树；两个会话可以一个开一个关，子代理会话不显示开关。创造相关工具仍随预设常驻，但未开启的会话在模型可见的工具目录里看不到 cordis_*，直接调用由工具守卫拒绝；虚拟 DSH 的命令、工具和界面也按会话放行。工具仍在宿主注册，模型不可见与执行拒绝不等于进程级隔离。
+- **项目卡片只对对应工作区的 Deep PTC 会话可见**：系统提示词、project_cards 工具、命令和侧栏页全部收敛到 Deep PTC 会话；同工作区的 standard、ptc、cordis 会话不再收到项目卡片提示词，也不再全局注册项目卡 skill。项目卡片文件仍按工作区隔离；PROJECT-CARDS.md 仍是普通文件，通用文件工具可以直接读取（插件不拦截文件系统）。
+- **运行态会话归属审计**：任务卡、深睡眠、会话卡、skill 卡、工具状态、创造模式均有会话投影；项目卡是工作区文件，按会话保存访问范围；执行环境、通知、工具兼容与偏好、skill 可见性、功能开关等 profile 级偏好按设计保留。清单与逐项证据写入 TEST_REPORT.md。
+- **测试**：新增会话级创造（两个会话独立、子代理与非 Deep PTC 拒绝）、工具目录过滤与执行守卫、项目卡提示词与面板隔离、投影注册重试等回归；468 项测试（467 通过、1 跳过）与 npm run check 通过。虚拟 DSH 中 C（开）搜到 2 个 cordis 工具并看到项目卡 R1，D（关）搜到 0，standard 会话 E 看不到项目卡且没有项目卡页。
+
+- **Deep creative mode is per conversation (#67)**: the switch used to live in profile configuration, so turning it on in one conversation enabled the creative tools everywhere and rebuilding the preset made it slow. It is now a session projection backed by a Deep PTC preset row: it changes only the current conversation, takes effect at once and does not rebuild the preset; two conversations can differ, and subagent conversations do not show the switch. The tools still ship with the preset, but a conversation with the mode off does not see cordis_* in its model-visible catalog and the tool guard refuses direct calls; the virtual DSH command, tool and UI follow the same conversation. The tools remain registered in the host, so invisibility and refusal are not process-level isolation.
+- **Project cards are visible only to Deep PTC conversations of the matching workspace**: the system prompt, project_cards tool, command and side-panel page are all Deep PTC-only. Standard, ptc and cordis conversations in the same workspace receive no project-card prompt, and the project-card skill is no longer registered host-wide. The file stays workspace-scoped; PROJECT-CARDS.md is still an ordinary file that general file tools can read, because the plugin does not intercept the filesystem.
+- **Runtime-state audit**: the task brief, deep sleep, conversation cards, skill card, tool state and creative mode have session projections; project cards are a workspace file with a per-conversation access choice; environment, notifications, tool compatibility and preferences, skill visibility and feature switches remain profile-level by design. The table and evidence are in TEST_REPORT.md.
+- **Tests**: new regressions cover per-conversation creative mode (two conversations independent, subagents and non-Deep-PTC refused), tool-catalog filtering and the execution guard, project-card prompt and panel isolation, and projection-registration retry; 468 tests (467 passed, 1 skipped) and npm run check passed. In the virtual DSH, C (on) found 2 cordis tools and saw project-card R1, D (off) found 0, and standard conversation E saw neither cards nor the project-card page.
+
 ## 2.6.8 — 2026-12-02
 
 - **先建卡，再动手**：任务卡提示要求每一轮有实质任务时，在第一次调用其他工具之前先调用 task_brief；一句话的小任务也算任务。首步提醒改为在第一次工具调用之前就出现（以前要等模型至少走一步），并且不再只认长消息；建卡提示建议先提交一个只含目标与验收的小调用，再分次补充约束和背景，避免很长的工具调用被截断后整张卡都没建成。提示只装在任务卡开启时的 section 与 context 里，关闭任务卡后不会出现，也不改基础人设。

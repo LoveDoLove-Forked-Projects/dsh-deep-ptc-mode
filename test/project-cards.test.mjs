@@ -335,12 +335,14 @@ test('the user edits setting cards; the model proposes and the user approves', a
   assert.equal((await run({ op: 'delete', card: 'features' })).kind, 'error');
 });
 
-test('every conversation in the workspace reads the cards; only Deep PTC edits them', async () => {
+test('only Deep PTC conversations in the workspace read or edit the cards', async () => {
   const { project, store } = workspace();
   writeFileSync(join(project, PROJECT_FILE), serializeDoc(sampleDoc()));
   const plain = fakeHost(false);
   const context = { agent: { session: { id: 'x', header: { cwd: join(project, 'src') } } } };
-  assert.match(sectionText(plain.ctx, store, context), /read-only/u);
+  // A standard/ptc conversation in the same workspace must not receive the rules or the cards.
+  assert.equal(sectionText(plain.ctx, store, context), '');
+  assert.equal(cardsContextText(plain.ctx, store, context), '');
   assert.match(sectionText(fakeHost(true).ctx, store, context), /project_cards propose/u);
   assert.equal(sectionText(plain.ctx, store, { agent: { session: { header: { cwd: tmpdir() } } } }), '');
   const refused = await command({ ctx: plain.ctx, store, publish: async () => {}, enabled: () => true }, context.agent.session, '{"op":"refresh"}');

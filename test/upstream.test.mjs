@@ -113,7 +113,7 @@ test('follows official module renames instead of loading a hard-coded name', () 
 
 test('default derivation is unchanged, and plugin lab copies only rows the creative document adds', async () => {
   const upstream = current();
-  assert.deepEqual(derive(upstream).preset, derive(upstream, { shellExecutable: '', pluginLab: false, creativePlugins: [{ id: 'tool-added', name: '@someone/renamed' }] }).preset);
+  assert.deepEqual(derive(upstream).preset, derive(upstream, { shellExecutable: '', pluginLab: false }).preset);
   const powershell = deriveDeepPtc(upstream, { environment: 'powershell' }, 'win32').preset;
   assert.equal(powershell.plugins.find(row => row.id === 'execution').config[0].config.pwshPath, undefined);
   const chosen = deriveDeepPtc(upstream, { environment: 'powershell', shellExecutable: 'D:\\pwsh.exe', shellNote: 'PowerShell 7+ at D:\\pwsh.exe uses pwsh syntax.' }, 'win32').preset;
@@ -145,6 +145,18 @@ test('default derivation is unchanged, and plugin lab copies only rows the creat
   const skillProviders = lab.plugins.filter(row => row.id.startsWith('skill-filesystem'));
   assert.equal(skillProviders.length, 1);
   assert.deepEqual(skillProviders[0].config.customSkillDirs, [join('C:/presets', 'cordis', 'skills')]);
+});
+
+test('the creative row is independent of project cards and absent in safe mode', () => {
+  const upstream = current();
+  const normal = derive(upstream, { pluginLab: true }).preset.plugins;
+  assert.ok(normal.some(row => row.name === 'dsh-deep-ptc-mode/creative-tool'));
+  assert.ok(normal.some(row => row.name === 'dsh-deep-ptc-mode/project-tool'));
+  const noProject = derive(upstream, { pluginLab: true, projectCards: false }).preset.plugins;
+  assert.ok(noProject.some(row => row.name === 'dsh-deep-ptc-mode/creative-tool'));
+  assert.ok(!noProject.some(row => row.name === 'dsh-deep-ptc-mode/project-tool'));
+  const safe = derive(upstream, { pluginLab: false }).preset.plugins;
+  assert.ok(!safe.some(row => row.name === 'dsh-deep-ptc-mode/creative-tool'));
 });
 
 test('reads the official executors from the base deployment declaration', () => {

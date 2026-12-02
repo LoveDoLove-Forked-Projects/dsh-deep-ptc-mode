@@ -239,7 +239,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     cardLabel: '对话卡片', cardStopDefault: '停止', cardDismiss: '关闭',
     virtualTitle: '虚拟 DSH 环境', virtualStart: '启动虚拟 DSH', virtualOpen: '在侧栏打开', virtualStop: '停止',
     virtualHint: '一个全新的 DSH：宿主版本、插件、Skill 和设置与当前一致，不含会话、工作区和记忆。在右侧栏里操作，停止后自动清理。',
-    creativeSwitch: '深度创造模式', creativeHint: '新建深度 PTC 会话时生效，可在独立 DSH 中测试插件。',
+    creativeSwitch: '深度创造模式', creativeHint: '只对当前会话生效，开关即时生效；开启后可在独立 DSH 中测试插件。',
     cardLiveLabel: '等待你操作的卡片', cardLiveNote: '模型在等你回答，同时继续做不依赖答案的部分；回答会立刻送到它手上。',
     cardStopping: '正在处理…', cardStopped: '已执行', cardFailed: '执行失败', cardDismissed: '已关闭',
     delegatedAssignment: '主代理下发的任务', delegatedDirect: '你在和子代理直接对话。你的话立即生效，并会整理后同步给主代理。',
@@ -308,9 +308,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     cardsSwitch: "对话卡片",
     cardsSwitchHint: "模型可以在对话末尾放置指标、图表、选项和按钮卡片。关闭后模型不再看到卡片工具，已有卡片隐藏。",
     projectSwitch: "特点卡片",
-    projectSwitchHint: "工作区里的 PROJECT-CARDS.md 会进入该工作区所有对话的上下文，并在深度 PTC 会话中出现「特点卡片」页。关闭后不再注入，也不显示该页。",
+    projectSwitchHint: "工作区里的 PROJECT-CARDS.md 只进入该工作区 Deep PTC 会话的上下文，并在其中出现「特点卡片」页；其他模式的会话看不到。关闭后不再注入，也不显示该页。",
     projectTab: "特点卡片",
-    projectIntro: "项目的长期设定与记录，保存在工作区的 PROJECT-CARDS.md。每次请求只带最新版本，旧版本自动失效；该工作区的其他对话也会读到。",
+    projectIntro: "项目的长期设定与记录，保存在工作区的 PROJECT-CARDS.md。每次请求只带最新版本，旧版本自动失效；该工作区的其他 Deep PTC 会话也会读到。",
     projectNoFile: "尚未创建 PROJECT-CARDS.md",
     projectRefresh: "刷新",
     projectNewCard: "新建设定卡片",
@@ -492,7 +492,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     cardLabel: 'Conversation cards', cardStopDefault: 'Stop', cardDismiss: 'Dismiss',
     virtualTitle: 'Virtual DSH', virtualStart: 'Start virtual DSH', virtualOpen: 'Open in sidebar', virtualStop: 'Stop',
     virtualHint: 'A fresh DSH with the same host version, plugins, skills and settings as this one, without sessions, workspaces or memory. Use it in the right sidebar; it is cleaned up when stopped.',
-    creativeSwitch: 'Deep creative mode', creativeHint: 'Applies to new Deep PTC chats. Test plugins in a separate DSH instance.',
+    creativeSwitch: 'Deep creative mode', creativeHint: 'Applies to this conversation only; the switch takes effect at once. Test plugins in a separate DSH instance.',
     cardLiveLabel: 'Cards waiting for you', cardLiveNote: 'The model is waiting for your answer and keeps working on what does not depend on it; your answer reaches it at once.',
     cardStopping: 'Working…', cardStopped: 'Done', cardFailed: 'Failed', cardDismissed: 'Dismissed',
     delegatedAssignment: 'Assignment from the parent agent', delegatedDirect: 'You are talking to the subagent directly. Your words take effect at once and are passed on to the parent agent.',
@@ -565,9 +565,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     cardsSwitch: "Conversation cards",
     cardsSwitchHint: "The model can leave cards with figures, charts, options and buttons at the end of the conversation. When off, the model no longer sees the card tool and existing cards are hidden.",
     projectSwitch: "Project cards",
-    projectSwitchHint: "PROJECT-CARDS.md in the workspace joins the context of every conversation there, and Deep PTC sessions get a Project cards view. When off, nothing is added and the view is hidden.",
+    projectSwitchHint: "PROJECT-CARDS.md in the workspace reaches only Deep PTC conversations there, which get a Project cards view; other modes in the same workspace do not see it. When off, nothing is added and the view is hidden.",
     projectTab: "Project cards",
-    projectIntro: "The project's standing rules and records, kept in PROJECT-CARDS.md in the workspace. Each request carries only the latest version; older versions are withdrawn. Other conversations in this workspace read them too.",
+    projectIntro: "The project's standing rules and records, kept in PROJECT-CARDS.md in the workspace. Each request carries only the latest version; older versions are withdrawn. Other Deep PTC conversations in this workspace read them too.",
     projectNoFile: "No PROJECT-CARDS.md yet",
     projectRefresh: "Refresh",
     projectNewCard: "New setting card",
@@ -1869,21 +1869,30 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
 
   // Deep creative mode in one place: the switch, and the virtual DSH with a status card the panel
   // keeps current by itself (lib/virtual-dsh.mjs). Nothing here reaches the chat or the model.
-  function CreativeSection({ form, runVirtual, useProjection, t }) {
-    const state = useSettingsForm(form);
+  function CreativeSection({ runCreative, runVirtual, useProjection, t }) {
+    const state = projectionValue(useProjection, 'deepPtcCreative');
+    const [busy, setBusy] = React.useState(false);
     const [message, setMessage] = React.useState(null);
-    if (!form || state.status === 'unavailable') return null;
-    const on = state.value?.pluginLab === true;
-    const disabled = !state.writable || state.status !== 'ready';
+    // A subagent conversation gets no switch; the layer also refuses the command there.
+    if (state?.subagent === true || typeof runCreative !== 'function') return null;
+    const on = state?.on === true;
     async function toggle(next) {
+      if (busy) return;
+      setBusy(true);
       setMessage(null);
-      try { if (!await form.mutate([{ op: 'set', path: ['pluginLab'], value: next }], form.getSnapshot().revision)) throw new Error('rejected'); }
-      catch { setMessage(t('envFailed')); }
+      try {
+        const outcome = await runCreative({ action: next ? 'on' : 'off' });
+        if (outcome?.ok === false) throw new Error(outcome.error?.message);
+        const reply = outcome?.ok === true ? outcome.value : outcome;
+        const result = reply?.result ?? reply;
+        if (result?.kind === 'error') throw new Error(result.text);
+      } catch (error) { setMessage(String(error?.message ?? error).slice(0, 180)); }
+      finally { setBusy(false); }
     }
-    return h('section', { className: 'dpt-side-section dpt-side-creative', 'aria-label': t('creativeSwitch') },
+    return h('section', { className: 'dpt-side-section dpt-side-creative', 'aria-label': t('creativeSwitch'), 'data-on': on ? '' : undefined },
       h('div', { className: 'dpt-side-label' }, h('span', { title: t('creativeHint') }, t('creativeSwitch')),
-        h(SkillSwitch, { on, label: t('creativeSwitch'), disabled, onChange: next => { void toggle(next); } })),
-      message ? h('p', { className: 'dpt-side-note', role: 'alert' }, message) : null,
+        h(SkillSwitch, { on, label: t('creativeSwitch'), disabled: busy, onChange: next => { void toggle(next); } })),
+      message ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, message) : null,
       on && typeof runVirtual === 'function' ? h(VirtualDshCard, { runVirtual, useProjection, t }) : null);
   }
 
@@ -2127,7 +2136,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       message ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, message) : null);
   }
 
-  function DeepPtcPanel({ sessionId, useSessions, useProjection, useJobs, watchJobs, reset, reply, runProject, runVirtual, runSleep, form, inline, t }) {
+  function DeepPtcPanel({ sessionId, useSessions, useProjection, useJobs, watchJobs, reset, reply, runProject, runVirtual, runCreative, runSleep, form, inline, t }) {
     const sessions = typeof useSessions === 'function' ? useSessions(state => state) : undefined;
     const preset = projectionValue(useProjection, 'agentPreset');
     const activity = projectionValue(useProjection, 'deepPtcActivity');
@@ -2150,7 +2159,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         { key: 'environment', label: t('environment'), node: form ? h(EnvironmentSection, { form, t }) : null },
         { key: 'sleep', label: t('sleepSection'), node: deep && formValue(form, 'deepSleep') !== false && typeof runSleep === 'function'
           ? h(DeepSleepSection, { sessionId, useProjection, runSleep, t }) : null },
-        { key: 'creative', label: t('creativeSwitch'), node: deep && form ? h(CreativeSection, { form, runVirtual, useProjection, t }) : null },
+        { key: 'creative', label: t('creativeSwitch'), node: deep ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
         { key: 'project', label: t('projectTab'), node: deep && formValue(form, 'projectCards') !== false ? h(ProjectSection, { sessionId, useProjection, reply, runProject, form, t }) : null },
         // Always present in Deep PTC, one line while empty: a first subagent fills the section instead
         // of inserting it and pushing the sections below down.
@@ -2893,6 +2902,11 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           const execute = child.remote?.commands?.execute;
           if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
           return execute(sessionId, '/deep-ptc-sleep ' + JSON.stringify(payload), []);
+        },
+        runCreative: payload => {
+          const execute = child.remote?.commands?.execute;
+          if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
+          return execute(sessionId, '/deep-ptc-creative ' + JSON.stringify(payload), []);
         },
       };
       if (jobs?.state && typeof jobs.watchRows === 'function') {
