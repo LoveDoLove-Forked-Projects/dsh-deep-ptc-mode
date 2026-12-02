@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.7.0 — 2026-12-02
+
+- **结构重构，功能不变**：服务端几个大模块按职责拆开——虚拟 DSH（770→200 行）、任务卡（740→150 行）、会话卡片（465→138 行）、特点卡片（604→316 行）和插件入口（393→144 行）；各功能层共用 `lib/layer.mjs`（启动功能层、注册投影、绑定运行时），重复的记录写入、原子写文件、JSON 路由与子代理判断各只留一份。客户端 `src/client/index.js` 从 3152 行拆到 553 行，分出词典、界面特效、设置页、面板区块、侧边面板、面板布局、预设标签和 Skill 卡片八个模块；每个模块只用参数接收依赖，构建时发现偷用 `index.js` 闭包变量会直接失败。拆分后的旧文件继续导出原来的全部名字，热更新时已打开的对话不受影响。
+- **护栏**：`npm run check` 新增契约快照（`scripts/contract.mjs`）：在隔离的临时环境里运行插件，锁住导出常量、全部提示词片段（分别渲染给 Deep PTC、子代理和普通 PTC）、工具、命令、投影版本、发布出的预设、记录下的错误、客户端插槽与中英词典；结构改动若改变其中任何一项都会被拦下，有意的改动用 `npm run record:contract` 重新记录。七个运行时共享对象被固定在原文件，检查脚本改为递归扫描子目录。与 2.6.9 逐项对比：契约一致，英文化之前的提示词逐字相同。
+- **防御修复**：虚拟 DSH 状态定时器在宿主同步拒绝写入时不再让整个宿主进程退出（#49 仍残留的一条路径）；深度睡眠的八处后台记录写入与事件监听不会再把宿主的拒绝抛给宿主，并会写日志；深度睡眠只清除自己设下的卡片钩子；通知与卡片提醒的定时器同样加了保护。
+- **提示音设置在 Web 版可用**：提示音路由改为等宿主的 Web 服务就绪后再注册（与 Skill 路由一致），Web 版设置页不再因 404 列不出提示音。
+- **Windows 上保存更稳**：特点卡片、Skill 清单与提示音的保存在 Windows 上遇到目标文件被杀毒或索引短暂占用（EPERM、EACCES、EBUSY）时会短暂重试，最多约 0.5 秒；其他错误和其他平台照旧立即报错。
+- **内置 Skill 统一为英文**：九个原为中文的内置 Skill 逐条译为英文；示范给用户看的界面文字（按钮名、示例卡片、演示页面）保留原样。其余提示词未改动。
+- **测试**：新增契约、热更新规则、客户端与服务端名称一致、插件路由、原子写重试、定时器与记录写入防御等回归；测试不再向真实的 `~/.dsh-virtual` 写文件。490 项测试与 npm run check 通过。在虚拟 DSH 中验证：插件加载、预设标签、设置页三个分区、Deep PTC 会话的胶囊与侧边面板、深度创造模式开关与虚拟 DSH 状态命令均正常，客户端控制台无报错。
+
+- **A structural refactor with no feature change**: the large server modules are split by responsibility — the virtual DSH (770→200 lines), the task brief (740→150), conversation cards (465→138), project cards (604→316) and the plugin entry (393→144). Every layer uses `lib/layer.mjs` (start a layer, register a projection, bind a runtime bridge), and the duplicated record writer, atomic file write, JSON route helpers and subagent check each exist once. The client's `src/client/index.js` goes from 3152 to 553 lines, split into eight modules: dictionaries, visual effects, settings page, panel sections, side panel, panel layout, preset labels and the skill card. Every module receives its dependencies as parameters, and the build fails when one reaches into the closure of `index.js`. Split files keep exporting every name they had, so conversations open during a live update are unaffected.
+- **Guards**: `npm run check` adds a contract snapshot (`scripts/contract.mjs`). It runs the plugin in an isolated temporary home and pins exported constants, every prompt piece (rendered for Deep PTC, a subagent and plain PTC), tools, commands, projection versions, the published preset, logged errors, client slots and the zh/en dictionaries. A structural change that alters any of them fails; intended changes are recorded with `npm run record:contract`. The seven runtime bridges are pinned to their files, and the checks scan subfolders. Compared with 2.6.9: the same contract, and the same prompts word for word before the English step.
+- **Defences**: the virtual DSH status timer no longer ends the host when the host refuses a record synchronously (a path #49 left open); deep sleep's eight background record writes and its event listener keep host refusals to themselves and log them; deep sleep clears only the card hooks it set; the notice and card-reminder timers are guarded the same way.
+- **Alert sounds on the web**: the sound route now registers once the host's web server is ready, as the skill route does, so the web settings page lists the sounds instead of getting 404.
+- **Steadier saves on Windows**: saving project cards, the skill list and alert sounds retries briefly (at most about 0.5 s) when Windows reports the target held by an antivirus scan or the indexer (EPERM, EACCES, EBUSY); other errors and other platforms fail at once as before.
+- **Bundled skills in English**: the nine bundled skills written in Chinese are translated rule for rule; user-facing sample text (button labels, example cards, demo pages) stays as it was. No other prompt text changed.
+- **Tests**: regressions added for the contract, the live-update rules, client/server name parity, the plugin routes, the atomic-write retry and the timer and record-write defences; tests no longer write into the real `~/.dsh-virtual`. 490 tests and npm run check passed. In a virtual DSH: the plugin loads, the preset labels, the three settings modules, the Deep PTC capsule and side panel, the deep creative mode switch and the virtual DSH status command all work, with no client console errors.
+
 ## 2.6.9 — 2026-12-02
 
 - **深度创造模式改为按会话独立（#67）**：旧实现把开关存在 profile 配置里，一个会话打开会让所有会话都拿到创造工具，切换还要重建预设。现在开关是会话投影，配合一个 Deep PTC 预设行：只改当前会话、立即生效、不重建预设树；两个会话可以一个开一个关，子代理会话不显示开关。创造相关工具仍随预设常驻，但未开启的会话在模型可见的工具目录里看不到 cordis_*，直接调用由工具守卫拒绝；虚拟 DSH 的命令、工具和界面也按会话放行。工具仍在宿主注册，模型不可见与执行拒绝不等于进程级隔离。

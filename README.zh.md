@@ -2,13 +2,20 @@
 
 你的需求被整理成「本次任务」：在一张卡里逐条确认，进行中显示在输入框上方，完成或放弃后归档进特点卡片，留下整个工作区的任务记录。模型发出的结果卡片自动并排，审批、提问和提案在对话里即时出现、互不排队。卡片等你时有提示音和右下角弹窗（音量可调、可换成自己的音频片段），手机上的 DSH Go 也能回答；模型可以自己打开虚拟 DSH 测试插件。想先去睡一觉时打开侧边栏的**深度睡眠**：模型把还缺的问题一次问完，你确认设定后它自己跑到目标完成，中途不再打断你。
 
-[English](README.md) · MIT · 当前版本 **2.6.9**
+[English](README.md) · MIT · 当前版本 **2.7.0**
 
 [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [插件协作与验证范围](COMPATIBILITY.md)
 
 深度 PTC 是 DeepSeek Harness 的 Agent 模式，支持进度汇报、澄清提问、按任务规模制定计划，以及可插话的后台任务。它以已安装的官方 PTC 预设为基础，提供可选执行环境、按需加载工具和 Skill，以及面向第三方插件的两层预设身份适配。卡片同时面向人和模型：你看到清晰的卡片，模型读到带编号、出处和状态的精确上下文；任务卡把你消息里的目标、约束和验收标准整理成条目，确认后可以把原话移出模型上下文。互动卡片不再有条数上限，特点卡片与任务卡能容纳的记录大幅提高；验收随做随验，中途新增的任务会把自己的验收标准补进同一张卡。插件内置与 DSH 已装的每个 skill 都能单独设置「模型可见」。
 
 面板位于对话区侧边，包含执行环境、深度睡眠模式、深度创造模式与虚拟 DSH、子代理、后台任务、输出文件、SSH 连接和工具状态。面板宽度可拖动调整。小胶囊用于展开和收起面板，默认在输入框下方，也可放进工具栏或隐藏。设置里有独立的「深度 PTC」页。界面特效采用轻量渲染，检测到外观插件时默认关闭。
+
+## 2.7.0 的变化
+
+- **结构重构，功能不变**：服务端和客户端的大模块按职责拆开（客户端入口从 3152 行拆到 553 行）；拆分后的旧文件继续导出原来的名字，热更新时已打开的对话不受影响。
+- **护栏**：`npm run check` 现在会锁住插件的契约——导出常量、全部提示词片段、工具、命令、投影版本、发布出的预设、客户端插槽和中英词典，结构改动无法悄悄改变它们。
+- **顺带的修复**：宿主拒绝写入时虚拟 DSH 的定时器不再导致宿主退出（#49）；深度睡眠的记录写入失败不再外泄；Web 版能正常加载提示音；Windows 上保存时能挺过杀毒或索引的短暂占用。
+- **内置 Skill 统一为英文**，示范给用户看的界面文字保持原样。490 项测试与 npm run check 通过，虚拟 DSH 中面板、设置与命令工作正常。
 
 ## 2.6.9 的变化
 
@@ -527,6 +534,7 @@ npm ci
 npm run build:client
 npm run check
 npm test
+npm run record:contract                    # 有意改动提示词、工具、命令、投影或插槽之后重新记录契约
 npm run check:upstream -- /path/to/ptc.patch.yml
 npm run sync:snapshot                      # 从已安装声明刷新 lib/preset.json 与 lib/base-snapshot.json 回退快照
 PTC_RUNTIME_MODULES=/path/to/dsh/node_modules node scripts/check-preset.cjs  # 用真实运行时检查每行模块可解析
@@ -536,10 +544,12 @@ npm pack
 
 检查器把 `!!js` 当数据解析，并断言派生不变量：除 persona、shell 行与两个包装行外，官方行必须原样保留（官方把它们嵌进 group 时也同样处理）；行 id 唯一；十种平台/环境组合下派生结果确定。测试同时覆盖未来可能出现的组合变化（新增未知行、调整行顺序、删除 shell 行或包装行），以及平台选择、命令边界、受限 WSL 拒绝、设置表单原子保存及并发版本约束。真实任务评测仍应记录成功率、无必要提问、范围控制、后台收尾和耗时。
 
+`npm run check` 还会把插件与记录下的契约比对（`scripts/contract.mjs`，快照在 `scripts/snapshots/`）：在隔离的临时环境里用替身宿主运行插件，比对导出常量、分别渲染给 Deep PTC、子代理和普通 PTC 的每一段提示词、工具、命令、投影 key 与版本、发布出的预设、记录下的错误、客户端插槽和中英词典。`scripts/snapshots/prompts.md` 有变化时务必逐段审阅：那是模型读到的原话。`scripts/check-live-update.mjs` 保证以前版本导出的名字仍然存在、运行时共享对象留在原文件，因为热更新时新代码会和仍在内存里的旧模块链接；`src/client/` 的模块若使用了 `index.js` 里没有传给它的名字，客户端构建会直接失败。
+
 ## 文件和卸载
 
 - `cordis.patch.yml`：宿主设置入口。
-- `lib/index.mjs`：配置 schema、preset 注册和版本切换。
+- `lib/index.mjs`：配置 schema，并把各功能层接起来；`lib/preset-build.mjs` 派生预设，`lib/preset-watch.mjs` 发布预设并在变化时刷新；`lib/layer.mjs` 是各功能层共用的部分。
 - `lib/model.mjs`：平台选择、参数、隔离配置和环境说明，以及从官方声明派生 preset。
 - `lib/executor.mjs`：继承基础部署声明里的官方 bash 执行器，实现 WSL/Zsh（执行器类在 `lib/mapped-shell.mjs`）。
 - `lib/terminal.mjs`：运行官方声明指定的 shell 工具，等待可被用户消息打断，并提供 Zsh 方言与工具名。
@@ -549,7 +559,7 @@ npm pack
 - `src/client/`：客户端入口、卡片界面和样式源码。`npm run build:client` 生成宿主所需的单文件 `lib/client.js`。
 - `lib/upstream.mjs`：定位并解析已安装的 PTC 声明。
 - `lib/preset.json`：persona，以及仅在声明不可用时的回退快照。
-- `test/`、`scripts/check.mjs`、`compatibility.json`：回归与上游差异检查。
+- `test/`、`scripts/check.mjs`、`compatibility.json`：回归与上游差异检查；`scripts/contract.mjs` 与 `scripts/snapshots/`：插件契约与提示词快照。
 
 卸载使用插件管理器的 `remove_bundle`，目标为 `dsh-deep-ptc-mode`。本地 link 安装直接依赖源目录，应先卸载再删除目录。
 

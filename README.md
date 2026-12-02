@@ -1,12 +1,19 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.6.9**
+[中文](README.zh.md) · MIT · **2.7.0**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.7.0
+
+- **A structural refactor with no feature change**: large server and client modules are split by responsibility (the client index goes from 3152 to 553 lines); every split file keeps exporting its old names, so a live update leaves open conversations unaffected.
+- **Guards**: `npm run check` now pins the plugin's contract — exported constants, every prompt piece, tools, commands, projection versions, the published preset, client slots and the zh/en dictionaries — so a structural change cannot alter them unnoticed.
+- **Fixes along the way**: a virtual DSH timer can no longer end the host when a record write is refused (#49); deep sleep keeps refused record writes to itself; alert sounds load on the web version; saves on Windows ride out a brief antivirus or indexer lock.
+- **Bundled skills in English**; user-facing sample text stays as it was. 490 tests and npm run check passed, and a virtual DSH run showed the panel, settings and commands working.
 
 ## Changes in 2.6.9
 
@@ -523,6 +530,7 @@ npm ci
 npm run build:client
 npm run check
 npm test
+npm run record:contract                    # after an intended change to prompts, tools, commands, projections or slots
 npm run check:upstream -- /path/to/the/new/upstream/ptc.patch.yml
 npm run sync:snapshot                      # refresh lib/preset.json and lib/base-snapshot.json from the installed declarations
 PTC_RUNTIME_MODULES=/path/to/dsh/node_modules node scripts/check-preset.cjs  # loader-level row resolution on a real runtime
@@ -532,7 +540,9 @@ npm pack
 
 The checker parses `!!js` as data and asserts the derivation invariants: every official row survives unchanged except the persona, the shell rows and the two wrapped tools (including when the official preset nests them in a group); row ids stay unique; derivation is deterministic across ten platform/environment pairs. Tests cover future compositions as well (unknown rows, reordered rows, removed shell or wrapped rows), plus platforms, argv boundaries, confined WSL refusal, atomic settings writes and stale revisions. Real-task evaluations should measure successful completion, unnecessary questions, scope expansion, background-work collection and latency.
 
-Main files: `cordis.patch.yml` is the settings entry; `lib/index.mjs` manages revisions; `lib/model.mjs` builds isolated execution configurations; `lib/executor.mjs` extends the official bash executor for WSL/Zsh; `lib/terminal.mjs` runs the official shell tool the declaration names, with interruptible waits and the Zsh dialect; `lib/jobs-tool.mjs` and `lib/ask-user.mjs` run the official job and question tools the declaration names; `lib/host.mjs` resolves those official modules through the installed runtime; `lib/guard.mjs`, `lib/rules.mjs`, `lib/sleep-lint.mjs` and `lib/reachable.mjs` implement the pause/polling guard and interruptible waits; `lib/client.js` is the generated client bundle built from `src/client/`; `lib/upstream.mjs` locates and parses the installed PTC declaration; `lib/preset.json` holds the persona and the fallback snapshot used only when that declaration is unavailable.
+`npm run check` also compares the plugin with its recorded contract (`scripts/contract.mjs`, snapshots in `scripts/snapshots/`): it runs the plugin on a stand-in host in an isolated temporary home and compares the exported constants, every prompt piece rendered for a Deep PTC conversation, a subagent and plain PTC, the tools, commands, projection keys and versions, the published preset, logged errors, client slots and the zh/en dictionaries. Review `scripts/snapshots/prompts.md` whenever it changes: those are the model's words. `scripts/check-live-update.mjs` keeps every name an earlier release exported available and keeps each runtime bridge in its file, since a live update links new code against modules still in memory; the client build fails when a module in `src/client/` uses a name of `index.js` it does not receive.
+
+Main files: `cordis.patch.yml` is the settings entry; `lib/index.mjs` declares the settings and wires the layers, `lib/preset-build.mjs` derives the preset and `lib/preset-watch.mjs` publishes it and keeps it current; `lib/layer.mjs` is what every layer shares; `lib/model.mjs` builds isolated execution configurations; `lib/executor.mjs` extends the official bash executor for WSL/Zsh; `lib/terminal.mjs` runs the official shell tool the declaration names, with interruptible waits and the Zsh dialect; `lib/jobs-tool.mjs` and `lib/ask-user.mjs` run the official job and question tools the declaration names; `lib/host.mjs` resolves those official modules through the installed runtime; `lib/guard.mjs`, `lib/rules.mjs`, `lib/sleep-lint.mjs` and `lib/reachable.mjs` implement the pause/polling guard and interruptible waits; `lib/client.js` is the generated client bundle built from `src/client/`; `lib/upstream.mjs` locates and parses the installed PTC declaration; `lib/preset.json` holds the persona and the fallback snapshot used only when that declaration is unavailable.
 
 Uninstall with `plugin_manager` action `remove_bundle`, target `dsh-deep-ptc-mode`. Local link installations depend on their source directory: uninstall before deleting it.
 
