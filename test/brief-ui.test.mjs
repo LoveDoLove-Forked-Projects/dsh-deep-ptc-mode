@@ -210,3 +210,31 @@ test('the task dock waits until deep sleep has posted its question batch', async
       'the dock returns once the batch exists');
   } finally { await act(async () => view.unmount()); }
 });
+
+
+// --- #69: a stale projection must not turn every later card into a blank line ---
+test('a card whose projection never arrived still shows what it asks', async () => {
+  const f = fixture();
+  const entry = f.slots.get('conversation.chat.node#deep-ptc-task-brief');
+  const payload = { rev: 2, anchor: '2', turn: 5, title: 'Keep this behavior', queue: ['G1'], settled: false,
+    item: { id: 'G1', section: 'goal', text: 'Keep this behavior' } };
+  const render = () => React.createElement(entry.render, { ...entry.slot.inject('deep'),
+    node: { data: { anchor: '2', payload } }, useProjection: () => undefined });
+  let view;
+  await act(async () => { view = Renderer.create(render()); });
+  try {
+    assert.match(shown(view), /Keep this behavior/u, 'the record on the node says what the card asks');
+    assert.match(shown(view), /briefDegradedRefresh/u, 'and offers a refresh instead of a blank line');
+  } finally { await act(async () => view.unmount()); }
+});
+
+test('a node without its record and without a projection still renders nothing', async () => {
+  const f = fixture();
+  const entry = f.slots.get('conversation.chat.node#deep-ptc-task-brief');
+  const render = () => React.createElement(entry.render, { ...entry.slot.inject('deep'),
+    node: { data: { anchor: '2' } }, useProjection: () => undefined });
+  let view;
+  await act(async () => { view = Renderer.create(render()); });
+  try { assert.equal(shown(view), 'null'); } finally { await act(async () => view.unmount()); }
+});
+

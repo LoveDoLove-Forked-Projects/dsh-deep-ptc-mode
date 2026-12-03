@@ -29,6 +29,18 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // The host context apply() received; modules read it when they act, through this holder.
   const HOST = { ctx: undefined };
 
+  // Tell the server that a card reached the screen. The wait for an answer may only be unbounded once
+  // this arrives (#69); a missing receipt falls back to the bounded delivery window.
+  function reportCardDrawn(sessionId, key) {
+    try {
+      if (typeof fetch !== 'function' || typeof sessionId !== 'string') return;
+      void fetch('/deep-ptc/cards/received', {
+        method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId, key }),
+      }).catch(() => {});
+    } catch { /* the wait falls back to its deadline */ }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Stylesheet. The cards render only in Deep PTC sessions. The visual effects (the refined look and
   // its motion) apply only while the conversation on screen is a Deep PTC session and effects are on:
@@ -178,7 +190,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { SoundSettings } = createSoundSettings({ React, h, tf, useFormValue });
 
   // @client conversation-cards
-  const { ConversationCards, DecisionCard, commandError } = createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary });
+  const { ConversationCards, DecisionCard, commandError } = createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, reportCardDrawn });
 
   // ---------------------------------------------------------------------------------------------
   // Settings switches for the two card features, and the 特点卡片 (project cards) view.
@@ -196,7 +208,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, openTab: openConversationTab, TaskSection: props => h(BriefProjectSection, props) });
 
   // @client task-brief
-  const { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock } = createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, openTab: openConversationTab });
+  const { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock, briefNodePayload } = createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, reportCardDrawn, openTab: openConversationTab });
 
   // The execution environment for Deep PTC sessions created from now on. It writes the same host
   // settings form as the plugin settings page; a session keeps the environment it was created with.
@@ -404,19 +416,25 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       ctx.inject?.(['uiConversation', 'remote', 'remote.commands'], child => {
         const prefix = 'plugin:dsh-deep-ptc-mode/';
         function inline(kind, match, component, inject, dataOf = () => ({})) {
-          child.uiConversation.events.register({
-            kind, target: 'chat', match,
-            start: (_context, match) => match, update: context => context.state,
-            buildViewNode(context) {
-              const first = context.start ?? context.matches[0];
-              if (!first) return null;
-              return { key: context.key, kind, id: context.id, target: 'chat', anchorSeq: first.event.seq,
-                location: first.location, visibility: 'visible', groupTree: 'turn', data: { anchor: context.id, ...dataOf(first.event) } };
-            },
-          });
-          child.slots.inject('conversation.chat.node', () => child.slots.register({
-            name: 'conversation.chat.node', key: kind, locale: 'deep-ptc', inject,
-          }, props => h(LocalizedSlot, { ...props, anchor: props.node.data.anchor, component, form })));
+          // One kind registers on its own: a failure here used to take every later card kind with it,
+          // silently, because the whole batch shared one try/catch.
+          try {
+            child.uiConversation.events.register({
+              kind, target: 'chat', match,
+              start: (_context, match) => match, update: context => context.state,
+              buildViewNode(context) {
+                const first = context.start ?? context.matches[0];
+                if (!first) return null;
+                return { key: context.key, kind, id: context.id, target: 'chat', anchorSeq: first.event.seq,
+                  location: first.location, visibility: 'visible', groupTree: 'turn', data: { anchor: context.id, ...dataOf(first.event) } };
+              },
+            });
+            child.slots.inject('conversation.chat.node', () => child.slots.register({
+              name: 'conversation.chat.node', key: kind, locale: 'deep-ptc', inject,
+            }, props => h(LocalizedSlot, { ...props, anchor: props.node.data.anchor, component, form })));
+          } catch (error) {
+            console.warn('[deep-ptc] the ' + kind + ' card did not register', error);
+          }
         }
         const start = id => ({ id: String(id), role: 'start' });
         inline('deep-ptc-cards', { [prefix + 'cards']: event => {
@@ -439,7 +457,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         inline('deep-ptc-assignment', { 'user/message': event => assignment(event) ? start(event.seq) : null },
           AssignmentCard, undefined, assignment);
         inline('deep-ptc-task-brief', { [prefix + 'brief']: event => event.data?.rev ? start(event.data.anchor ?? event.data.rev) : null },
-          BriefInline, sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }));
+          BriefInline, sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }), briefNodePayload);
         inline('deep-ptc-project-proposals', {
           [prefix + 'project']: event => event.data?.inlineNew !== false && event.data?.proposals?.length ? start(event.seq) : null,
           [prefix + 'project-proposal']: event => start(event.data?.anchor ?? event.seq),

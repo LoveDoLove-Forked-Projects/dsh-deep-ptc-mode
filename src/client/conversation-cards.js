@@ -1,4 +1,4 @@
-export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary }) {
+export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, reportCardDrawn = () => {} }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in
@@ -544,7 +544,7 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
   // Each turn draws the card versions posted in it; only the newest version in the latest turn is live.
   // Every pending card shows where it was posted, at once: no card waits hidden behind another, so a
   // decision left open further up (or by an interrupted turn) never holds the next one back.
-  function ConversationCards({ anchor, useProjection, run, reply, form, t }) {
+  function ConversationCards({ anchor, sessionId, useProjection, run, reply, form, t }) {
     const state = useProjection('deepPtcCards');
     const cardsOn = useFormValue(form, 'conversationCards') !== false;
     const briefOn = useFormValue(form, 'taskBrief') !== false;
@@ -557,6 +557,11 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
     // A card shown again in the same group keeps its place in the grid with its newest state.
     const newest = new Map(here.map(version => [version.id, version]));
     const mine = here.filter(version => newest.get(version.id) === version);
+    // The newest card on this node is what a wait is for: saying it is on screen is what lets the turn
+    // wait for the answer instead of only for the delivery window (#69).
+    const newestCard = mine.at(-1);
+    const drawnKey = newestCard === undefined ? undefined : 'card:' + newestCard.id + ':' + newestCard.rev;
+    React.useEffect(() => { if (drawnKey !== undefined) reportCardDrawn(sessionId, drawnKey); }, [drawnKey, sessionId]);
     if (!mine.length) return null;
     const guarded = version => async (action, extra) => {
       setBusy(versionKey(version));

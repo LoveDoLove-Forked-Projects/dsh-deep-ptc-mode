@@ -1,4 +1,4 @@
-export function createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, openTab = () => false }) {
+export function createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, reportCardDrawn = () => {}, openTab = () => false }) {
   const BRIEF_COMMAND_NAME = 'deep-ptc-brief';
   const BRIEF_SECTIONS = ['goal', 'constraint', 'acceptance', 'context', 'question'];
   const SECTION_LABEL = { goal: 'briefGoal', constraint: 'briefConstraint', acceptance: 'briefAcceptance', context: 'briefContext', question: 'briefQuestion' };
@@ -323,12 +323,67 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
       h(BriefCard, { state: row, t }));
   }
 
-  function BriefInline({ anchor, sessionId, useProjection, run, form, t }) {
-    const state = projectionValue(useProjection, 'deepPtcBrief');
+  /**
+   * What a new brief record carries on its own, for the chat node: the projection can stop advancing
+   * for one conversation (#69), and the card must still be able to say what it asks. Kept small.
+   */
+  function briefNodePayload(record) {
+    if (!record || !Number.isSafeInteger(record.rev) || !Array.isArray(record.items)) return {};
+    const pending = record.items.filter(item => item && item.status === 'open' && item.basis !== 'confirmed');
+    const head = pending[0];
+    return { payload: {
+      rev: record.rev, anchor: record.anchor ?? record.rev, turn: record.updatedTurn ?? 0,
+      title: (record.items.find(item => item.section === 'goal') ?? record.items[0])?.text ?? '',
+      queue: pending.map(item => item.id), settled: !head,
+      ...(head ? { item: { id: head.id, section: head.section, text: head.text, quote: head.quote } } : {}),
+    } };
+  }
+
+  /** The card a stale projection would otherwise turn into a blank line. Read-only until refreshed. */
+  function DegradedCard({ payload, sessionId, t, refresh }) {
+    const [busy, setBusy] = React.useState(false);
+    const [failed, setFailed] = React.useState(false);
+    const reload = async () => {
+      setBusy(true); setFailed(false);
+      try {
+        const response = await fetch('/deep-ptc/brief/view?sessionId=' + encodeURIComponent(sessionId ?? ''));
+        const body = await response.json();
+        if (body?.ok && body.view) refresh(body.view);
+        else setFailed(true);
+      } catch { setFailed(true); } finally { setBusy(false); }
+    };
+    const item = payload.item;
+    return h('section', { className: 'dpt-cc dpt-tb', 'data-family': 'task', 'aria-label': t('briefTitle') },
+      h('div', { className: 'dpt-cc-body' },
+        h('p', { className: 'dpt-cc-note' }, t('briefDegradedNote')),
+        payload.title ? h('p', { className: 'dpt-cc-note' }, payload.title) : null,
+        item ? h('p', { className: 'dpt-cc-note' }, t('briefSetQuestion') + ' ' + item.text) : null,
+        h('div', { className: 'dpt-cc-actions' },
+          h('button', { type: 'button', className: 'dpt-cc-btn', 'data-primary': '', disabled: busy, onClick: reload }, t('briefDegradedRefresh')),
+          failed ? h('span', { className: 'dpt-cc-note' }, t('briefDegradedFailed')) : null)));
+  }
+
+  function BriefInline({ anchor, sessionId, useProjection, run, form, t, node }) {
+    const projected = projectionValue(useProjection, 'deepPtcBrief');
+    const payload = node?.data?.payload;
+    const [fetched, setFetched] = React.useState(undefined);
+    const state = fetched ?? projected;
     const enabled = useFormValue(form, 'taskBrief') !== false;
     const [manage, setManage] = React.useState(false);
     const row = state?.versions?.find(version => String(version.anchor ?? version.rev) === anchor);
-    if (!enabled || !row || state.delegated) return null;
+    const rev = row !== undefined ? row.rev : payload?.rev;
+    // A card is only answerable once it is on screen: say so, so the turn may wait for the answer
+    // instead of only for the delivery window (lib/card-wait.mjs).
+    React.useEffect(() => {
+      if (enabled && Number.isSafeInteger(rev)) reportCardDrawn(sessionId, 'brief:' + rev);
+    }, [enabled, sessionId, rev]);
+    if (!enabled || state?.delegated) return null;
+    if (!row) {
+      // The projection never delivered this record: render what the record itself says, and let a
+      // refresh replace it with the current brief (#69).
+      if (!payload || payload.settled) return null;
+      return h(DegradedCard, { payload, sessionId, t, refresh: view => setFetched(view) });
+    }
     if (row.completed) return h(CompletedReceipt, { row, sessionId, t });
     if (!row.round) return h(SnapshotRow, { row, t });
     const latest = row === state.versions.at(-1);
@@ -377,5 +432,5 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
         : h('p', { className: 'dpt-pv-empty-line' }, t('briefNoTask')));
   }
 
-  return { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock };
+  return { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock, briefNodePayload };
 }

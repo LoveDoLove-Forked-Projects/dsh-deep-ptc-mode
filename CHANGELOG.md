@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.2 — 2026-12-03
+
+- **一次弹卡失败不再让整个对话永久失败（issue #69）**：以前某张卡片没能出现在屏幕上，服务端仍按「等你决定」一直等下去，那一轮会挂住；而该对话的会话投影一旦停止更新，之后每张卡都渲染成空白。现在等待分成两段：先等卡片真的出现在屏幕上（15 秒），收不到客户端回执就以错误结束这一步，模型改用文字说明，不会再一直挂着；收到回执后仍按原来的方式无限等你的决定，人离开再久回来也能答。
+- **投影没更新时卡片仍能显示**：卡片节点现在自带渲染所需的最小记录，投影取不到时渲染一张只读卡，并可「刷新卡片」读回当前任务卡；任务卡保存后还会回读确认状态真的前进，没有前进就直接报错、不进入等待。
+- **加固**：每类卡片单独注册，一个失败不再带走后面的卡片；卡片点击的「送达中」计数超过 60 秒自动忽略，陈旧计数不会把会话永久挂住；没有 Web 视图连接时（DSH Go、无人值守）保持原来的无限等待，不会误判「未送达」。
+- **测试**：新增 13 项回归（未送达限时结束、送达后仍无限等、别的卡回执不放行、无 Web 视图保持原语义、泄漏计数不再阻塞、同会话一次失败后下一张恢复正常、两条新路由、投影缺失时的兜底渲染等）；513 项测试（512 通过、1 跳过）。构建检查、live-update 检查与 check.mjs 通过。
+- **说明**：本 issue 报告的原始触发条件（宿主投影帧永久断流）我们无法复现；这次是从插件侧切断「一张卡失败 → 整个对话永久失败」这条链。
+
+- **One missed card no longer kills the conversation (issue #69)**: a card that never reached the screen used to leave the server waiting for a decision that could not come, so the turn hung; and once that conversation's session projection stopped advancing, every later card rendered as a blank. A wait now has two phases. Delivery is bounded (15 seconds): without a receipt from the conversation view the turn ends with an error and the model explains in text instead of hanging. After the view confirms the card is on screen, the wait for the decision is unbounded as before, so a person who walks away can still answer hours later.
+- **A card still shows when its projection stopped**: a card node now carries the minimal record it needs, so a missing projection renders a read-only card with a "refresh card" action that reads the current brief back; a saved task brief is also read back, and a state that did not advance fails the call instead of waiting.
+- **Hardening**: each card kind registers on its own, so one failure no longer takes the later kinds with it; a card click's delivery count is ignored after 60 seconds instead of holding the session forever; with no web view connected (DSH Go, unattended runs) the old unbounded wait stays, so nothing is mistaken for an undelivered card.
+- **Tests**: 13 new regressions (bounded wait without a receipt, unbounded after one, another card's receipt does not release it, no web view keeps the old semantics, a leaked delivery no longer blocks, one failure then recovery in the same session, the two new routes, the fallback render and more); 513 tests (512 passed, 1 skipped). The build check, the live-update check and check.mjs passed.
+- **Note**: we could not reproduce the original trigger reported in the issue (the host projection frames stopping for one conversation); this release cuts the "one card fails, the whole conversation fails" chain from the plugin's side.
+
 ## 2.7.1 — 2026-12-02
 
 - **点「去 DSH 处理」会进入对应会话**：以前弹窗只启动第二个 DSH 实例，靠单实例机制把窗口带到前台，没有携带会话 id。现在弹窗点击后先用 Win32 把 DSH 窗口恢复到前台，再把 sessionId 交给宿主；宿主通过插件自己的 SSE 路由（/deep-ptc/notices/open）送到网页端，网页端调用 uiWorkspace.openSession 切到该会话。点击后弹窗立即收起自己，卡片仍在 DSH 里。

@@ -1,5 +1,19 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.2 · 2026-12-03
+
+- **一次弹卡失败不再让整个对话永久失败（issue #69）**：等待拆成「送达（有界 15 秒）+ 决定（无界）」；客户端渲染出卡片后回执 POST /deep-ptc/cards/received，收不到回执就以错误结束本步；投影缺失时卡片按节点自带记录渲染只读兜底卡并可刷新（GET /deep-ptc/brief/view）；任务卡保存后回读校验；每类卡片单独注册；卡片送达计数泄漏时 60 秒后忽略。没有 Web 视图连接时保持原有无界等待。
+- **测试**：513 项（512 通过、1 跳过），新增 13 项回归，覆盖未送达限时结束、送达后无界、别的卡回执不放行、无 Web 视图保持原语义、泄漏计数不再阻塞、同会话一次失败后下一张恢复、两条新路由、投影缺失时的兜底渲染。
+- **检查**：构建检查（scripts/build-client.mjs --check）、live-update 检查（scripts/check-live-update.mjs）与 scripts/check.mjs 通过；scripts/contract.mjs 在本机仅剩平台差异（快照按 win32 记录，本机是 linux；干净 HEAD 同样报这三项），词典快照已补齐本次三条新文案。
+- **虚拟 DSH**：候选包 2.7.2 在虚拟 DSH 中加载成功；Deep PTC 会话里任务卡与 ui_card 均能弹出、作答、模型继续，没有出现 15 秒「未送达」误判。
+- **未做到**：虚拟 DSH 里没能人为造出「卡片不挂载」的端到端场景（客户端总会挂载并回执），所以「未送达」路径是模块级回归，不是端到端注入。活动 profile 未安装。
+
+- **One missed card no longer kills the conversation (issue #69)**: a wait is split into delivery (bounded, 15 seconds) and decision (unbounded); the conversation view reports a drawn card with POST /deep-ptc/cards/received, and a turn without that receipt ends instead of hanging; a missing projection renders a read-only card from the record on the node, with GET /deep-ptc/brief/view to refresh; a saved task brief is read back; each card kind registers on its own; a leaked delivery count is ignored after 60 seconds. With no web view connected the old unbounded wait stays.
+- **Tests**: 513 (512 passed, 1 skipped) with 13 new regressions covering the bounded wait without a receipt, unbounded after one, another card's receipt not releasing it, no web view keeping the old semantics, a leaked delivery no longer blocking, one failure then recovery in the same session, the two new routes, and the fallback render.
+- **Checks**: the build check, the live-update check and scripts/check.mjs passed; scripts/contract.mjs reports only the platform difference on this machine (the snapshot was recorded on win32, this host is linux; a clean HEAD reports the same three lines), and the dictionary snapshot now carries the three new strings.
+- **Virtual DSH**: the 2.7.2 candidate loaded; a Deep PTC conversation posted a task card and a ui_card, answered both, and continued, with no premature 15-second "not delivered" error.
+- **Not covered**: the virtual DSH could not be made to drop a card (the client always mounts and reports it), so the "not delivered" path is a module-level regression rather than an end-to-end injection. Not installed into the active profile.
+
 ## 2.7.1 · 2026-12-02
 
 - **点「去 DSH 处理」会进入对应会话**：以前弹窗只启动第二个 DSH 实例，靠单实例机制把窗口带到前台，没有携带会话 id。现在弹窗点击后先用 Win32 把 DSH 窗口恢复到前台，再把 sessionId 交给宿主；宿主通过插件自己的 SSE 路由（/deep-ptc/notices/open）送到网页端，网页端调用 uiWorkspace.openSession 切到该会话。点击后弹窗立即收起自己，卡片仍在 DSH 里。
