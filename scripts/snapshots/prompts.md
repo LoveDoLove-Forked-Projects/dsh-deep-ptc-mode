@@ -954,8 +954,17 @@ Read and maintain the workspace’s settings (user-owned R) and records (F featu
         "write",
         "setup",
         "suggest",
-        "clarify"
+        "clarify",
+        "history"
       ]
+    },
+    "ref": {
+      "type": "string",
+      "description": "history: original project record reference (p…). Read-only."
+    },
+    "offset": {
+      "type": "integer",
+      "description": "history: use nextOffset to read another page."
     },
     "draft": {
       "type": "string",
@@ -1080,6 +1089,14 @@ Load the full instructions for a skill. Call it before acting on a task that nam
     "name": {
       "type": "string",
       "description": "The exact skill name from the available skills list."
+    },
+    "ref": {
+      "type": "string",
+      "description": "Optional s… reference to check previously read text without activating it."
+    },
+    "offset": {
+      "type": "integer",
+      "description": "For a historical result, continue at nextOffset."
     }
   }
 }
@@ -1187,7 +1204,8 @@ File the user's goals, constraints, acceptance criteria, context and open questi
         "clarify",
         "complete",
         "assign",
-        "report"
+        "report",
+        "history"
       ]
     },
     "status": {
@@ -1311,7 +1329,7 @@ File the user's goals, constraints, acceptance criteria, context and open questi
     },
     "ref": {
       "type": "string",
-      "description": "source: the message ref (m…)."
+      "description": "source: user message (m…). history: original brief (t…), paged by offset. Read-only."
     },
     "offset": {
       "type": "integer",

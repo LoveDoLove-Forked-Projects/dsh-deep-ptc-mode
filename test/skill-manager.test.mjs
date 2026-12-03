@@ -78,6 +78,24 @@ const sample = () => [
   { name: 'user-only', description: 'User gesture only', provider: 'runtime', source: 'runtime', modelInvocable: false, userInvocable: true, content: '# user' },
 ];
 
+test('historical skill reads preserve the original without activating it or bypassing visibility', async () => {
+  const host = setup({ skills: sample(), hidden: ['secret-notes'] });
+  const tool = host.registered.get('skill');
+  const original = '<skill_content name="dsh-doc">before update</skill_content>';
+  host.log.events.push({}, { type: 'tool/result', data: {
+    name: 'skill', message: { content: [{ type: 'text', text: original }] },
+  } });
+  const args = { name: 'dsh-doc', ref: 's1' };
+  const exec = { agent: host.agent };
+  const result = await tool.execute(args, exec);
+  const rendered = tool.output.render(args, result)[0].text;
+  assert.equal(JSON.parse(rendered).text, original);
+  assert.equal((await tool.execute({ name: 'dsh-doc' }, exec)).content, '# doc');
+  await assert.rejects(tool.execute({ ...args, name: 'secret-notes' }, exec), /hidden/u);
+  await assert.rejects(tool.execute({ ...args, name: 'user-only' }, exec), /invocation/u);
+  await assert.rejects(tool.execute({ ...args, ref: 'p1' }, exec), /reference/u);
+});
+
 test('catalog entries drop hidden names and keep the official message frames', () => {
   const entries = catalogEntries([
     { name: 'b-skill', description: 'B <tag>' },

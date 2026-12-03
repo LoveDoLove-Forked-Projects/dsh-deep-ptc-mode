@@ -4780,6 +4780,7 @@
   "hooks": [
     "agent/inbox/inserted",
     "agent/pre-step",
+    "agent/request",
     "approval/request",
     "goal/changed",
     "loader/volatile-update",
