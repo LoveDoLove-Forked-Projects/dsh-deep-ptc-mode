@@ -153,6 +153,13 @@ body[data-dpt-resizing],body[data-dpt-resizing] *{cursor:col-resize!important;us
 .dpt-host[data-state="failed"] .dpt-agent-dot{background:var(--dsw-alias-state-error-primary,#c4321f)}
 .dpt-ssh-actions{display:flex;gap:6px;padding:2px 6px 6px}
 .dpt-ssh-actions .dpt-link{font-size:11px}
+.dpt-balance-line{display:flex;flex-direction:column;gap:1px;min-width:0;padding:3px 6px}
+.dpt-balance-name{font-size:12px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpt-balance-value{font-size:11.5px;line-height:16px;color:var(--dsw-alias-label-secondary,#344054);overflow-wrap:anywhere}
+.dpt-balance-value[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary,#b45309)}
+.dpt-balance-models,.dpt-balance-extra{margin:0;padding:0 6px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#667085);overflow-wrap:anywhere}
+.dpt-balance-models{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dpt-side-balance .dpt-files{margin-top:4px}
 [data-chat-flow-kind="command"]:has([data-dpt-hidden-command]){display:none!important}
 .dpt-command-error{padding:4px 2px;font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,#c4321f)}
 @keyframes dpt-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

@@ -1,12 +1,17 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.7.2**
+[中文](README.zh.md) · MIT · **2.7.3**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again.
 
-The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+The panel sits beside the conversation and shows the environment, balance, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.7.3
+
+- **A Balance section in the side panel**: every configured model route is found on its own; by default only the model the main agent is using is shown, the other providers stay folded behind Show all. A plan key shows the percentage left in its 5-hour window with the time to reset (and the weekly window once expanded); an ordinary key shows the money left. Built in: MiniMax, DeepSeek, Kimi, GLM. No Qwen model key can read a balance or a quota, so it says "No balance API". Readings refresh every five minutes, again when the list is opened and on Refresh. Keys are resolved inside the host process only and never reach the panel or the route's answer.
+- **Tests**: 14 new regressions, 527 tests (526 passed, 1 skipped); the build, live-update, contract and check scripts passed.
 
 ## Changes in 2.7.2
 
@@ -322,13 +327,14 @@ People write the way they talk: goals, limits, background and pleasantries in on
 
 The Deep PTC mode label, settings, and conversation UI switch between Chinese and English with DSH **Settings → General → Language**. Every entry point uses an official DSH extension point; the plugin changes no host layout and registers no keyboard shortcuts.
 
-- **Settings → Deep PTC**: execution environment and shell; under Cards, the conversation cards, project cards and task brief switches; Skills, which lists every skill from this plugin and from DSH with a per-skill model-visibility switch; under Appearance, the visual effects switch and the capsule position (the effects switch lives only here, not in the side panel); copyable diagnostics to attach to interface bug reports.
+- **Settings → Deep PTC**: execution environment and shell; under Cards, the conversation cards, project cards and task brief switches; Skills, which lists every skill from this plugin and from DSH with a per-skill model-visibility switch; under Appearance, the visual effects switch, the model balance switch and the capsule position (the effects switch lives only here, not in the side panel); copyable diagnostics to attach to interface bug reports.
 - **Skill management**: Settings → Deep PTC → Skills lists every skill this plugin and DSH can load, labelled by source (plugin, DSH, project, user). Turning off "model visible" removes the skill from the model's catalog and makes the skill tool refuse it by name; typing /skill-name in a message still loads it explicitly. Instructions already in context stay until the task card's release action removes them. The list lives per profile under $DSH_HOME/storages/deep-ptc-skills/.
 - **The Deep PTC panel beside the conversation** is open by default when there is room. It follows the conversation width and hides under a fullscreen native sidebar. On narrow screens the bottom capsule expands it.
   - **Execution environment**: WSL, PowerShell, native Bash or Zsh, for newly created Deep PTC sessions.
+  - **Balance**: the model the main agent is using, with what is left on its key: a plan key as "5h left x% · resets in 2h56m", an ordinary key as its balance. The other providers stay folded behind Show all, which lists each provider's models and says "No balance API", "No API key" and the like where there is nothing to read; a plan's weekly window shows there too. Readings refresh every five minutes, again when the list is opened and on Refresh. Built in: MiniMax, DeepSeek, Kimi, GLM; no Qwen model key can read a balance or a quota, so Qwen says "No balance API". Switch it off under Settings → Deep PTC → Appearance.
   - **Deep creative mode**: the switch, and the Virtual DSH card with its status, startup steps and Start / Open in sidebar / Stop.
   - **Compact by default**: an empty section takes one line, and explanations are hover tooltips.
-  - **Order**: hover a section and drag the handle at its top left to reorder the environment, Deep creative mode, project cards, subagents, jobs, output files, SSH and tool state (or focus the handle and press ↑ ↓); the order is kept per browser.
+  - **Order**: hover a section and drag the handle at its top left to reorder the environment, balance, Deep creative mode, project cards, subagents, jobs, output files, SSH and tool state (or focus the handle and press ↑ ↓); the order is kept per browser.
   - **Subagents**: the state indicator and name on the left, with duration at the right of the same row; a row opens that subagent's chat in the official right sidebar.
   - **Background jobs**: six positions, up to five active jobs first and up to three finished jobs; overflow folds into one expandable row.
   - **Output files**: files this conversation wrote or delivered, newest first; click to open the file in DSH's native preview. Three positions are available, with overflow folded into one of them. The rule matches DSH's own deliverables card and also counts files written from `run_code`.

@@ -146,7 +146,7 @@ test('the panel holds the environment switch, outputs, SSH and tool state', asyn
     assert.equal(checked(view), 'PowerShell');
     assert.match(text(view), /envForNew/u, 'the switch applies to new sessions');
     assert.ok(view.root.findAllByType('button').some(node => node.props['aria-label'] === 'toolReset'));
-    assert.deepEqual(sections(view), ['environment', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'sshTitle', 'toolsSection']);
+    assert.deepEqual(sections(view), ['environment', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'sshTitle', 'toolsSection']);
     assert.equal(view.root.findAllByProps({ role: 'switch', 'aria-label': 'visualEffects' }).length, 0, 'the effects switch lives in settings');
     assert.ok(view.root.findAll(node => node.props.title === 'outputsEmpty').length > 0);
     assert.ok(view.root.findAll(node => node.props.title === 'sshEmpty').length > 0);
@@ -237,7 +237,7 @@ test('subagents keep live state indicators and show only their names and same-ro
     assert.deepEqual(rows.map(visibleText), [' Research', ' Report 1m 15s', ' Live']);
     assert.equal(rows[1].children.at(-1).props.className, 'dpt-agent-duration');
     assert.equal(rows[1].props['aria-label'], 'Report · Done', 'the state remains accessible without visible status text');
-    assert.deepEqual(sections(view).slice(0, 6), ['Execution environment', 'Deep sleep mode', 'Deep creative mode', 'Project cards', 'Subagents', 'Background jobs']);
+    assert.deepEqual(sections(view).slice(0, 6), ['Execution environment', 'Balance', 'Deep sleep mode', 'Deep creative mode', 'Project cards', 'Subagents']);
   });
 });
 
@@ -895,24 +895,24 @@ test('panel sections reorder by drag or keyboard, and the order is remembered', 
       assert.equal(view.root.findAll(node => node.props?.className === 'dpt-sortable' && node.props['data-drop']).length, 1, 'a drop line shows');
       await act(async () => gripOf(key).props.onPointerUp({ clientX: 0, clientY }));
     };
-    assert.deepEqual(order(), ['environment', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'sshTitle', 'toolsSection']);
+    assert.deepEqual(order(), ['environment', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'sshTitle', 'toolsSection']);
     // Drag SSH onto the upper half of the environment section: it moves to the top.
     await drag('ssh', 10);
-    assert.deepEqual(order(), ['sshTitle', 'environment', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'toolsSection']);
+    assert.deepEqual(order(), ['sshTitle', 'environment', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'toolsSection']);
     // Drag SSH onto the lower half of output files: it lands after them.
     under = { key: 'outputs', top: 0 };
     await drag('ssh', 90);
-    assert.deepEqual(order(), ['environment', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'sshTitle', 'toolsSection']);
+    assert.deepEqual(order(), ['environment', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'sshTitle', 'toolsSection']);
     under = { key: 'environment', top: 0 };
     await drag('ssh', 10);
-    assert.deepEqual(order(), ['sshTitle', 'environment', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'toolsSection']);
+    assert.deepEqual(order(), ['sshTitle', 'environment', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'outputsTitle', 'toolsSection']);
     // Keyboard: the tool state section moves up one place.
-    await act(async () => grips()[8].props.onKeyDown({ key: 'ArrowUp', preventDefault() {} }));
-    assert.deepEqual(order(), ['sshTitle', 'environment', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'toolsSection', 'outputsTitle']);
-    await act(async () => grips()[0].props.onKeyDown({ key: 'ArrowDown', preventDefault() {} }));
-    assert.deepEqual(order(), ['environment', 'sshTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'toolsSection', 'outputsTitle']);
+    await act(async () => gripOf('tools').props.onKeyDown({ key: 'ArrowUp', preventDefault() {} }));
+    assert.deepEqual(order(), ['sshTitle', 'environment', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'toolsSection', 'outputsTitle']);
+    await act(async () => gripOf('ssh').props.onKeyDown({ key: 'ArrowDown', preventDefault() {} }));
+    assert.deepEqual(order(), ['environment', 'sshTitle', 'balanceTitle', 'sleepSection', 'creativeSwitch', 'projectTab', 'agentsTitle', 'jobsTitle', 'toolsSection', 'outputsTitle']);
   });
-  assert.deepEqual(JSON.parse(storage.get('dsh-deep-ptc-mode:panel-order')), ['environment', 'ssh', 'sleep', 'creative', 'project', 'agents', 'jobs', 'tools', 'outputs'], 'hidden sections keep a place too');
+  assert.deepEqual(JSON.parse(storage.get('dsh-deep-ptc-mode:panel-order')), ['environment', 'ssh', 'balance', 'sleep', 'creative', 'project', 'agents', 'jobs', 'tools', 'outputs'], 'hidden sections keep a place too');
 });
 
 test('the panel location setting moves the whole panel into the right sidebar tab', async () => {
@@ -1091,5 +1091,39 @@ test('the virtual DSH card shows its title and buttons, never a progress text', 
     const text = JSON.stringify(card.findAll(node => typeof node.type === 'string').flatMap(node => typeof node.props.children === 'string' ? [node.props.children] : []));
     assert.doesNotMatch(text, /virtualState_|virtualStep_|9\.9\.9|extra/u, 'no state badge, steps or package line');
     assert.ok(card.findAllByType('button').some(node => node.props.disabled === true), 'start waits while it is busy');
+  });
+});
+
+test('the balance section shows the current model, keeps the other routes folded, and asks again when opened', async () => {
+  const calls = [];
+  const snapshot = {
+    current: { provider: 'minimax', model: 'MiniMax-M4' },
+    providers: [
+      { id: 'minimax', name: 'MiniMax', models: [{ id: 'MiniMax-M4', name: 'MiniMax-M4' }, { id: 'MiniMax-M3', name: 'MiniMax-M3' }], status: 'ok',
+        reading: { kind: 'window', windows: [{ id: '5h', remainingPercent: 61, resetsAt: Date.now() + (2 * 60 + 56) * 60_000 + 30_000 }, { id: 'week', remainingPercent: 95 }] } },
+      { id: 'deepseek', name: 'DeepSeek', models: [{ id: 'deepseek-chat', name: 'deepseek-chat' }], status: 'ok', reading: { kind: 'balance', balances: [{ currency: 'CNY', amount: 12.34 }] } },
+      { id: 'openai', name: 'OpenAI', models: [], status: 'unsupported' },
+    ],
+  };
+  const fetch = async url => { calls.push(url); return { ok: true, status: 200, json: async () => snapshot }; };
+  const f = fixture({ snapshot: windows(), localeId: 'zh', browser: { fetch } });
+  await withPanel(f, {}, async view => {
+    const section = view.root.find(node => node.props.className === 'dpt-side-section dpt-side-balance');
+    const values = () => section.findAll(node => node.props?.className === 'dpt-balance-value').map(node => node.props.children);
+    assert.equal(section.findAll(node => node.props?.className === 'dpt-balance-name').map(node => node.props.children).join(), 'MiniMax-M4');
+    assert.deepEqual(values(), ['5h 剩余 61% · 2h56m 后重置']);
+    assert.equal(section.findAllByType('li').length, 0, 'the other routes stay folded');
+    const toggle = section.findAll(node => node.props?.className === 'dpt-link dpt-side-count')[0];
+    await act(async () => { toggle.props.onClick(); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    assert.equal(section.findAllByType('li').length, 3);
+    const open = JSON.stringify(values());
+    assert.match(open, /¥12\.34/u);
+    assert.match(open, /不支持余额查询/u);
+    const extras = section.findAll(node => node.props?.className === 'dpt-balance-extra').map(node => node.props.children);
+    assert.deepEqual(extras, ['周 剩余 95%'], 'the weekly window rides along with the 5-hour one');
+    const models = section.findAll(node => node.props?.className === 'dpt-balance-models').map(node => node.props.children);
+    assert.deepEqual(models, ['MiniMax-M4、MiniMax-M3', 'deepseek-chat'], 'every model of a provider is named under it');
+    assert.deepEqual(calls, ['/deep-ptc/balance?session=deep', '/deep-ptc/balance?session=deep&refresh=1']);
   });
 });

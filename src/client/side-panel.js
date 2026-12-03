@@ -1,6 +1,6 @@
-// The Deep PTC side panel: the subagent list and the sections (panel-sections.js) in the order the user
-// set by dragging or with the keyboard, remembered per browser. panel-host.js places it on screen.
-export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored }) {
+// The Deep PTC side panel: the subagent list and the sections (panel-sections.js, balance.js) in the order
+// the user set by dragging or with the keyboard, remembered per browser. panel-host.js places it on screen.
+export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, BalanceSection, projectionValue, readStored, writeStored }) {
   // ---------------------------------------------------------------------------------------------
   // The Deep PTC panel. Subagent rows follow the official subagent catalog and timing projections;
   // a row opens the official subagent chat in the right sidebar.
@@ -83,6 +83,7 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolSta
         !deep ? h('section', { className: 'dpt-side-section' }, h('p', { className: 'dpt-side-note' }, t('sideOtherMode'))) : null,
         h(SortableSections, { t, sections: [
         { key: 'environment', label: t('environment'), node: form ? h(EnvironmentSection, { form, t }) : null },
+        { key: 'balance', label: t('balanceTitle'), node: deep && formValue(form, 'balance') !== false ? h(BalanceSection, { sessionId, t }) : null },
         { key: 'sleep', label: t('sleepSection'), node: deep && formValue(form, 'deepSleep') !== false && typeof runSleep === 'function'
           ? h(DeepSleepSection, { sessionId, useProjection, runSleep, t }) : null },
         { key: 'creative', label: t('creativeSwitch'), node: deep ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
@@ -112,7 +113,7 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolSta
   // The order of the side panel's sections, chosen by dragging their handles; kept per browser.
   const SECTION_ORDER_KEY = `${PLUGIN}:panel-order`;
 
-  const SECTION_KEYS = ['environment', 'sleep', 'creative', 'project', 'agents', 'jobs', 'outputs', 'ssh', 'tools'];
+  const SECTION_KEYS = ['environment', 'balance', 'sleep', 'creative', 'project', 'agents', 'jobs', 'outputs', 'ssh', 'tools'];
 
   function normalizeOrder(value) {
     const known = Array.isArray(value) ? value.filter((key, index) => SECTION_KEYS.includes(key) && value.indexOf(key) === index) : [];

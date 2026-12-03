@@ -315,6 +315,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
         h(NotifyPopupRow, { form, t }),
         h(SoundSettings, { form, t })),
       h('section', { 'aria-label': t('appearance') }, h('h3', null, t('appearance')),
+        h(ToggleRow, { form, t, setting: 'balance', labelKey: 'balanceSwitch', hintKey: 'balanceSwitchHint' }),
         h(VisualEffectsSection, { t }), h(PanelLocationSection, { t }), h(CapsulePlacementSection, { t })),
       h(DiagnosticsSection, { t }));
   }

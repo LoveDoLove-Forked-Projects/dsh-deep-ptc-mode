@@ -77,7 +77,7 @@ test('per-conversation state stays in session projections; the profile config ho
   // A new profile-level key is a design decision: runtime state that belongs to one conversation must
   // not land here (deep creative mode did, #67). pluginLab stays only so older profiles still parse.
   assert.deepEqual(Object.keys(Config.dict).sort(), [
-    'compactToolCatalog', 'conversationCards', 'deepSleep', 'disabledShellTools', 'environment', 'foregroundSeconds',
+    'balance', 'compactToolCatalog', 'conversationCards', 'deepSleep', 'disabledShellTools', 'environment', 'foregroundSeconds',
     'hostPlatform', 'mobileCards', 'notifyCardSound', 'notifyDone', 'notifyDoneSound', 'notifyHost', 'notifyPopup',
     'notifySound', 'notifyVolume', 'pluginLab', 'presetCompat', 'presetFallback', 'presetSupport', 'projectCards',
     'shellChoices', 'shellExecutable', 'sshClient', 'sshHosts', 'taskBrief', 'toolCompatibility', 'toolOverrides',

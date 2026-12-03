@@ -577,5 +577,21 @@ export function createDictionaries() {
     diagTitle: 'Diagnostics', diagHint: 'Copy and attach to an issue to help investigate interface problems.', diagCopy: 'Copy diagnostics', diagCopied: 'Copied',
     shellStore: 'PowerShell 7 (Microsoft Store)', presetSafeReason: 'Safe mode: {reason}',
   });
+  Object.assign(dictionaries.zh, {
+    balanceTitle: '余额', balanceRefresh: '刷新', balanceRefreshing: '刷新中…', balanceShow: '展开', balanceHide: '收起',
+    balanceLoading: '正在查询余额…', balanceFailed: '余额查询失败', balanceNone: '还没有可显示的模型',
+    balanceLeft: '{window} 剩余 {percent}%', balanceResetsIn: '{time} 后重置', balanceWeek: '周', balanceMonth: '月',
+    balanceUnsupported: '不支持余额查询', balanceNoKey: '未配置密钥', balanceRefused: '该密钥没有可查的额度',
+    balanceSwitch: '模型余额',
+    balanceSwitchHint: '在侧边面板显示每个已配置模型密钥的剩余额度：订阅密钥显示 5 小时窗口的剩余百分比和重置倒计时，普通密钥显示余额。关闭后不再发起查询。',
+  });
+  Object.assign(dictionaries.en, {
+    balanceTitle: 'Balance', balanceRefresh: 'Refresh', balanceRefreshing: 'Refreshing…', balanceShow: 'Show all', balanceHide: 'Hide',
+    balanceLoading: 'Checking balances…', balanceFailed: 'Could not read the balance', balanceNone: 'No model to show yet',
+    balanceLeft: '{window} left {percent}%', balanceResetsIn: 'resets in {time}', balanceWeek: 'Week', balanceMonth: 'Month',
+    balanceUnsupported: 'No balance API', balanceNoKey: 'No API key', balanceRefused: 'No quota or balance for this key',
+    balanceSwitch: 'Model balance',
+    balanceSwitchHint: 'Show what is left on every configured model key in the side panel: a plan key as the percentage left in its 5-hour window with the time to reset, an ordinary key as its balance. Nothing is queried while this is off.',
+  });
   return dictionaries;
 }

@@ -108,7 +108,7 @@ const CONFIG = {
   environment: 'auto', wslDistribution: '', shellExecutable: '', pluginLab: false, foregroundSeconds: 30,
   toolCompatibility: true, toolPreferences: [], compactToolCatalog: true, hostPlatform: process.platform,
   presetCompat: true, presetFallback: 'ptc', presetSupport: {}, disabledShellTools: [], toolOverrides: [],
-  conversationCards: true, projectCards: true, taskBrief: true, deepSleep: true, mobileCards: true,
+  conversationCards: true, projectCards: true, taskBrief: true, deepSleep: true, balance: true, mobileCards: true,
   notifySound: true, notifyDone: true, notifyPopup: 'always', notifyVolume: 70, notifyCardSound: 'default',
   notifyDoneSound: 'default', notifyHost: 'client', shellChoices: [], sshClient: '', sshHosts: [],
 };
