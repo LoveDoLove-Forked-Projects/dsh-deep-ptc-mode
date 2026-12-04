@@ -68,9 +68,9 @@ export function createDictionaries() {
     toolFailures: 'Tool compatibility notice', toolFailureHint: 'These external tools failed and may have compatibility issues. They are disabled in this conversation. Continue with working alternatives; no root-cause investigation was performed.',
   });
   Object.assign(dictionaries.zh, {
-    skillTitle: '当前上下文中的 Skill', skillLoaded: '{count} 个已加载', skillClosing: '{count} 个将在下一条消息后移除',
-    skillHint: '关闭的 Skill 会在你发送下一条消息时移出上下文，历史记录不受影响。',
-    skillKeepAll: '全部保留', skillCloseAll: '全部关闭', skillNoDescription: '无描述', skillThisTurn: '本轮',
+    skillTitle: '压缩上下文：保留哪些 Skill', skillLoaded: '{count} 个已加载', skillClosing: '{count} 个将移出上下文',
+    skillHint: '上下文正在压缩。保留的 Skill 以最新版本留在上下文中；关闭的 Skill 移出上下文，模型需要时会重新加载。历史记录不受影响。',
+    skillConfirm: '确定', skillKeepAll: '全部保留', skillCloseAll: '全部关闭', skillNoDescription: '无描述',
     // Summaries of Deep PTC's own skills for the skill card, in the display language.
     'skillDesc:deep-ptc-cards': '用对话卡片展示结果、图表和进度，或请你做决定；说明各种块、排版和按钮。',
     'skillDesc:deep-ptc-card-examples': '开发场景的卡片样板：任务、测试、CI、评审、部署、提醒和多卡片排版。',
@@ -321,9 +321,9 @@ export function createDictionaries() {
     shellStore: 'PowerShell 7（应用商店）', presetSafeReason: '当前为安全模式：{reason}',
   });
   Object.assign(dictionaries.en, {
-    skillTitle: 'Skills in context', skillLoaded: '{count} loaded', skillClosing: '{count} leave after your next message',
-    skillHint: 'A closed skill leaves the model context when you send your next message. The history stays complete.',
-    skillKeepAll: 'Keep all', skillCloseAll: 'Close all', skillNoDescription: 'No description', skillThisTurn: 'this turn',
+    skillTitle: 'Compacting: which skills stay?', skillLoaded: '{count} loaded', skillClosing: '{count} will leave the context',
+    skillHint: 'The context is being compacted. Kept skills stay in their latest version; a closed skill leaves the context and the model loads it again when needed. The history stays complete.',
+    skillConfirm: 'Confirm', skillKeepAll: 'Keep all', skillCloseAll: 'Close all', skillNoDescription: 'No description',
     // Summaries of Deep PTC's own skills for the skill card, in the display language.
     'skillDesc:deep-ptc-cards': 'Show results, charts and progress with conversation cards, or ask you to decide; blocks, layout and buttons.',
     'skillDesc:deep-ptc-card-examples': 'Card templates for development: jobs, tests, CI, review, deployment, reminders and multi-card layouts.',
@@ -576,22 +576,6 @@ export function createDictionaries() {
     appearance: 'Appearance', visualEffectsAuto: '{name} is installed, so effects start off. Turning them on keeps your choice.',
     diagTitle: 'Diagnostics', diagHint: 'Copy and attach to an issue to help investigate interface problems.', diagCopy: 'Copy diagnostics', diagCopied: 'Copied',
     shellStore: 'PowerShell 7 (Microsoft Store)', presetSafeReason: 'Safe mode: {reason}',
-  });
-  Object.assign(dictionaries.zh, {
-    balanceTitle: '余额', balanceRefresh: '刷新', balanceRefreshing: '刷新中…', balanceShow: '展开', balanceHide: '收起',
-    balanceLoading: '正在查询余额…', balanceFailed: '余额查询失败', balanceNone: '还没有可显示的模型',
-    balanceLeft: '{window} 剩余 {percent}%', balanceResetsIn: '{time} 后重置', balanceWeek: '周', balanceMonth: '月',
-    balanceUnsupported: '不支持余额查询', balanceNoKey: '未配置密钥', balanceRefused: '该密钥没有可查的额度',
-    balanceSwitch: '模型余额',
-    balanceSwitchHint: '在侧边面板显示每个已配置模型密钥的剩余额度：订阅密钥显示 5 小时窗口的剩余百分比和重置倒计时，普通密钥显示余额。关闭后不再发起查询。',
-  });
-  Object.assign(dictionaries.en, {
-    balanceTitle: 'Balance', balanceRefresh: 'Refresh', balanceRefreshing: 'Refreshing…', balanceShow: 'Show all', balanceHide: 'Hide',
-    balanceLoading: 'Checking balances…', balanceFailed: 'Could not read the balance', balanceNone: 'No model to show yet',
-    balanceLeft: '{window} left {percent}%', balanceResetsIn: 'resets in {time}', balanceWeek: 'Week', balanceMonth: 'Month',
-    balanceUnsupported: 'No balance API', balanceNoKey: 'No API key', balanceRefused: 'No quota or balance for this key',
-    balanceSwitch: 'Model balance',
-    balanceSwitchHint: 'Show what is left on every configured model key in the side panel: a plan key as the percentage left in its 5-hour window with the time to reset, an ordinary key as its balance. Nothing is queried while this is off.',
   });
   return dictionaries;
 }

@@ -1080,6 +1080,14 @@ Load the full instructions for a skill. Call it before acting on a task that nam
     "name": {
       "type": "string",
       "description": "The exact skill name from the available skills list."
+    },
+    "ref": {
+      "type": "string",
+      "description": "Optional s… reference to check previously read text without activating it."
+    },
+    "offset": {
+      "type": "integer",
+      "description": "For a historical result, continue at nextOffset."
     }
   }
 }

@@ -1,18 +1,51 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.5 · 2026-12-04
+
+- Windows、Node 24 上 546 项测试通过，`npm run check` 通过。回归覆盖实际事件构建、过期投影、迟到的刷新响应、项目提案和批次回执、会话重连、点击超时、根调用失败与后续调用。两条核心回归在 2.7.4 上先确认失败。
+- 只追加变化与压缩重排的新测试覆盖：逐行差异与变化说明、状态记录和变化说明只追加、首轮宿主快照作为基准、系统提示词冻结与压缩后换新、重启后恢复基准、压缩重排（占位、快照剥离、Skill 目录合并）、总结请求附加说明、压缩时的 Skill 决定（无人可问全部保留、移出留标记、被摘要吸收的补回最新版、旧副本让位、卡片未送达或用户插话时全部保留）、Skill 目录只追加增删改，以及任务卡原话精简只在压缩后进行。
+- `scripts/check-context-host.cjs` 在 DSH Desktop 0.2.2-rc.5 的真实 AgentLoop 和官方压缩引擎下运行，离线适配器记录每次请求。任务改动、功能开启、项目卡改一条规则这三次变化中，每次请求都以上一次请求为不变前缀，会话里没有任何改写。项目卡改一条规则只增加 812 个 UTF-16 代码单元，第四次请求共 24,588 个。一次真实压缩后，系统提示词换成含新功能的版本，项目卡正文、最新任务和改动后的规则各只剩一份，旧任务不再出现；之后的请求重新以前一次为前缀。会话经 JSON 序列化重放后消息一致。
+- 无界面 Edge 加载插件客户端，用本地替身提供会话事件和网络响应。验证自动刷新、实时状态接管、隐藏容器不确认送达、重新显示后确认和切换会话。
+- DSH Desktop 0.2.2-rc.5 的真实工具执行流程配合本地测试工具，验证有无回执均保留原错误。另按默认期限验证未送达可在 15 秒后退出，已送达的卡片继续等待。
+- 虚拟 DSH 真实模型实测：三份隔离的虚拟 DSH 运行同一个开发任务（给侧边面板加子代理模型与思考强度选择，补回归并说明验证），初始仓库文件树均为 e832f6d1，项目卡里是相同的六条开发约定，主模型均为官方 API 的 deepseek-flash、思考强度 max，未启动付费子代理。任务卡核对按默认全部通过。计量插件从每条回复的用量记录命中与未命中 token，并统计请求里的卡片正文。
+
+  | | 2.7.2 | 2.7.5 首版（未发布） | 2.7.5 |
+  | --- | ---: | ---: | ---: |
+  | 请求次数 | 123 | 128 | 87 |
+  | 耗时（分钟） | 15.1 | 22.3 | 10.9 |
+  | 总 token | 26,089,802 | 40,522,532 | 18,477,885 |
+  | 缓存未命中 token | 240,248 | 1,190,339 | 182,891 |
+  | 平均每次请求未命中 | 1,953 | 9,300 | 2,102 |
+  | 缓存命中率 | 99.07% | 97.05% | 99.00% |
+  | 缓存序列（含开头一次） | 2 | 6 | 1 |
+  | 单次未命中超过 5 万 | 0 | 2 次（452,382、455,260） | 0 |
+  | 输入峰值 | 365,408 | 485,212 | 313,680 |
+  | 末次请求卡片正文（UTF-16 代码单元） | 72,594 | 1,233 | 10,562 |
+  | 压缩次数 | 0 | 0 | 0 |
+
+  未发布的首版在原位改写早期卡片，两次各丢掉约 45 万 token 的缓存。2.7.5 全程只在开头建立一次缓存，系统提示词只发送一次，会话里没有消息被改写；平均每次请求的未命中回到 2.7.2 的水平。2.7.2 末次请求带着 43 份项目卡和 40 份任务卡；2.7.5 带 1 份项目卡和 27 条变化说明，其中 24 条是旧版进度提醒（连续 2 步无文字）的出现与消失，提醒放宽到 5 步后会更少。三次都完成了任务，2.7.5 这次交出的代码通过 `npm run check`，543 项测试全过。总 token 和耗时主要取决于模型走了多少步，每版只跑一次，不代表平均值。本次没有触发压缩，压缩时的重排与 Skill 卡片只由上面的真实运行时检查和单元测试覆盖。另有一次放在 D 盘的尝试因 Windows 沙箱授权失败而中止，用掉 85,154 token，不计入表中。
+- 未在桌面版界面里手动走一遍压缩时的 Skill 卡片，也未测真实计费。最初造成用户会话状态延迟的原因仍未知。未在真实用户会话或手机上复测。浏览器没有报告该会话在线时，插件保留无界面等待方式。网页在线标记最多保留两分钟。
+
+All 546 tests and `npm run check` passed on Windows with Node 24. In DSH 0.2.2-rc.5's own agent loop and compaction engine, every request between compactions extended the previous one unchanged; a one-rule card edit added 812 UTF-16 code units to a 24,588-unit request; a real compaction left one current copy of each module and a rebased system prompt, and replay matched. In isolated virtual DSH runs of the same development task with deepseek-flash at max effort (one run per version), 2.7.5 started its cache series once and never again, with 182,891 missed tokens against 240,248 for 2.7.2 and 1,190,339 for the unreleased first 2.7.5 draft, and 10,562 characters of card text in the last request against 72,594 for 2.7.2. All runs completed the task; the 2.7.5 run's code passed 543 of 543 tests. Totals follow the model's step count and are not averages. Headless Edge exercised the client with controlled events and responses. Billing and the desktop skill card during a compaction were not tested. The original cause of the delayed state remains unknown. No live account or phone was used.
+
+## 2.7.4 · 2026-12-04
+
+Windows、Node 24 上 520 项测试全部通过。构建、热更新兼容性和契约检查通过。旧版侧边面板布局中已移除的区块会被清理，其余区块的顺序保持不变。
+
+用 `scripts/check-context-host.cjs` 在 DSH Desktop 0.2.2-rc.5 的实际 AgentLoop 下加载两个版本的提示层。测试用项目卡含 40 条各 400 字符的规则。离线适配器记录初始请求、提醒出现、提醒消失、任务更改、任务清空这五次请求的消息正文。
+
+| 版本 | 各次请求中项目卡正文的份数 | 第五次请求的正文长度（UTF-16 代码单元） |
+| --- | --- | ---: |
+| 2.7.3 | 1、2、3、4、5 | 91,106 |
+| 2.7.4 | 1、1、1、1、1 | 24,406 |
+
+模拟压缩移除唯一项目卡后，第六次请求恢复了一份正文。会话经 JSON 序列化和重放后，两个卡片工具都能读回原文。未测真实模型的理解效果、token 计费、缓存或第三方压缩插件。
+
+All 520 tests passed on Windows with Node 24. The table compares copies of the project record and the length of the fifth request's text in UTF-16 code units. Both runs used the actual DSH 0.2.2-rc.5 loop with a recording adapter and identical inputs. The sixth request restored a record removed by simulated compaction. Both history tools retrieved their originals after replay. Model quality, billing, cache performance and third-party compactors were outside this test.
+
 ## 2.7.3 · 2026-12-03
 
-- **侧边面板新增「余额」**：自动识别当前配置的全部模型路线（宿主 llm 服务列出的提供方），主 agent 正在用的模型单独一行，其余提供方折叠。订阅密钥读 5 小时窗口的剩余百分比与重置倒计时（展开后附周额度），普通按量密钥读剩余余额。内置 MiniMax（订阅额度与按量余额）、DeepSeek（pi-ai 路线与官方密钥路线）、Kimi（开放平台余额与 Kimi Code 套餐窗口）、GLM（编码套餐窗口与按量余额）。密钥只在宿主进程内解析，接口与面板都不返回密钥；每 5 分钟自动刷新，展开与点「刷新」时重新查询。
-- **测试**：527 项（526 通过、1 跳过），新增 14 项回归，覆盖各家响应的解析与拒绝分支、密钥取用顺序、路线识别、官方 DeepSeek 路线、当前模型识别、路由、面板区块与折叠。
-- **检查**：构建检查（scripts/build-client.mjs --check）、live-update 检查、契约快照与 scripts/check.mjs 在 Windows（Node 24）上通过。
-- **虚拟 DSH**：候选包 2.7.3 加载成功，启动日志没有本插件报错（宿主原有的 0.2.0 插件版本不兼容与 webhook 缺失停用与本次改动无关）。Deep PTC 会话的面板出现「余额」区块：默认折叠，只显示主 agent 当前模型 `MiniMax-M4` 与 `5h 剩余 99% · 3h42m 后重置`（真实订阅密钥、MiniMax 实时接口）；展开后按提供方列出 `DeepSeek`（未配置密钥）、`DeepSeek Account`（不支持余额查询）、`minimax`（4 个模型，附 `周 剩余 30% · 6d22h 后重置`）。截图见 _research/balance-apis-20261203/balance-folded.png 与 balance-expanded.png。
-- **未覆盖与已知限制**：普通按量密钥的余额（DeepSeek、Kimi、GLM、MiniMax 按量）、Kimi Code 套餐窗口与 GLM 编码套餐窗口只有接口契约单测，本机没有对应的真实密钥可实测。Qwen 的模型密钥没有可查询余额或额度的接口（账户余额要用阿里云 AccessKey 走计费接口，Token Plan 额度要登录态），面板如实标注「不支持余额查询」。`DeepSeek Account`（登录令牌路线）没有可用的余额接口，同样标注不支持。设置页的「模型余额」开关由设置页单测覆盖，没有在浏览器里点按。任务卡（建卡要求、提示词、提醒时机）未改动，与 2.7.2 逐字相同。活动 profile 未安装。
-
-- **A Balance section in the side panel**: every model route the Host's llm service lists is found; the model the main agent is using gets its own line and the other providers stay folded. A plan key reads the percentage left in its 5-hour window and the time to reset (the weekly window shows once expanded); an ordinary pay-as-you-go key reads the money left. Built in: MiniMax (plan windows and account balance), DeepSeek (the pi-ai route and the official API-key route), Kimi (open-platform balance and Kimi Code plan windows), GLM (Coding Plan windows and account balance). Keys are resolved inside the host process only; neither the route nor the panel returns one. Readings refresh every five minutes, again when the list is opened and on Refresh.
-- **Tests**: 527 (526 passed, 1 skipped) with 14 new regressions covering each provider's parsing and refusal branches, the key lookup order, route detection, the official DeepSeek route, current-model detection, the route, and the panel section with its folding.
-- **Checks**: the build check, the live-update check, the contract snapshot and scripts/check.mjs passed on Windows (Node 24).
-- **Virtual DSH**: the 2.7.3 candidate loaded; the startup log had no error from this plugin (the host's existing disabled 0.2.0 plugins and the missing webhook are unrelated). A Deep PTC conversation's panel showed the Balance section: folded by default with only the main agent's model `MiniMax-M4` and `5h 剩余 99% · 3h42m 后重置` (a real plan key against MiniMax's live endpoint); expanded, it lists `DeepSeek` (no API key), `DeepSeek Account` (no balance API) and `minimax` (four models, plus `周 剩余 30% · 6d22h 后重置`). Screenshots: _research/balance-apis-20261203/balance-folded.png and balance-expanded.png.
-- **Not covered and known limits**: the pay-as-you-go balances (DeepSeek, Kimi, GLM, MiniMax) and the Kimi Code and GLM Coding Plan windows are covered by contract tests only; this machine has no real key for them. No Qwen model key can read a balance or a quota (the account balance needs an Alibaba Cloud AccessKey against the billing API, the Token Plan quota a console sign-in), so the panel says "No balance API" for it. The `DeepSeek Account` route (a login token) has no balance endpoint either and says the same. The settings switch is covered by the settings-page test and was not clicked in a browser. The task brief (its requirement, prompt and reminder timing) is unchanged and identical to 2.7.2. Not installed into the active profile.
+[2.7.3 发布记录 / Release archive](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.7.3/TEST_REPORT.md)
 
 ## 2.7.2 · 2026-12-03
 

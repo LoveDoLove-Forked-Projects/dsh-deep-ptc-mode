@@ -1,4 +1,4 @@
-export function createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode = () => undefined, stripCode = text => text, projectionValue, useFormValue, openTab = () => false, TaskSection }) {
+export function createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode = () => undefined, stripCode = text => text, projectionValue, useFormValue, useCardReceipts, openTab = () => false, TaskSection }) {
   const PROJECT_COMMAND_NAME = 'deep-ptc-project';
   async function runProjectCommand(child, sessionId, payload) {
     const execute = child.remote?.commands?.execute;
@@ -300,11 +300,13 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     const [message, setMessage] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const delegated = projectionValue(useProjection, 'deepPtcBrief')?.delegated;
-    if (!enabled || delegated) return null;
     const settledRows = (state?.settled ?? []).filter(row => String(row.anchor) === anchor);
     // Every open proposal shows at its own place in the chat, at once.
     const open = (state?.proposals ?? []).filter(row => String(row.anchor) === anchor &&
       ((row.chat ?? row.session) === sessionId || (state.guide && row.session === state.guide.childId)));
+    const keys = open.map(row => 'proposal:' + row.id);
+    const ref = useCardReceipts(sessionId, enabled && !delegated && typeof run === 'function' ? keys : []);
+    if (!enabled || delegated) return null;
     if (!open.length && !settledRows.length && !message) return null;
     const act = async (payload, key, values) => {
       setBusy(true);
@@ -314,7 +316,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
         if (key && !outcome.error && !outcome.notified && !await reply(tf(t, key, { ...values, change: changeNote(outcome.text) }))) setMessage(t('cardReplyFailed'));
       } catch (error) { setMessage(String(error?.message ?? error)); } finally { setBusy(false); }
     };
-    return h('section', { className: 'dpt-pv-group', 'aria-label': t('projectProposals') },
+    return h('section', { ref, className: 'dpt-pv-group', 'aria-label': t('projectProposals') },
       ...settledRows.map(row => h(SettledProposal, { key: row.id + ':' + (row.rev ?? ''), row, t })),
       ...open.map(row => h(ProjectDecision, { key: row.id, proposal: row, card: state.cards.find(card => card.id === row.card), act, busy, t })),
       message ? h('p', { role: 'alert' }, message) : null);

@@ -1,17 +1,53 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.7.3**
+[中文](README.zh.md) · MIT · **2.7.5**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again.
+Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
-The panel sits beside the conversation and shows the environment, balance, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
 
-## Changes in 2.7.3
+## Changes in 2.7.5
 
-- **A Balance section in the side panel**: every configured model route is found on its own; by default only the model the main agent is using is shown, the other providers stay folded behind Show all. A plan key shows the percentage left in its 5-hour window with the time to reset (and the weekly window once expanded); an ordinary key shows the money left. Built in: MiniMax, DeepSeek, Kimi, GLM. No Qwen model key can read a balance or a quota, so it says "No balance API". Readings refresh every five minutes, again when the list is opened and on Refresh. Keys are resolved inside the host process only and never reach the panel or the route's answer.
-- **Tests**: 14 new regressions, 527 tests (526 passed, 1 skipped); the build, live-update, contract and check scripts passed.
+Prompt modules now change by appending. The preset prompt, the prompts of enabled features, the deep sleep and deep creative mode prompts, project cards, the task brief, reminders and the skill catalog are never rewritten in place once they reach the conversation. The system prompt stays fixed between compactions. When a section is turned on, turned off or edited, a short change note is appended at the end: a line diff for small edits, the new full text for large ones. Each request extends the previous one, so the provider's prefix cache keeps hitting.
+
+Compaction rearranges everything once. The first request after a compaction starts a new cache series anyway, so that is when the plugin tidies up: the system prompt moves to its latest version, earlier module copies and change notes become one-line placeholders, one complete current state is appended, and the skill catalog keeps a single full list. The summarizer is told that these are restored after the compaction and need not be copied into the summary.
+
+Skills are kept or released at compaction instead of at the end of every turn. When a compaction starts, the skill card appears above the input with every skill kept; turn off the ones you no longer need and select Confirm. A kept skill that the summary absorbed is added again in its latest version. A released skill leaves a one-line marker, and the model can still read the copy it saw with `skill name=… ref=s…`. Every skill stays when no conversation view is open, during an unattended deep sleep run, when you send a message instead, or when the card does not appear within 15 seconds.
+
+The 2.7.4 `action=history` reads for project cards and the task brief are gone: old versions are no longer replaced, so they stay in place until the next compaction.
+
+The progress reminder is more relaxed: the model is reminded to report only after five consecutive tool steps without a word to you, instead of two (one at the start of a turn).
+
+Virtual DSH run: the same development task (subagent model selection in the side panel), the same starting repository and six project rules, deepseek-flash at max effort, one run per version.
+
+| | 2.7.2 | 2.7.5 |
+| --- | ---: | ---: |
+| Card text in the last request (characters) | 72,594 | 10,562 |
+| Cache misses (tokens) | 240,248 | 182,891 |
+| Cache restarts mid-run | 1 | 0 |
+| Peak input (tokens) | 365,408 | 313,680 |
+| Total tokens | 26.09M | 18.48M |
+| Requests / time | 123 / 15.1 min | 87 / 10.9 min |
+
+Both runs completed the task and their code passed the repository checks (543 of 543 tests in the 2.7.5 run). Total tokens and time mostly follow how many steps the model took, and one run is not an average; what the plugin accounts for is the end of duplicated cards and of mid-run cache restarts. See the [test report](TEST_REPORT.md).
+
+If session state lags, a task card shows the question from its chat event and retries once. Users can also refresh the card manually. Live updates take over when they catch up. Reload the conversation page after upgrading to use the matching client.
+
+Browser presence is scoped to the conversation and independent of desktop notifications. The plugin waits indefinitely for a decision once the current answer controls are visible. If a connected view does not confirm delivery within 15 seconds, the model is prompted to ask in plain text. A failed root tool returns its original error and leaves the decision pending. Mobile and headless sessions without a browser keep their existing waits.
+
+To diagnose an intermittent blank task card, set `globalThis.deepPtcCardTrace = true` in the page console before reproducing it. Debug output contains only timestamps, event sequence numbers, revisions and refresh status. Set it to `false` or reload to disable it.
+
+## Changes in 2.7.4 (not released separately; ships with 2.7.5)
+
+Project cards and the task brief each keep one current copy. Progress reminders leave both in place. When a record changes, a short note and a reference take its old place. The session log retains the original. Released skills also explain how to review the copy that was read or load the latest instructions.
+
+The model can page through an archived copy using the reference in the note, for example `project_cards action=history ref=p42`, `task_brief action=history ref=t51` or `skill name=dsh-doc ref=s63`. Reads are limited to the current session and current permissions. Reading a historical version does not reactivate it.
+
+New sessions start with the host snapshot. Subsequent requests separate the records and restore active ones removed by compaction. Hosts without the required session APIs keep inline snapshots. Unrecognized or externally modified messages are left alone.
+
+The side panel returns to the 2.7.2 layout. Opening it removes obsolete entries from the saved order and preserves the remaining sections.
 
 ## Changes in 2.7.2
 
@@ -250,13 +286,15 @@ Third-party plugins that query `composedPreset` share the same compatibility rul
 
 ### 6. Leaner skill and tool loading
 
-The transcript includes a collapsible skill context card that lists only the skills still loaded and not closed, so the user decides what stays for the next turn.
+When the context is compacted, a skill card above the input lists only the skills still loaded, and the user decides which stay after the compaction (since 2.7.5).
 
 Search summaries first, then load full schemas: six entries per page by default (maximum eight), up to six schemas within a 16 KB budget per load, and up to twelve recent selections. Quarantine persists with the conversation: clear unavailability blocks immediately; temporary failures need three in a row and a success clears the count; wrong arguments, denial and normal business failures are not tool failures; one reset clears only the current conversation. Skills load in two stages: discovery reads metadata and invocation permission only; the official `skill` tool loads the body.
 
 Install the plugin, choose an environment under **Settings → Deep PTC**, and select **Deep PTC Mode** for a new conversation.
 
 ## Skill context card (1.8.5)
+
+> Since 2.7.5 the card appears above the input only when the context is compacted and takes effect on Confirm; a kept skill that the summary absorbed is added again in its latest version. The 1.8.5 design below, including the per-turn choice that applies on the next turn, no longer applies.
 
 A collapsible card in the chat transcript lists only the skills that are **still in context and not closed** — not the whole skill catalog. Each row shows the name, description and a switch, on by default; the card also offers **Keep all / Close all** and says how many skills leave after the next message. More than four rows fold behind “Show all”. Only the latest turn shows the card.
 
@@ -310,7 +348,7 @@ People write the way they talk: goals, limits, background and pleasantries in on
 - **In progress**: the confirmed task sits above the composer beside the host plan, as one line with acceptance progress that opens the plan. Tick goals and acceptance items, edit, remove or add items there.
 - **Complete and archive**: the model calls `task_brief complete` after checking every acceptance item, or you press Complete and archive / Give up task. The task is recorded in the project cards as a completed task, a foldable receipt stays in the chat, and the brief empties for the next task. Archiving is not deleting: the items stay in the receipt and the session log.
 - **Condensing**: when a review closes, its filed messages are automatically replaced in the model's context with a stub listing their items and repeating unfiled text verbatim; nothing condenses while the review is still open. Cards created before this change still show Confirm and condense. The original event is kept and the chat is unchanged; Restore original undoes it. Condensing recomputes the prefix cache after that message once, so it pays most for long messages condensed early.
-- **What the model reads** (a context snapshot appended when it changes):
+- **The current task brief as the model sees it**
 
   ```
   # Task brief (rev 4) — this conversation's current brief; it replaces earlier task brief snapshots
@@ -327,14 +365,13 @@ People write the way they talk: goals, limits, background and pleasantries in on
 
 The Deep PTC mode label, settings, and conversation UI switch between Chinese and English with DSH **Settings → General → Language**. Every entry point uses an official DSH extension point; the plugin changes no host layout and registers no keyboard shortcuts.
 
-- **Settings → Deep PTC**: execution environment and shell; under Cards, the conversation cards, project cards and task brief switches; Skills, which lists every skill from this plugin and from DSH with a per-skill model-visibility switch; under Appearance, the visual effects switch, the model balance switch and the capsule position (the effects switch lives only here, not in the side panel); copyable diagnostics to attach to interface bug reports.
+- **Settings → Deep PTC**: execution environment and shell; under Cards, the conversation cards, project cards and task brief switches; Skills, which lists every skill from this plugin and from DSH with a per-skill model-visibility switch; under Appearance, the visual effects switch and the capsule position (the effects switch lives only here, not in the side panel); copyable diagnostics to attach to interface bug reports.
 - **Skill management**: Settings → Deep PTC → Skills lists every skill this plugin and DSH can load, labelled by source (plugin, DSH, project, user). Turning off "model visible" removes the skill from the model's catalog and makes the skill tool refuse it by name; typing /skill-name in a message still loads it explicitly. Instructions already in context stay until the task card's release action removes them. The list lives per profile under $DSH_HOME/storages/deep-ptc-skills/.
 - **The Deep PTC panel beside the conversation** is open by default when there is room. It follows the conversation width and hides under a fullscreen native sidebar. On narrow screens the bottom capsule expands it.
   - **Execution environment**: WSL, PowerShell, native Bash or Zsh, for newly created Deep PTC sessions.
-  - **Balance**: the model the main agent is using, with what is left on its key: a plan key as "5h left x% · resets in 2h56m", an ordinary key as its balance. The other providers stay folded behind Show all, which lists each provider's models and says "No balance API", "No API key" and the like where there is nothing to read; a plan's weekly window shows there too. Readings refresh every five minutes, again when the list is opened and on Refresh. Built in: MiniMax, DeepSeek, Kimi, GLM; no Qwen model key can read a balance or a quota, so Qwen says "No balance API". Switch it off under Settings → Deep PTC → Appearance.
   - **Deep creative mode**: the switch, and the Virtual DSH card with its status, startup steps and Start / Open in sidebar / Stop.
   - **Compact by default**: an empty section takes one line, and explanations are hover tooltips.
-  - **Order**: hover a section and drag the handle at its top left to reorder the environment, balance, Deep creative mode, project cards, subagents, jobs, output files, SSH and tool state (or focus the handle and press ↑ ↓); the order is kept per browser.
+  - **Order**: hover a section and drag the handle at its top left to reorder the environment, Deep creative mode, project cards, subagents, jobs, output files, SSH and tool state (or focus the handle and press ↑ ↓); the order is kept per browser.
   - **Subagents**: the state indicator and name on the left, with duration at the right of the same row; a row opens that subagent's chat in the official right sidebar.
   - **Background jobs**: six positions, up to five active jobs first and up to three finished jobs; overflow folds into one expandable row.
   - **Output files**: files this conversation wrote or delivered, newest first; click to open the file in DSH's native preview. Three positions are available, with overflow folded into one of them. The rule matches DSH's own deliverables card and also counts files written from `run_code`.

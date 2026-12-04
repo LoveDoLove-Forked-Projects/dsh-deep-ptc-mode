@@ -1,6 +1,6 @@
-// The plugin's own HTTP routes (alert sounds, skill list, model balance) must exist on the web host,
-// where the web server mounts after this plugin: apply() has to wait for it rather than read it once.
-// Reading it once left /deep-ptc/sounds answering 404 there while /deep-ptc/skills, which waited, worked.
+// The plugin's own HTTP routes (alert sounds, skill list) must exist on the web host, where the web
+// server mounts after this plugin: apply() has to wait for it rather than read it once. Reading it once
+// left /deep-ptc/sounds answering 404 there while /deep-ptc/skills, which waited, worked.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -31,5 +31,5 @@ test('both plugin routes register once the web server mounts after the plugin', 
   const server = { register: route => { routes.push(route.path); return () => {}; } };
   const child = { get: name => (name === 'webServer' ? server : undefined), effect: run => run(), logger: ctx.logger };
   for (const { names, callback } of injections) if (names.length === 1 && names[0] === 'webServer') callback(child);
-  assert.deepEqual(routes.sort(), ['/deep-ptc/balance', '/deep-ptc/brief/view', '/deep-ptc/cards/received', '/deep-ptc/notices/open', '/deep-ptc/skills', '/deep-ptc/sounds']);
+  assert.deepEqual(routes.sort(), ['/deep-ptc/brief/view', '/deep-ptc/cards/received', '/deep-ptc/notices/open', '/deep-ptc/skills', '/deep-ptc/sounds']);
 });

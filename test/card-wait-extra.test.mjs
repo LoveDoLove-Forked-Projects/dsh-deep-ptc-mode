@@ -19,9 +19,29 @@ const waitingAgent = () => ({ id: 'a1', session: { id: 's1' }, inbox: { nextStep
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+test('a failed root releases its guard and preserves the error with or without a receipt', async () => {
+  for (const shown of [false, true]) {
+    const host = fakeHost(), agent = waitingAgent();
+    const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 20 });
+    waits.viewing('s1');
+    const abort = new AbortController();
+    const root = { agent, callId: 'root', signal: abort.signal };
+    const child = { agent, name: 'ask_user', callId: 'child', rootCallId: root.callId, parent: root };
+    waits.add(child, () => true, 'brief:2');
+    if (shown) waits.received('s1', 'brief:2');
+    const result = { isError: true, content: 'original' };
+    const done = host.listeners.get('tools/post-execute')(root, result, () => result);
+    try {
+      assert.equal(await Promise.race([done, sleep(80)]), result);
+      assert.equal(host.listeners.get('tools/pre-execute')(child, () => 'allow'), 'allow');
+    } finally { abort.abort(); }
+  }
+});
+
 test('a card the view never reported drawing ends the turn instead of hanging (#69)', async () => {
   const host = fakeHost();
   const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 25 });
+  waits.viewing('s1');
   const agent = waitingAgent();
   const root = { agent, callId: 'root', signal: new AbortController().signal };
   waits.add({ agent, callId: 'n', rootCallId: 'root', parent: {} }, () => true, 'brief:2');
@@ -32,6 +52,7 @@ test('a card the view never reported drawing ends the turn instead of hanging (#
 test('once the view reports the card drawn, the wait for the answer is unbounded again', async () => {
   const host = fakeHost();
   const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 25 });
+  waits.viewing('s1');
   const agent = waitingAgent();
   const root = { agent, callId: 'root', signal: new AbortController().signal };
   let open = true;
@@ -51,6 +72,7 @@ test('once the view reports the card drawn, the wait for the answer is unbounded
 test('a receipt for another card does not release this card\'s delivery window', async () => {
   const host = fakeHost();
   const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 25 });
+  waits.viewing('s1');
   const agent = waitingAgent();
   const root = { agent, callId: 'root', signal: new AbortController().signal };
   waits.add({ agent, callId: 'n', rootCallId: 'root', parent: {} }, () => true, 'brief:3');
@@ -61,7 +83,7 @@ test('a receipt for another card does not release this card\'s delivery window',
 
 test('without a connected view the wait keeps its old, unbounded meaning', async () => {
   const host = fakeHost();
-  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 25, clientCount: () => 0 });
+  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 25 });
   const agent = waitingAgent();
   const root = { agent, callId: 'root', signal: new AbortController().signal };
   let open = true;
@@ -79,7 +101,8 @@ test('without a connected view the wait keeps its old, unbounded meaning', async
 
 test('a delivery counter that never cleared stops blocking the wait', async () => {
   const host = fakeHost();
-  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 500, leakMs: 15 });
+  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 10, leakMs: 30 });
+  waits.viewing('s1');
   const agent = waitingAgent();
   const root = { agent, callId: 'root', signal: new AbortController().signal };
   let open = true;
@@ -94,10 +117,68 @@ test('a delivery counter that never cleared stops blocking the wait', async () =
   assert.equal(resumed, true, 'the leaked delivery no longer holds the turn');
 });
 
+test('only reconnecting the waiting session starts its delivery clock', async () => {
+  const host = fakeHost(), agent = waitingAgent();
+  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 20 });
+  const root = { agent, callId: 'root' };
+  waits.add(root, () => true, 'brief:1');
+  waits.viewing('elsewhere');
+  const result = host.listeners.get('tools/post-execute')(root, {}, () => 'ok').catch(e => e.code);
+  assert.equal(await Promise.race([result, sleep(60)]), undefined);
+  waits.viewing('s1');
+  assert.equal(await result, 'CARD_NOT_DELIVERED');
+});
+
+test('a receipt never covers another batch member, revision or unkeyed card', async () => {
+  for (const key of ['card:b:2', 'card:a:2', undefined]) {
+    const host = fakeHost(), agent = waitingAgent();
+    const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 20 });
+    const root = { agent, callId: 'root' };
+    waits.viewing('s1');
+    waits.add(root, () => true, key);
+    waits.add(root, () => true, 'card:a:1');
+    waits.received('s1', 'card:a:1');
+    await assert.rejects(host.listeners.get('tools/post-execute')(root, {}, () => {}), { code: 'CARD_NOT_DELIVERED' });
+  }
+});
+
+test('an updated review needs a new receipt even if the previous item was delivered early', async () => {
+  const host = fakeHost(), agent = waitingAgent();
+  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 20 });
+  const root = { agent, callId: 'root' };
+  let rev = 1;
+  waits.viewing('s1');
+  waits.received('s1', 'brief:1');
+  waits.add(root, () => true, () => 'brief:' + rev);
+  const result = host.listeners.get('tools/post-execute')(root, {}, () => 'ok').catch(e => e.code);
+  assert.equal(await Promise.race([result, sleep(60)]), undefined);
+  rev++;
+  waits.changed();
+  assert.equal(await result, 'CARD_NOT_DELIVERED');
+});
+
+test('background work has no delivery clock and direct pipeline failures release root guards', async () => {
+  const host = fakeHost(), agent = waitingAgent();
+  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 20 });
+  const root = { agent, callId: 'root' };
+  waits.viewing('s1');
+  let working = true;
+  waits.add(root, () => working, null);
+  const result = host.listeners.get('tools/post-execute')(root, {}, () => 'ok').catch(e => e.code);
+  assert.equal(await Promise.race([result, sleep(60)]), undefined);
+  working = false;
+  waits.changed();
+  assert.equal(await result, 'ok');
+  waits.add(root, () => true, 'brief:1');
+  host.listeners.get('tools/result')(root, { isError: true });
+  assert.equal(await host.listeners.get('tools/post-execute')(root, {}, () => 'clean'), 'clean');
+});
+
 
 test('a session recovers after one card never arrived (#69)', async () => {
   const host = fakeHost();
   const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 20 });
+  waits.viewing('s1');
   const agent = waitingAgent();
   const post = host.listeners.get('tools/post-execute');
   // First card: the conversation view never reports drawing it, so the turn ends instead of hanging.

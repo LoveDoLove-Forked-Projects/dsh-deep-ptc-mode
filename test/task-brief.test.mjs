@@ -121,12 +121,15 @@ function fakeHost({ failRegister = 0 } = {}) {
     return s;
   }
   const say = (s, text) => s.append('user/message', { id: `u${Math.random()}`, role: 'user', content: [{ type: 'text', text }], source: { kind: 'user' } }, { surfaceOp: 'append' });
-  return { ctx, records, handlers, listeners, session, say, state: s => states.get(s), registerCalls: () => registerCalls };
+  const out = { ctx, records, handlers, listeners, session, say, state: s => states.get(s), registerCalls: () => registerCalls };
+  // The context modules run their rebase steps in the request right after a compaction.
+  out.modules = { onRebase: step => { out.rebase = step; return () => {}; } };
+  return out;
 }
 
-test('condensing swaps the message for its stub before the next request, and restoring brings it back', async () => {
+test('condensing waits for the compaction window, swaps the message for its stub, and restoring brings it back', async () => {
   const host = fakeHost();
-  await install(host.ctx, host.records);
+  await install(host.ctx, host.records, { modules: host.modules });
   const s = host.session('brief-1');
   s.append('turn/start', { turn: 1 });
   const said = host.say(s, MESSAGE);
@@ -141,7 +144,8 @@ test('condensing swaps the message for its stub before the next request, and res
   assert.equal((await run({ op: 'condense', ref: 'all' })).kind, 'success');
   assert.equal(host.state(s).items[0].basis, 'confirmed', 'condensing confirms the user\'s items');
   assert.equal(briefView(host.state(s)).messages[0].pending, 'condense');
-  await host.listeners.get('agent/pre-step')({ agent }, async () => ({ kind: 'enter', messages: [] }));
+  assert.equal(host.listeners.get('agent/pre-step'), undefined, 'nothing condenses before a compaction');
+  await host.rebase({ agent, session: s });
   const stub = s.eventAt(s.surface.nodes[0]);
   assert.deepEqual(stub.surfaceOp, { op: 'replace', startSeq: said.seq, endSeq: said.seq });
   assert.deepEqual(stub.sourceEventSeqs, [said.seq]);
@@ -162,7 +166,7 @@ test('condensing swaps the message for its stub before the next request, and res
 
 test('a condensed long message pages back to its last line', async () => {
   const host = fakeHost();
-  await install(host.ctx, host.records);
+  await install(host.ctx, host.records, { modules: host.modules });
   const s = host.session('brief-long');
   const agent = { session: s };
   s.append('turn/start', { turn: 1 });
@@ -174,7 +178,8 @@ test('a condensed long message pages back to its last line', async () => {
   await tool.execute({ action: 'update', items: [{ section: 'goal', text: '处理长需求', quote: '甲甲甲甲' }] }, { agent });
   const run = payload => host.handlers.get(BRIEF_COMMAND)({ agent, rawInput: JSON.stringify(payload) });
   assert.equal((await run({ op: 'confirm', ids: ['G1'] })).kind, 'success');
-  await host.listeners.get('agent/pre-step')({ agent }, async () => ({ kind: 'enter', messages: [] }));
+  assert.equal(host.listeners.get('agent/pre-step'), undefined, 'nothing condenses before a compaction');
+  await host.rebase({ agent, session: s });
   const state = host.state(s);
   assert.equal(state.messages[0].condensed, true);
   assert.equal(state.messages[0].text.length, 6000);
@@ -202,7 +207,7 @@ test('a condensed long message pages back to its last line', async () => {
 
 test('answering the last review item condenses the reviewed message without a second click', async () => {
   const host = fakeHost();
-  await install(host.ctx, host.records);
+  await install(host.ctx, host.records, { modules: host.modules });
   const s = host.session('auto-condense');
   const agent = { session: s };
   s.append('turn/start', { turn: 1 });
@@ -216,7 +221,8 @@ test('answering the last review item condenses the reviewed message without a se
   assert.equal((await run({ op: 'confirm', ids: ['C1'] })).kind, 'success');
   assert.equal(host.state(s).versions.at(-1).settled, true);
   assert.equal(host.state(s).messages[0].pending, 'condense', 'the closing answer starts the condense by itself');
-  await host.listeners.get('agent/pre-step')({ agent }, async () => ({ kind: 'enter', messages: [] }));
+  assert.equal(host.listeners.get('agent/pre-step'), undefined, 'nothing condenses before a compaction');
+  await host.rebase({ agent, session: s });
   assert.equal(host.state(s).messages[0].condensed, true);
   const stub = s.eventAt(s.surface.nodes[0]);
   assert.match(stub.data.content[0].text, /is filed in the task brief: G1 C1/u);

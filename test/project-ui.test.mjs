@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
 
-function fixture({ formValue = {}, commandText = 'v2 · stack · +R3 ~R1' } = {}) {
+function fixture({ formValue = {}, commandText = 'v2 · stack · +R3 ~R1', fetch } = {}) {
   let plugin;
   const slots = new Map();
   const calls = [];
@@ -24,6 +24,7 @@ function fixture({ formValue = {}, commandText = 'v2 · stack · +R3 ~R1' } = {}
     },
   };
   vm.runInNewContext(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'), {
+    fetch,
     window: { __ModuleLoader__: { load: definition => { plugin = definition.factory(() => React); } } },
   });
   const ctx = { uiConversation: { events: { register() {} } }, locale: { bind: () => (key, values) => values ? `${key}${JSON.stringify(values)}` : key, register() {} }, effect: fn => fn(),
@@ -68,7 +69,8 @@ async function renderView(f, state = project()) {
 const buttons = (view, label) => view.root.findAll(node => node.type === 'button' && JSON.stringify(node.props.children ?? '').includes(label));
 
 test('the inline proposal group includes its guide proposals and excludes unrelated chats', async () => {
-  const f = fixture();
+  const receipts = [];
+  const f = fixture({ fetch: async (_, opts) => { receipts.push(JSON.parse(opts.body).key); return { ok: true }; } });
   const tail = f.slots.get('conversation.chat.node#deep-ptc-project-proposals');
   const state = project();
   state.guide = { childId: 'guide-child' };
@@ -80,6 +82,7 @@ test('the inline proposal group includes its guide proposals and excludes unrela
   })); });
   try {
     assert.equal(view.root.findAllByType('form').length, 2, 'every open proposal of this chat shows at once');
+    assert.deepEqual(receipts, ['proposal:P1', 'proposal:P2']);
     assert.doesNotMatch(JSON.stringify(view.toJSON()), /"P3"/u, 'another chat\'s proposal stays out');
     await act(async () => view.root.findAllByProps({ role: 'radio' })[0].props.onClick());
     await act(async () => view.root.findAllByType('form')[0].props.onSubmit({ preventDefault() {} }));

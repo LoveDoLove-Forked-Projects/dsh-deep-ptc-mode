@@ -1,9 +1,6 @@
-// The skill card at the end of a turn: the skills loaded in this conversation, each with a switch that
-// keeps it in or takes it out of the model's context from the next message, and its command row.
-export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projectionValue }) {
-  // ---------------------------------------------------------------------------------------------
-  // Skill card, at the end of the latest turn in the conversation.
-  // ---------------------------------------------------------------------------------------------
+// The skill card in the composer dock: shown only while a compaction asks which loaded skills stay.
+// Each skill has a switch; Confirm sends the choice. The turn waits for it once the card is on screen.
+export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projectionValue, useCardReceipts }) {
   const SKILL_ROWS = 4;
 
   const SkillIcon = () => h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
@@ -17,24 +14,20 @@ export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projec
     return typeof localized === 'string' && localized !== '' && localized !== key ? localized : row.description;
   }
 
-  function SkillCard({ anchor, turn, useProjection, useChat, setSkill, setAll, t }) {
+  function SkillCard({ sessionId, state, setSkill, setAll, decide, t }) {
     const [busy, setBusy] = React.useState(false);
     const [expanded, setExpanded] = React.useState(false);
-    // Projection failures are not caught: a silent null would make a broken card look like "no skills".
-    const state = useProjection('deepPtcSkills');
-    const lastTurn = typeof useChat === 'function' ? useChat(snapshot => snapshot?.timeline?.turnOrder?.at?.(-1)) : undefined;
-    const turnNumber = typeof turn === 'number' ? turn : turn?.turn;
-    const latest = turnNumber === undefined || (lastTurn !== undefined ? lastTurn === turnNumber : state?.turn === turnNumber);
-    if (!state || String(state.anchor) !== anchor || !Array.isArray(state.skills) || state.skills.length === 0 || !latest) return null;
+    const id = state.decision.id;
+    // The receipt tells the waiting turn that the question reached the screen.
+    const ref = useCardReceipts(sessionId, ['skills:' + id]);
     async function run(action) {
       setBusy(true);
       try { await action(); } catch { /* the projection is authoritative */ } finally { setBusy(false); }
     }
     const closing = state.skills.filter(row => !row.enabled).length;
     const rows = expanded ? state.skills : state.skills.slice(0, SKILL_ROWS);
-    return h('details', { className: 'dpt-card dpt-skills', 'aria-label': t('skillTitle') },
-      h('summary', { className: 'dpt-card-head' }, h(SkillIcon), t('skillTitle'), ' · ', state.skills.length),
-      h('header', { className: 'dpt-card-head' },
+    return h('section', { ref, className: 'dpt-card dpt-skills', 'aria-label': t('skillTitle') },
+      h('header', { className: 'dpt-card-head' }, h(SkillIcon),
         h('div', { className: 'dpt-card-titles' },
           h('span', { className: 'dpt-card-title' }, t('skillTitle')),
           h('span', { className: 'dpt-card-sub' }, tf(t, 'skillLoaded', { count: state.skills.length }),
@@ -43,11 +36,12 @@ export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projec
           h('button', { type: 'button', className: 'dpt-btn', disabled: busy || closing === 0, 'aria-busy': busy,
             onClick: () => { void run(() => setAll(true)); } }, t('skillKeepAll')),
           h('button', { type: 'button', className: 'dpt-btn', disabled: busy || closing === state.skills.length, 'aria-busy': busy,
-            onClick: () => { void run(() => setAll(false)); } }, t('skillCloseAll')))),
+            onClick: () => { void run(() => setAll(false)); } }, t('skillCloseAll')),
+          h('button', { type: 'button', className: 'dpt-btn', 'data-primary': '', disabled: busy, 'aria-busy': busy,
+            onClick: () => { void run(() => decide(id)); } }, t('skillConfirm')))),
       h('ul', { className: 'dpt-skill-list' }, ...rows.map(row => h('li', { key: row.name, className: 'dpt-skill', 'data-off': row.enabled ? undefined : '' },
         h('div', { className: 'dpt-skill-text' },
-          h('span', { className: 'dpt-skill-name' }, h('span', null, row.name),
-            row.loadedTurn === state.turn ? h('span', { className: 'dpt-tag' }, t('skillThisTurn')) : null),
+          h('span', { className: 'dpt-skill-name' }, h('span', null, row.name)),
           h('span', { className: 'dpt-skill-desc', title: skillSummary(row, t) || t('skillNoDescription') }, skillSummary(row, t) || t('skillNoDescription'))),
         h(SkillSwitch, { on: row.enabled, disabled: busy, label: row.name, onChange: value => { void run(() => setSkill(row.name, value)); } })))),
       h('footer', { className: 'dpt-card-foot' }, h('span', null, t('skillHint')),
@@ -55,13 +49,21 @@ export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projec
           expanded ? t('skillShowLess') : tf(t, 'skillShowAll', { count: state.skills.length })) : null));
   }
 
-  function SkillTail(props) {
-    // Registered for every session; only Deep PTC sessions read the skill projection.
+  function SkillDock(props) {
+    // Registered for every session; only the main Deep PTC conversation reads the skill projection.
     let preset;
     try { preset = props.useProjection('agentPreset'); } catch { return null; }
     const delegated = projectionValue(props.useProjection, 'deepPtcCards')?.delegated;
     if (preset !== 'deep-ptc' || delegated) return null;
-    return h(SkillCard, props);
+    return h(SkillQuestion, props);
+  }
+
+  // A component of its own so the projection hook runs on every render of a Deep PTC dock.
+  function SkillQuestion(props) {
+    // Projection failures are not caught: a silent null would make a broken card look like "no question".
+    const state = props.useProjection('deepPtcSkills');
+    if (!state?.decision?.open || !Array.isArray(state.skills) || state.skills.length === 0) return null;
+    return h(SkillCard, { ...props, state });
   }
 
   // The skill switches run a host command, and the host logs every command. The log keeps it; the
@@ -81,5 +83,5 @@ export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projec
     return execute(sessionId, `/${SKILL_COMMAND_NAME} ` + JSON.stringify(payload), []);
   }
 
-  return { SkillTail, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand };
+  return { SkillDock, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand };
 }

@@ -78,6 +78,24 @@ const sample = () => [
   { name: 'user-only', description: 'User gesture only', provider: 'runtime', source: 'runtime', modelInvocable: false, userInvocable: true, content: '# user' },
 ];
 
+test('historical skill reads preserve the original without activating it or bypassing visibility', async () => {
+  const host = setup({ skills: sample(), hidden: ['secret-notes'] });
+  const tool = host.registered.get('skill');
+  const original = '<skill_content name="dsh-doc">before update</skill_content>';
+  host.log.events.push({}, { type: 'tool/result', data: {
+    name: 'skill', message: { content: [{ type: 'text', text: original }] },
+  } });
+  const args = { name: 'dsh-doc', ref: 's1' };
+  const exec = { agent: host.agent };
+  const result = await tool.execute(args, exec);
+  const rendered = tool.output.render(args, result)[0].text;
+  assert.equal(JSON.parse(rendered).text, original);
+  assert.equal((await tool.execute({ name: 'dsh-doc' }, exec)).content, '# doc');
+  await assert.rejects(tool.execute({ ...args, name: 'secret-notes' }, exec), /hidden/u);
+  await assert.rejects(tool.execute({ ...args, name: 'user-only' }, exec), /invocation/u);
+  await assert.rejects(tool.execute({ ...args, ref: 'p1' }, exec), /reference/u);
+});
+
 test('catalog entries drop hidden names and keep the official message frames', () => {
   const entries = catalogEntries([
     { name: 'b-skill', description: 'B <tag>' },
@@ -132,6 +150,22 @@ test('the catalog lists visible skills, stays quiet when unchanged and publishes
   assert.equal(replaced.message.source.update, true);
   assert.doesNotMatch(replaced.message.content[0].text, /dsh-doc/u);
   assert.doesNotMatch(replaced.message.content[0].text, /secret-notes/u);
+});
+
+test('while the last catalog is visible, a change appends a note that names only what changed', async () => {
+  const host = setup({ skills: sample() });
+  await host.preStep();
+  host.store.setHidden('secret-notes', true);
+  const note = catalogMessageOf((await host.preStep()).messages);
+  const text = note.message.content[0].text;
+  assert.match(text, /Removed; do not call these:\n- `secret-notes`/u);
+  assert.doesNotMatch(text, /dsh-doc/u, 'an unchanged skill is not repeated');
+  assert.equal(note.message.source.form, 'changes');
+  assert.deepEqual(readCatalogSource(note.message.source).entries.map(entry => entry.name), ['dsh-doc'], 'the note still carries the full list');
+  host.store.setHidden('secret-notes', false);
+  const back = catalogMessageOf((await host.preStep()).messages).message.content[0].text;
+  assert.match(back, /Added:\n- `secret-notes`: Private notes/u);
+  assert.equal(host.log.events.filter(event => event.data?.source?.kind === 'skill-catalog').length, 3, 'every change is appended');
 });
 
 test('one catalog per session, however many steps run', async () => {
