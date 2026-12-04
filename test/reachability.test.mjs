@@ -24,14 +24,20 @@ test('progress reminders count consecutive silent tool steps within a Deep PTC t
   const message = content => observe(session, { type: 'assistant/message', data: { message: { content } } });
   const silent = [{ type: 'reasoning', text: 'internal' }, { type: 'tool-call' }];
   assert.equal(reminder(), '');
+  for (let step = 1; step < 5; step++) {
+    message(silent);
+    assert.equal(reminder(), '', 'up to four quiet steps are fine');
+  }
   message(silent);
-  assert.match(reminder(), /started this turn with a tool step and no visible text/u, 'a turn that starts silently is nudged at once');
+  assert.match(reminder(), /started this turn with five tool steps and no visible text/u);
   message([{ type: 'text', text: 'I found the missing import.' }, ...silent]);
   assert.equal(reminder(), '');
+  for (let step = 1; step < 5; step++) message(silent);
+  assert.equal(reminder(), '', 'after speaking, four quiet steps are fine');
   message(silent);
-  assert.equal(reminder(), '', 'after speaking, one quiet step is fine');
+  assert.match(reminder(), /last five tool steps had no visible assistant text/u);
   message(silent);
-  assert.match(reminder(), /last two tool steps had no visible assistant text/u);
+  assert.match(reminder(), /last five tool steps/u, 'the reminder stays until the agent speaks');
   observe(session, { type: 'turn/end' });
   assert.equal(reminder(), '');
 });

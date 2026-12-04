@@ -2,10 +2,14 @@
 
 ## 2.7.5 — 2026-12-04
 
+- 模块化提示词只追加变化：系统提示词在两次压缩之间保持不变，功能、模式、项目卡、任务卡、提醒和 Skill 目录的改动以变化说明追加在末尾，不再改写前文，前缀缓存不再因此失效。压缩后的第一次请求统一重排，每个模块只留一份最新版本。Skill 的去留改为压缩时在输入框上方的卡片里决定，保留的 Skill 以最新版本补回。项目卡和任务卡的 `action=history` 回查随之取消。
+- Prompt modules change by appending: the system prompt stays fixed between compactions, and changes to features, modes, project cards, the task brief, reminders and the skill catalog are appended as change notes, so the cached prefix survives. The first request after a compaction rearranges them to one current copy each. Skills are kept or released on a card above the input when a compaction starts, and kept skills return in their latest version. The `action=history` reads for project cards and the task brief are removed.
+- 进度提醒放宽到连续 5 步无文字才出现（原为 2 步，一轮开头 1 步）。 The progress reminder now appears after five silent tool steps instead of two (one at the start of a turn).
+- 虚拟 DSH 同一任务实测（各跑一次）：对比 2.7.2，末次请求的卡片正文 72,594 → 10,562 字符，缓存未命中 240,248 → 182,891 token，缓存中途重新开始 1 → 0 次，总 token 2,609 万 → 1,848 万（主要因模型步数不同）。 Virtual DSH, same task, one run each, versus 2.7.2: card text in the last request 72,594 → 10,562 characters, cache misses 240,248 → 182,891 tokens, mid-run cache restarts 1 → 0, total tokens 26.09M → 18.48M (mostly from fewer model steps).
 - 修复 [#69](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/69) 中能复现的卡片空白和等待异常。会话状态延迟时，任务卡从最新事件恢复问题。回执现在逐张匹配当前可作答的卡片。外层工具失败时保留原错误，审批规则不变。
 - Task cards recover their questions from the latest event when session state lags. Delivery receipts track each answerable card independently. Failed root tools preserve their errors and leave decisions pending.
 
-## 2.7.4 — 2026-12-04
+## 2.7.4 — 2026-12-04（未单独发布，随 2.7.5 发布 / not released separately）
 
 - 针对 [#70](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/70)，项目卡与任务卡独立更新。提醒变化时不再重复附上两份正文。旧版卡片和移出的 Skill 留下原文引用，可在当前权限内分页回查。模型原样写回项目记录时保留原版本号。
 - Project cards and task briefs update independently of reminders. Archived records and released skills carry references for paged reads under current permissions. Unchanged model writes preserve the project record's revision.

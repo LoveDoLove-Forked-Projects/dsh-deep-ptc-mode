@@ -152,6 +152,22 @@ test('the catalog lists visible skills, stays quiet when unchanged and publishes
   assert.doesNotMatch(replaced.message.content[0].text, /secret-notes/u);
 });
 
+test('while the last catalog is visible, a change appends a note that names only what changed', async () => {
+  const host = setup({ skills: sample() });
+  await host.preStep();
+  host.store.setHidden('secret-notes', true);
+  const note = catalogMessageOf((await host.preStep()).messages);
+  const text = note.message.content[0].text;
+  assert.match(text, /Removed; do not call these:\n- `secret-notes`/u);
+  assert.doesNotMatch(text, /dsh-doc/u, 'an unchanged skill is not repeated');
+  assert.equal(note.message.source.form, 'changes');
+  assert.deepEqual(readCatalogSource(note.message.source).entries.map(entry => entry.name), ['dsh-doc'], 'the note still carries the full list');
+  host.store.setHidden('secret-notes', false);
+  const back = catalogMessageOf((await host.preStep()).messages).message.content[0].text;
+  assert.match(back, /Added:\n- `secret-notes`: Private notes/u);
+  assert.equal(host.log.events.filter(event => event.data?.source?.kind === 'skill-catalog').length, 3, 'every change is appended');
+});
+
 test('one catalog per session, however many steps run', async () => {
   const host = setup({ skills: sample() });
   for (let step = 0; step < 6; step += 1) await host.preStep();

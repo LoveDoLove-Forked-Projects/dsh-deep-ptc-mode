@@ -2,12 +2,31 @@
 
 ## 2.7.5 · 2026-12-04
 
-- Windows、Node 24 上 529 项测试通过。回归覆盖实际事件构建、过期投影、迟到的刷新响应、项目提案和批次回执、会话重连、点击超时、根调用失败与后续调用。两条核心回归在 2.7.4 上先确认失败。
+- Windows、Node 24 上 546 项测试通过，`npm run check` 通过。回归覆盖实际事件构建、过期投影、迟到的刷新响应、项目提案和批次回执、会话重连、点击超时、根调用失败与后续调用。两条核心回归在 2.7.4 上先确认失败。
+- 只追加变化与压缩重排的新测试覆盖：逐行差异与变化说明、状态记录和变化说明只追加、首轮宿主快照作为基准、系统提示词冻结与压缩后换新、重启后恢复基准、压缩重排（占位、快照剥离、Skill 目录合并）、总结请求附加说明、压缩时的 Skill 决定（无人可问全部保留、移出留标记、被摘要吸收的补回最新版、旧副本让位、卡片未送达或用户插话时全部保留）、Skill 目录只追加增删改，以及任务卡原话精简只在压缩后进行。
+- `scripts/check-context-host.cjs` 在 DSH Desktop 0.2.2-rc.5 的真实 AgentLoop 和官方压缩引擎下运行，离线适配器记录每次请求。任务改动、功能开启、项目卡改一条规则这三次变化中，每次请求都以上一次请求为不变前缀，会话里没有任何改写。项目卡改一条规则只增加 812 个 UTF-16 代码单元，第四次请求共 24,588 个。一次真实压缩后，系统提示词换成含新功能的版本，项目卡正文、最新任务和改动后的规则各只剩一份，旧任务不再出现；之后的请求重新以前一次为前缀。会话经 JSON 序列化重放后消息一致。
 - 无界面 Edge 加载插件客户端，用本地替身提供会话事件和网络响应。验证自动刷新、实时状态接管、隐藏容器不确认送达、重新显示后确认和切换会话。
-- DSH Desktop 0.2.2-rc.5 的真实工具执行流程配合本地测试工具，验证有无回执均保留原错误。另按默认期限验证未送达可在 15 秒后退出，已送达的卡片继续等待。上下文去重、压缩后恢复与原文回查通过。
-- 最初造成用户会话状态延迟的原因仍未知。未在真实用户会话或手机上复测。浏览器没有报告该会话在线时，插件保留无界面等待方式。网页在线标记最多保留两分钟。
+- DSH Desktop 0.2.2-rc.5 的真实工具执行流程配合本地测试工具，验证有无回执均保留原错误。另按默认期限验证未送达可在 15 秒后退出，已送达的卡片继续等待。
+- 虚拟 DSH 真实模型实测：三份隔离的虚拟 DSH 运行同一个开发任务（给侧边面板加子代理模型与思考强度选择，补回归并说明验证），初始仓库文件树均为 e832f6d1，项目卡里是相同的六条开发约定，主模型均为官方 API 的 deepseek-flash、思考强度 max，未启动付费子代理。任务卡核对按默认全部通过。计量插件从每条回复的用量记录命中与未命中 token，并统计请求里的卡片正文。
 
-All 529 tests passed on Windows with Node 24. Headless Edge exercised the client with controlled events and responses. DSH 0.2.2-rc.5 ran the tool failure and context tests with local fixtures. The original cause of the delayed state remains unknown. No live account or phone was used.
+  | | 2.7.2 | 2.7.5 首版（未发布） | 2.7.5 |
+  | --- | ---: | ---: | ---: |
+  | 请求次数 | 123 | 128 | 87 |
+  | 耗时（分钟） | 15.1 | 22.3 | 10.9 |
+  | 总 token | 26,089,802 | 40,522,532 | 18,477,885 |
+  | 缓存未命中 token | 240,248 | 1,190,339 | 182,891 |
+  | 平均每次请求未命中 | 1,953 | 9,300 | 2,102 |
+  | 缓存命中率 | 99.07% | 97.05% | 99.00% |
+  | 缓存序列（含开头一次） | 2 | 6 | 1 |
+  | 单次未命中超过 5 万 | 0 | 2 次（452,382、455,260） | 0 |
+  | 输入峰值 | 365,408 | 485,212 | 313,680 |
+  | 末次请求卡片正文（UTF-16 代码单元） | 72,594 | 1,233 | 10,562 |
+  | 压缩次数 | 0 | 0 | 0 |
+
+  未发布的首版在原位改写早期卡片，两次各丢掉约 45 万 token 的缓存。2.7.5 全程只在开头建立一次缓存，系统提示词只发送一次，会话里没有消息被改写；平均每次请求的未命中回到 2.7.2 的水平。2.7.2 末次请求带着 43 份项目卡和 40 份任务卡；2.7.5 带 1 份项目卡和 27 条变化说明，其中 24 条是旧版进度提醒（连续 2 步无文字）的出现与消失，提醒放宽到 5 步后会更少。三次都完成了任务，2.7.5 这次交出的代码通过 `npm run check`，543 项测试全过。总 token 和耗时主要取决于模型走了多少步，每版只跑一次，不代表平均值。本次没有触发压缩，压缩时的重排与 Skill 卡片只由上面的真实运行时检查和单元测试覆盖。另有一次放在 D 盘的尝试因 Windows 沙箱授权失败而中止，用掉 85,154 token，不计入表中。
+- 未在桌面版界面里手动走一遍压缩时的 Skill 卡片，也未测真实计费。最初造成用户会话状态延迟的原因仍未知。未在真实用户会话或手机上复测。浏览器没有报告该会话在线时，插件保留无界面等待方式。网页在线标记最多保留两分钟。
+
+All 546 tests and `npm run check` passed on Windows with Node 24. In DSH 0.2.2-rc.5's own agent loop and compaction engine, every request between compactions extended the previous one unchanged; a one-rule card edit added 812 UTF-16 code units to a 24,588-unit request; a real compaction left one current copy of each module and a rebased system prompt, and replay matched. In isolated virtual DSH runs of the same development task with deepseek-flash at max effort (one run per version), 2.7.5 started its cache series once and never again, with 182,891 missed tokens against 240,248 for 2.7.2 and 1,190,339 for the unreleased first 2.7.5 draft, and 10,562 characters of card text in the last request against 72,594 for 2.7.2. All runs completed the task; the 2.7.5 run's code passed 543 of 543 tests. Totals follow the model's step count and are not averages. Headless Edge exercised the client with controlled events and responses. Billing and the desktop skill card during a compaction were not tested. The original cause of the delayed state remains unknown. No live account or phone was used.
 
 ## 2.7.4 · 2026-12-04
 

@@ -954,17 +954,8 @@ Read and maintain the workspace’s settings (user-owned R) and records (F featu
         "write",
         "setup",
         "suggest",
-        "clarify",
-        "history"
+        "clarify"
       ]
-    },
-    "ref": {
-      "type": "string",
-      "description": "history: original project record reference (p…). Read-only."
-    },
-    "offset": {
-      "type": "integer",
-      "description": "history: use nextOffset to read another page."
     },
     "draft": {
       "type": "string",
@@ -1204,8 +1195,7 @@ File the user's goals, constraints, acceptance criteria, context and open questi
         "clarify",
         "complete",
         "assign",
-        "report",
-        "history"
+        "report"
       ]
     },
     "status": {
@@ -1329,7 +1319,7 @@ File the user's goals, constraints, acceptance criteria, context and open questi
     },
     "ref": {
       "type": "string",
-      "description": "source: user message (m…). history: original brief (t…), paged by offset. Read-only."
+      "description": "source: the message ref (m…)."
     },
     "offset": {
       "type": "integer",

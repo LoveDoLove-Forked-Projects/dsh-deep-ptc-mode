@@ -105,7 +105,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, watchActiveSession, diagnostics } = createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS });
 
   // @client skill-card
-  const { SkillTail, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand } = createSkillCard({ React, h, tf, commandText, SkillSwitch, projectionValue });
+  const { SkillDock, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand } = createSkillCard({ React, h, tf, commandText, SkillSwitch, projectionValue, useCardReceipts });
 
   function SkillSwitch({ on, disabled, label, onChange }) {
     return h('button', { type: 'button', role: 'switch', className: 'dpt-switch', 'aria-checked': on, 'aria-label': label, title: label, disabled,
@@ -456,18 +456,18 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           [prefix + 'project']: event => event.data?.inlineNew !== false && event.data?.proposals?.length ? start(event.seq) : null,
           [prefix + 'project-proposal']: event => start(event.data?.anchor ?? event.seq),
         }, ProjectInline, sessionId => ({ sessionId, run: payload => runProjectCommand(child, sessionId, payload), reply: text => sendReply(child, sessionId, text) }));
-        const skillResult = event => {
-          const blocks = event.data?.message?.content ?? event.data?.content;
-          return Array.isArray(blocks) && blocks.some(row => row.type === 'text' && /^\s*<skill_content\s+name=/u.test(row.text)) ? start(event.seq) : null;
-        };
-        inline('deep-ptc-skills', { 'tool/result': skillResult, 'tool/ptc-dispatch': event => event.data?.name === 'skill' ? skillResult(event) : null },
-          SkillTail, sessionId => ({ setSkill: (name, enabled) => runSkillCommand(child, sessionId, { action: 'set', name, enabled }),
-            setAll: enabled => runSkillCommand(child, sessionId, { action: 'all', enabled }) }));
         // The confirmed task sits in the composer dock beside the host's plan (todo order 0, goal 10).
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-task', order: 5, locale: 'deep-ptc',
           inject: sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }),
         }, props => h(LocalizedSlot, { ...props, form, component: TaskDock })));
+        // A compaction asks which loaded skills stay; the question sits in the dock while the turn waits.
+        child.slots.inject('conversation.input.dock', () => child.slots.register({
+          name: 'conversation.input.dock', id: 'deep-ptc-skills', order: 7, locale: 'deep-ptc',
+          inject: sessionId => ({ sessionId, setSkill: (name, enabled) => runSkillCommand(child, sessionId, { action: 'set', name, enabled }),
+            setAll: enabled => runSkillCommand(child, sessionId, { action: 'all', enabled }),
+            decide: id => runSkillCommand(child, sessionId, { action: 'decide', id }) }),
+        }, props => h(LocalizedSlot, { ...props, component: SkillDock })));
         // In a subagent's conversation: what the user writes here also reaches the parent.
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-direct', order: 6, locale: 'deep-ptc',

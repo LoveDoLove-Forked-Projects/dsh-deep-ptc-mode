@@ -1,62 +1,106 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { releaseSkillResults } from '../lib/skill-context.mjs';
-import { SKILL_DISABLED_MARK } from '../lib/skill-card.mjs';
+import { decideAtCompaction } from '../lib/skill-context.mjs';
+import { applySkillCommand, blankSkillState } from '../lib/skill-card.mjs';
+import { SKILL_DISABLED_MARK, SKILL_KEPT_KIND } from '../lib/skill-release.mjs';
 
-const event = { seq: 2, type: 'tool/result', data: { callId: 'call-1', name: 'skill', message: {
-  role: 'tool', name: 'skill', content: [{ type: 'text', text: '<skill_content name="office">secret</skill_content>' }],
-} } };
+const result = (seq, name) => ({ seq, type: 'tool/result', data: { callId: 'call-' + seq, name: 'skill', message: {
+  role: 'tool', name: 'skill', content: [{ type: 'text', text: `<skill_content name="${name}">${name} body</skill_content>` }] } } });
 
-function state(enabled) { return { v: 1, turn: 2, phase: 'running',
-  skills: [{ name: 'office', description: 'Office files', enabled, loadedTurn: 1, callId: 'call-1', seqs: [2] }],
-  committed: { office: enabled }, descriptions: {} }; }
+// A session whose visible history holds the given skill results; `absorbed` were folded into the checkpoint.
+function setup({ rows, events, deepPtc = true }) {
+  const log = new Map(events.map(event => [event.seq, event]));
+  const calls = [];
+  const session = {
+    id: 's1', header: { agentPreset: deepPtc ? 'deep-ptc' : 'standard' }, surface: { nodes: events.map(event => event.seq) },
+    eventAt: seq => log.get(seq),
+    append(type, data, opts) {
+      const seq = 100 + calls.length;
+      calls.push({ type, data, opts, seq });
+      return { seq };
+    },
+  };
+  let state = { ...blankSkillState({ agentPreset: 'deep-ptc' }), skills: rows };
+  const saved = [];
+  const projection = { stateOf: () => state };
+  const save = (_session, next) => { saved.push(next); state = next; };
+  const agent = { session, inbox: { nextStep: [] } };
+  return { session, agent, calls, saved, projection, save, set: next => { state = next; }, get: () => state };
+}
 
-test('releases only committed-off skills with one surface replacement', async () => {
-  const calls = []; const saved = [];
-  const session = { header: { agentPreset: 'deep-ptc' }, surface: { nodes: [2] }, eventAt: () => event,
-    append: (...args) => calls.push(args) };
-  const projection = { stateOf: () => state(false) };
-  await releaseSkillResults({ logger: { warn() {} } }, projection, (_session, next) => saved.push(next), { session });
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], 'tool/result');
-  assert.match(calls[0][1].message.content[0].text, new RegExp(SKILL_DISABLED_MARK.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
-  assert.deepEqual(calls[0][2], { surfaceOp: { op: 'replace', startSeq: 2, endSeq: 2 }, sourceEventSeqs: [2] });
-  assert.equal(saved.length, 1);
-  assert.equal(saved[0].skills.length, 0);
+const row = (name, seqs, enabled = true) => ({ name, description: name + ' files', enabled, loadedTurn: 1, callId: '', seqs });
+const ctx = (skills = {}) => ({
+  logger: { warn() {} },
+  get: name => name === 'skills' ? { get: async skill => skills[skill] } : undefined,
+});
+const store = { hidden: () => [] };
+
+test('with nobody to ask, every loaded skill stays and nothing is rewritten', async () => {
+  const t = setup({ rows: [row('office', [2])], events: [result(2, 'office')] });
+  await decideAtCompaction(ctx(), { ...t, store, waits: { connected: () => false } }, { agent: t.agent, session: t.session });
+  assert.equal(t.calls.length, 0);
+  assert.equal(t.saved[0].decision.open, true, 'the question is posted before the wait');
+  assert.equal(t.get().decision, null);
+  assert.deepEqual(t.get().skills.map(skill => [skill.name, skill.enabled, skill.seqs]), [['office', true, [2]]]);
 });
 
-test('keeps an enabled skill untouched', async () => {
-  const calls = []; const saved = [];
-  const session = { header: { agentPreset: 'deep-ptc' }, surface: { nodes: [2] }, eventAt: () => event, append: (...args) => calls.push(args) };
-  await releaseSkillResults({ logger: { warn() {} } }, { stateOf: () => state(true) }, (_session, next) => saved.push(next), { session });
-  assert.equal(calls.length, 0);
-  assert.equal(saved.length, 0);
+test('a released skill leaves a marker in place; a kept one stays untouched', async () => {
+  const t = setup({ rows: [row('office', [2]), row('pdf', [3])], events: [result(2, 'office'), result(3, 'pdf')] });
+  const waits = { connected: () => true, delivered: () => true };
+  const pending = decideAtCompaction(ctx(), { ...t, store, waits, pollMs: 5 }, { agent: t.agent, session: t.session });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const id = t.get().decision.id;
+  t.set(applySkillCommand(applySkillCommand(t.get(), JSON.stringify({ action: 'set', name: 'office', enabled: false })), JSON.stringify({ action: 'decide', id })));
+  await pending;
+  assert.equal(t.calls.length, 1);
+  assert.equal(t.calls[0].type, 'tool/result');
+  assert.ok(t.calls[0].data.message.content[0].text.startsWith(SKILL_DISABLED_MARK));
+  assert.match(t.calls[0].data.message.content[0].text, /ref=s2/u);
+  assert.deepEqual(t.calls[0].opts, { surfaceOp: { op: 'replace', startSeq: 2, endSeq: 2 }, sourceEventSeqs: [2] });
+  assert.deepEqual(t.get().skills.map(skill => skill.name), ['pdf']);
+  assert.equal(t.get().decision, null);
 });
 
-test('a PTC-only skill row is dropped without an append', async () => {
-  const calls = []; const saved = [];
-  const ptc = { v: 1, turn: 2, phase: 'running', skills: [{ name: 'research', description: 'Search',
-    enabled: false, loadedTurn: 1, source: 'ptc', callId: '', seqs: [] }], committed: { research: false }, descriptions: {} };
-  const session = { header: { agentPreset: 'deep-ptc' }, surface: { nodes: [] }, eventAt: () => event, append: (...args) => calls.push(args) };
-  await releaseSkillResults({ logger: { warn() {} } }, { stateOf: () => ptc }, (_session, next) => saved.push(next), { session });
-  assert.equal(calls.length, 0);
-  assert.equal(saved.length, 1);
-  assert.equal(saved[0].skills.length, 0);
+test('a kept skill the checkpoint absorbed is added again in its current version', async () => {
+  const t = setup({ rows: [row('office', [2])], events: [] });
+  const skills = { office: { name: 'office', content: 'current office body', invocation: { modelInvocable: true } } };
+  await decideAtCompaction(ctx(skills), { ...t, store, waits: { connected: () => false } }, { agent: t.agent, session: t.session });
+  assert.equal(t.calls.length, 1);
+  assert.equal(t.calls[0].type, 'user/message');
+  assert.equal(t.calls[0].opts.surfaceOp, 'append');
+  assert.equal(t.calls[0].data.source.kind, SKILL_KEPT_KIND);
+  assert.match(t.calls[0].data.content[0].text, /current office body/u);
+  assert.deepEqual(t.get().skills[0].seqs, [t.calls[0].seq]);
 });
 
-test('a non-Deep-PTC session is never inspected or mutated', async () => {
-  const calls = []; const saved = [];
-  const session = { header: { agentPreset: 'standard' }, surface: { nodes: [2] }, eventAt: () => event,
-    append: (...args) => calls.push(args) };
-  await releaseSkillResults({ logger: { warn() {} } }, { stateOf: () => state(false) }, (_session, next) => saved.push(next), { session });
-  assert.equal(calls.length, 0);
-  assert.equal(saved.length, 0);
+test('older copies of a kept skill give way to markers; a skill that is gone is dropped', async () => {
+  const t = setup({ rows: [row('office', [2, 4]), row('retired', [])], events: [result(2, 'office'), result(4, 'office')] });
+  await decideAtCompaction(ctx(), { ...t, store, waits: { connected: () => false } }, { agent: t.agent, session: t.session });
+  assert.deepEqual(t.calls.map(call => call.opts.surfaceOp.startSeq), [2]);
+  assert.deepEqual(t.get().skills.map(skill => [skill.name, skill.seqs]), [['office', [4]]]);
 });
 
-test('a compacted or missing result is removed without an append', async () => {
-  const calls = []; const saved = [];
-  const session = { header: { agentPreset: 'deep-ptc' }, surface: { nodes: [] }, eventAt: () => event, append: (...args) => calls.push(args) };
-  await releaseSkillResults({ logger: { warn() {} } }, { stateOf: () => state(false) }, (_session, next) => saved.push(next), { session });
-  assert.equal(calls.length, 0);
-  assert.equal(saved[0].skills.length, 0);
+test('a card that never reaches the screen keeps every skill after the delivery window', async () => {
+  const t = setup({ rows: [row('office', [2], false)], events: [result(2, 'office')] });
+  const waits = { connected: () => true, delivered: () => false };
+  await decideAtCompaction(ctx(), { ...t, store, waits, deliveryMs: 10, pollMs: 5 }, { agent: t.agent, session: t.session });
+  assert.equal(t.calls.length, 0);
+  assert.equal(t.get().skills[0].enabled, true);
+});
+
+test('a message from the user ends the wait and keeps every skill', async () => {
+  const t = setup({ rows: [row('office', [2])], events: [result(2, 'office')] });
+  t.agent.inbox.nextStep.push({ source: { kind: 'user' } });
+  const waits = { connected: () => true, delivered: () => true };
+  await decideAtCompaction(ctx(), { ...t, store, waits, pollMs: 5 }, { agent: t.agent, session: t.session });
+  assert.equal(t.calls.length, 0);
+  assert.equal(t.get().decision, null);
+});
+
+test('a non-Deep-PTC session and a session without skills are left alone', async () => {
+  for (const t of [setup({ rows: [row('office', [2])], events: [result(2, 'office')], deepPtc: false }), setup({ rows: [], events: [] })]) {
+    await decideAtCompaction(ctx(), { ...t, store, waits: { connected: () => true } }, { agent: t.agent, session: t.session });
+    assert.equal(t.calls.length, 0);
+    assert.equal(t.saved.length, 0);
+  }
 });
