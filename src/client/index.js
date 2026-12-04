@@ -273,10 +273,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const TAB_KIND = 'deep-ptc';
   const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch { /* kept in memory */ } };
-  // @client balance
-  const { BalanceSection } = createBalance({ React, h, tf });
   // @client side-panel
-  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, BalanceSection, projectionValue, readStored, writeStored });
+  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored });
   // @client panel-host
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 

@@ -331,6 +331,8 @@ test('the user edits setting cards; the model proposes and the user approves', a
 
   // The model's own cards: written directly, never edited from the view.
   const written = await tool.execute({ action: 'write', card: 'features', items: [{ text: '特点卡片视图' }] }, { agent: { session } });
+  const repeated = await tool.execute({ action: 'write', card: 'features', items: [{ id: 'F1', text: '特点卡片视图' }] }, { agent: { session } });
+  assert.deepEqual(repeated, { card: written.card, rev: written.rev, changes: 'none' });
   assert.equal(written.rev, 1);
   await tool.execute({ action: 'write', card: 'features', mode: 'append', items: [{ text: '润色提交' }] }, { agent: { session } });
   const features = host.state.get(session).cards.find(card => card.kind === 'features');

@@ -1,14 +1,14 @@
 # Changelog
 
+## 2.7.4 — 2026-12-04
+
+- 针对 [#70](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/70)，项目卡与任务卡独立更新。提醒变化时不再重复附上两份正文。旧版卡片和移出的 Skill 留下原文引用，可在当前权限内分页回查。模型原样写回项目记录时保留原版本号。
+- Project cards and task briefs update independently of reminders. Archived records and released skills carry references for paged reads under current permissions. Unchanged model writes preserve the project record's revision.
+- 侧边面板恢复为 2.7.2 的功能布局，停用 2.7.3 新增的后台查询。 The panel returns to the 2.7.2 layout and stops the polling added in 2.7.3.
+
 ## 2.7.3 — 2026-12-03
 
-- **侧边面板新增「余额」**：自动识别当前配置的全部模型路线，主 agent 正在用的模型单独一行显示，其余提供方平时折叠，点「展开」查看（组内列出每个模型）。订阅密钥显示 5 小时窗口的剩余百分比和重置倒计时，展开后附带周额度；普通按量密钥显示剩余余额金额。内置 MiniMax（订阅额度与按量余额）、DeepSeek（pi-ai 路线与官方密钥路线）、Kimi（开放平台余额与 Kimi Code 套餐窗口）、GLM（编码套餐窗口与按量余额）。每 5 分钟自动刷新，展开时重新查询，另有「刷新」按钮；查不到余额的提供方标注「不支持余额查询」。密钥只在宿主进程内解析，面板与接口都不返回密钥。
-- **Qwen 暂不支持**：通义千问的模型密钥没有可查询余额或额度的接口（账户余额要用阿里云 AccessKey 走计费接口，Token Plan 额度要登录态），面板里如实标注为「不支持余额查询」，不会给出编造的数字。
-- **测试**：新增 14 项回归（余额解析、密钥取用顺序、路线与当前模型识别、官方 DeepSeek 路线、路由、面板区块与折叠）；527 项测试（526 通过、1 跳过）。构建检查、live-update 检查、契约与 check.mjs 在 Windows 上通过。
-
-- **A Balance section in the side panel**: every configured model route is found on its own. The model the main agent is using gets its own line; the other providers stay folded behind Show all, which lists each provider's models. A plan key shows the percentage left in its 5-hour window with the time to reset, and the weekly window once expanded; an ordinary pay-as-you-go key shows the money left. Built in: MiniMax (plan windows and account balance), DeepSeek (the pi-ai route and the official API-key route), Kimi (open-platform balance and Kimi Code plan windows), GLM (Coding Plan windows and account balance). Readings refresh every five minutes, again when the list is opened, and on Refresh; a provider with nothing to read says "No balance API". Keys are resolved inside the host process only; neither the panel nor the route ever returns one.
-- **Qwen is not supported yet**: no Qwen model key can read a balance or a quota (the account balance needs an Alibaba Cloud AccessKey against the billing API, the Token Plan quota a console sign-in), so the panel says "No balance API" for it rather than showing a made-up number.
-- **Tests**: 14 new regressions (reading each provider's answer, the key lookup order, route and current-model detection, the official DeepSeek route, the route, the panel section and its folding); 527 tests (526 passed, 1 skipped). The build check, the live-update check, the contract and check.mjs passed on Windows.
+[2.7.3 发布记录 / Release archive](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.7.3/CHANGELOG.md)
 
 ## 2.7.2 — 2026-12-03
 

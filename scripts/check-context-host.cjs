@@ -2,6 +2,7 @@
 // recording adapter only. No profile, storage, network or real model.
 const { createRequire } = require('node:module');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const root = process.env.PTC_RUNTIME_MODULES || path.join(path.dirname(process.execPath), 'resources/app.asar/dsh/node_modules');
 const runtime = createRequire(path.join(root, 'probe.cjs'));
@@ -11,10 +12,14 @@ const { LlmAdapter, createUserMessage } = load('llm');
 const { Session } = load('session');
 
 async function check() {
-  const { installContextModules } = await import('../lib/context-modules.mjs');
-  const projectLayer = await import('../lib/project-context.mjs');
-  const briefLayer = await import('../lib/brief-context.mjs');
-  const { blankBrief } = await import('../lib/task-brief.mjs');
+  // Optional package root for testing the unpacked release or the v2.7.3 control.
+  const pkg = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+  const { version } = require(path.join(pkg, 'package.json'));
+  const control = version === '2.7.3';
+  const plugin = name => import(pathToFileURL(path.join(pkg, 'lib', name + '.mjs')).href);
+  const projectLayer = await plugin('project-context');
+  const briefLayer = await plugin('brief-context');
+  const { blankBrief } = await plugin('task-brief');
   const ctx = new Context();
   const requests = [];
   class Adapter extends LlmAdapter {
@@ -31,7 +36,7 @@ async function check() {
       await ctx.plugin(load(name).default ?? load(name), {});
     }
     ctx.llm.registerAdapter(['mock'], new Adapter());
-    const modules = installContextModules(ctx);
+    const modules = control ? undefined : (await plugin('context-modules')).installContextModules(ctx);
     // Mount both real prompt layers. The workspace and brief state are fixtures.
     const card = { id: 'rules', kind: 'setting', title: 'PROJECT_BODY', rev: 1,
       items: Array.from({ length: 40 }, (_, i) => ({ id: 'R' + i, text: 'X'.repeat(400) })) };
@@ -54,21 +59,26 @@ async function check() {
       await agent.whenIdle();
       assert.equal(requests.length, before + 1, JSON.stringify(session.snapshotEvents().slice(-2)).slice(-900));
       const body = requests.at(-1);
+      if (note) assert.ok(body.includes(note));
+      if (control) return;
       assert.equal(body.split('PROJECT_BODY').length - 1, 1);
       assert.equal(body.split('TASK_OLD').length - 1, Number(taskBody === 'TASK_OLD'));
       assert.equal(body.split('TASK_NEW').length - 1, Number(taskBody === 'TASK_NEW'));
-      if (note) assert.ok(body.includes(note));
     }
     await step();
     note = 'REMINDER_ON'; await step();
     const find = key => session.surface.nodes.find(seq => session.eventAt(seq).data.source?.key === key);
     const project = find('p'), task = find('t');
-    assert.ok(project && task);
     note = ''; await step();
     taskBody = 'TASK_NEW'; await step();
-    assert.equal(find('p'), project);
-    assert.ok(requests.at(-1).includes('ref=t' + task));
     taskBody = ''; await step();
+    const counts = requests.map(body => body.split('PROJECT_BODY').length - 1);
+    console.log(version + ' project copies by request: ' + counts.join(', ') +
+      '. Request 5 text length: ' + requests.at(-1).length + ' UTF-16 code units.');
+    if (control) return assert.deepEqual(counts, [1, 2, 3, 4, 5]);
+    assert.ok(project && task);
+    assert.equal(find('p'), project);
+    assert.ok(requests[3].includes('ref=t' + task));
     // Simulate compaction removing the sole current project record.
     session.append('user/message', createUserMessage({ source: { kind: 'probe' }, content: [{ type: 'text', text: 'Summary.' }] }),
       { surfaceOp: { op: 'replace', startSeq: project, endSeq: project }, sourceEventSeqs: [project] });
