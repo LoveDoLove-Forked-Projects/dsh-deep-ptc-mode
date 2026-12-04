@@ -29,17 +29,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // The host context apply() received; modules read it when they act, through this holder.
   const HOST = { ctx: undefined };
 
-  // Tell the server that a card reached the screen. The wait for an answer may only be unbounded once
-  // this arrives (#69); a missing receipt falls back to the bounded delivery window.
-  function reportCardDrawn(sessionId, key) {
-    try {
-      if (typeof fetch !== 'function' || typeof sessionId !== 'string') return;
-      void fetch('/deep-ptc/cards/received', {
-        method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessionId, key }),
-      }).catch(() => {});
-    } catch { /* the wait falls back to its deadline */ }
-  }
+  // @client card-delivery
+  const { useCardPresence, useCardReceipts } = createCardDelivery({ React });
 
   // ---------------------------------------------------------------------------------------------
   // Stylesheet. The cards render only in Deep PTC sessions. The visual effects (the refined look and
@@ -190,7 +181,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { SoundSettings } = createSoundSettings({ React, h, tf, useFormValue });
 
   // @client conversation-cards
-  const { ConversationCards, DecisionCard, commandError } = createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, reportCardDrawn });
+  const { ConversationCards, DecisionCard, commandError } = createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, useCardReceipts });
 
   // ---------------------------------------------------------------------------------------------
   // Settings switches for the two card features, and the 特点卡片 (project cards) view.
@@ -205,10 +196,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   }
 
   // @client project-cards
-  const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, openTab: openConversationTab, TaskSection: props => h(BriefProjectSection, props) });
+  const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, useCardReceipts, openTab: openConversationTab, TaskSection: props => h(BriefProjectSection, props) });
 
   // @client task-brief
-  const { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock, briefNodePayload } = createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, reportCardDrawn, openTab: openConversationTab });
+  const { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock, briefNodePayload } = createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, useCardReceipts, openTab: openConversationTab });
 
   // The execution environment for Deep PTC sessions created from now on. It writes the same host
   // settings form as the plugin settings page; a session keeps the environment it was created with.
@@ -299,6 +290,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     const { sessionId } = props;
     const marker = React.useRef(null);
     const preset = projectionValue(props.useProjection, 'agentPreset');
+    // A stalled projection must not disable the delivery deadline.
+    useCardPresence(!preset || preset === 'deep-ptc' ? sessionId : undefined);
     const statuses = typeof props.useSessionStatus === 'function' ? props.useSessionStatus(state => state) : undefined;
     const busy = statuses?.get?.(sessionId)?.running === true;
     React.useEffect(() => { SESSIONS.set(sessionId, { id: sessionId, preset, busy, el: marker.current }); }, [sessionId, preset, busy]);
@@ -426,7 +419,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
                 const first = context.start ?? context.matches[0];
                 if (!first) return null;
                 return { key: context.key, kind, id: context.id, target: 'chat', anchorSeq: first.event.seq,
-                  location: first.location, visibility: 'visible', groupTree: 'turn', data: { anchor: context.id, ...dataOf(first.event) } };
+                  location: first.location, visibility: 'visible', groupTree: 'turn', data: { anchor: context.id, ...dataOf(first.event, context.matches) } };
               },
             });
             child.slots.inject('conversation.chat.node', () => child.slots.register({
@@ -457,7 +450,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         inline('deep-ptc-assignment', { 'user/message': event => assignment(event) ? start(event.seq) : null },
           AssignmentCard, undefined, assignment);
         inline('deep-ptc-task-brief', { [prefix + 'brief']: event => event.data?.rev ? start(event.data.anchor ?? event.data.rev) : null },
-          BriefInline, sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }), briefNodePayload);
+          BriefInline, sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }),
+          (first, matches) => briefNodePayload((matches?.at(-1)?.event ?? first).data));
         inline('deep-ptc-project-proposals', {
           [prefix + 'project']: event => event.data?.inlineNew !== false && event.data?.proposals?.length ? start(event.seq) : null,
           [prefix + 'project-proposal']: event => start(event.data?.anchor ?? event.seq),

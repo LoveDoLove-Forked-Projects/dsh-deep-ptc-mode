@@ -7,13 +7,15 @@ import { installCardRoutes, CARDS_RECEIVED_PATH, BRIEF_VIEW_PATH } from '../lib/
 function harness() {
   const routes = new Map();
   const received = [];
+  const views = [];
   const server = { register(route) { routes.set(route.path, route.handler); return () => routes.delete(route.path); } };
   const ctx = { get: name => name === 'webServer' ? server : undefined, logger: { warn() {} } };
   const dispose = installCardRoutes(ctx, {
     received: (sessionId, key) => { received.push([sessionId, key]); },
+    viewing: sessionId => views.push(sessionId),
     viewBrief: sessionId => sessionId === 'known' ? { rev: 3, versions: [] } : undefined,
   });
-  return { routes, received, dispose };
+  return { routes, received, views, dispose };
 }
 
 function request(method, url, body) {
@@ -52,6 +54,19 @@ test('the conversation view reports a drawn card to the wait (#69)', async () =>
   assert.deepEqual(h.received, [['s1', 'brief:2']]);
   assert.equal(res.status, 200);
   assert.match(res.body, /"ok":true/u);
+});
+
+test('session presence is separate from receipts, and ambiguous reports are refused', async () => {
+  const h = harness();
+  for (const [extra, status] of [[{ viewing: true }, 200], [{ viewing: true, key: 'brief:2' }, 400],
+    [{ key: '' }, 400], [{ key: 'x'.repeat(201) }, 400]]) {
+    const res = response();
+    h.routes.get(CARDS_RECEIVED_PATH)(request('POST', CARDS_RECEIVED_PATH, { sessionId: 's1', ...extra }), res);
+    await settle(res);
+    assert.equal(res.status, status);
+  }
+  assert.deepEqual(h.views, ['s1']);
+  assert.deepEqual(h.received, []);
 });
 
 test('a receipt without a session is refused', async () => {

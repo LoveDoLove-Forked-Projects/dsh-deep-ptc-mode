@@ -4,8 +4,10 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
+import { BRIEF_EVENT, briefRecord, briefView, foldBrief } from '../lib/brief-state.mjs';
+import { blankBrief } from '../lib/task-brief.mjs';
 
-function fixture({ formValue = {} } = {}) {
+function fixture({ formValue = {}, fetch } = {}) {
   let plugin;
   const slots = new Map();
   const definitions = new Map();
@@ -24,6 +26,7 @@ function fixture({ formValue = {} } = {}) {
     },
   };
   vm.runInNewContext(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'), {
+    fetch,
     window: { __ModuleLoader__: { load: definition => { plugin = definition.factory(() => React); } } },
   });
   const ctx = { uiConversation: { events: { register(d) { definitions.set(d.kind, d); } } }, locale: { bind: () => (key, values) => values ? key + JSON.stringify(values) : key, register() {} }, effect: fn => fn(),
@@ -213,6 +216,49 @@ test('the task dock waits until deep sleep has posted its question batch', async
 
 
 // --- #69: a stale projection must not turn every later card into a blank line ---
+test('real brief events survive missing and stale projections and resume live updates after refresh', async () => {
+  const receipts = [];
+  const events = [];
+  let state = blankBrief();
+  function publish(text) {
+    const data = briefRecord({ ...state, rev: state.rev + 1, items: [item({ text })] });
+    const event = { type: BRIEF_EVENT, seq: 10 + events.length, data };
+    events.push({ event, location: { kind: 'session' } });
+    state = foldBrief(state, event);
+    return briefView(state);
+  }
+  const first = publish('First draft');
+  const second = publish('Second draft');
+  const f = fixture({ fetch: async (url, options) => {
+    if (options?.body) receipts.push(JSON.parse(options.body).key);
+    return { ok: true, json: async () => ({ ok: true, view: second }) };
+  } });
+  const kind = 'deep-ptc-task-brief';
+  const entry = f.slots.get('conversation.chat.node#' + kind);
+  const def = f.definitions.get(kind);
+  const start = events[0];
+  const { id } = def.match[BRIEF_EVENT](start.event);
+  const node = def.buildViewNode({ start, matches: events, id, key: kind + id });
+  assert.equal(node.anchorSeq, 10);
+  const render = (projected, session = 's') => React.createElement(entry.render, {
+    ...entry.slot.inject(session), node, useProjection: () => projected,
+  });
+  let view;
+  await act(async () => { view = Renderer.create(render()); });
+  try {
+    assert.match(shown(view), /Second draft/u);
+    await act(async () => view.update(render(first)));
+    assert.equal(view.root.findAllByProps({ role: 'radio' }).length, 0);
+    assert.deepEqual(receipts, []);
+    await act(async () => buttons(view, 'briefDegradedRefresh')[0].props.onClick());
+    assert.deepEqual(receipts, ['brief:2']);
+    await act(async () => view.update(render(publish('Third draft'))));
+    assert.deepEqual(receipts, ['brief:2', 'brief:3']);
+    await act(async () => view.update(render(undefined, 'other')));
+    assert.equal(view.root.findAllByProps({ role: 'radio' }).length, 0);
+  } finally { await act(async () => view.unmount()); }
+});
+
 test('a card whose projection never arrived still shows what it asks', async () => {
   const f = fixture();
   const entry = f.slots.get('conversation.chat.node#deep-ptc-task-brief');
@@ -225,6 +271,34 @@ test('a card whose projection never arrived still shows what it asks', async () 
   try {
     assert.match(shown(view), /Keep this behavior/u, 'the record on the node says what the card asks');
     assert.match(shown(view), /briefDegradedRefresh/u, 'and offers a refresh instead of a blank line');
+  } finally { await act(async () => view.unmount()); }
+});
+
+test('a refresh response from the previous session cannot activate an identically numbered card', async () => {
+  let respond;
+  const response = new Promise(resolve => { respond = resolve; });
+  const receipts = [];
+  const f = fixture({ fetch: (_, options) => {
+    if (options?.body) receipts.push(JSON.parse(options.body));
+    return response;
+  } });
+  const entry = f.slots.get('conversation.chat.node#deep-ptc-task-brief');
+  const render = session => React.createElement(entry.render, { ...entry.slot.inject(session),
+    node: { data: { anchor: '2', payload: { rev: 2, anchor: 2, title: session } } },
+    useProjection: () => undefined,
+  });
+  let view, request;
+  await act(async () => { view = Renderer.create(render('old session')); });
+  try {
+    await act(async () => { request = buttons(view, 'briefDegradedRefresh')[0].props.onClick(); });
+    await act(async () => view.update(render('new session')));
+    await act(async () => {
+      respond({ json: async () => ({ ok: true, view: brief({ versions: [round()] }) }) });
+      await request;
+    });
+    assert.match(shown(view), /new session/u);
+    assert.equal(view.root.findAllByProps({ role: 'radio' }).length, 0);
+    assert.deepEqual(receipts, []);
   } finally { await act(async () => view.unmount()); }
 });
 

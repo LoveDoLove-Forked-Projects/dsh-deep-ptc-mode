@@ -92,6 +92,42 @@ async function check() {
     assert.match((await briefTool.execute({ action: 'history', ref: 't' + task }, exec)).text, /TASK_OLD/);
     assert.match((await projectTool.execute({ action: 'history', ref: 'p' + project }, exec)).text, /PROJECT_BODY/);
     console.log('PASS: ' + requests.length + ' real AgentLoop requests, one project body each, task retirement, restore and replay');
+    if (version !== '2.7.4') await checkCardFailures(ctx, agent, await plugin('card-wait'));
   } finally { await ctx.fiber.dispose(); }
+}
+
+// Test DSH's conversion of a thrown tool error and its post-execute waterfall.
+// A local root stands in for a run_code program after a nested card write.
+async function checkCardFailures(ctx, agent, { installCardWait, CARD_NOT_SHOWN }) {
+  const pipelinePath = path.join(path.dirname(runtime.resolve('@deepseek-ai/dsh-tools')), 'pipeline.js');
+  const { ToolExecutionPipeline } = runtime(pipelinePath);
+  const pipeline = new ToolExecutionPipeline(ctx);
+  const waits = installCardWait(ctx, () => () => {}, { deadlineMs: 25 });
+  waits.viewing(agent.session.id);
+  ctx.tools.register({
+    name: 'card_probe', description: 'Local fixture', parameters: { type: 'object', properties: {} },
+    output: { schema: {}, render: () => [{ type: 'text', text: 'OK' }] },
+    async execute(_, exec) {
+      const key = 'brief:' + exec.callId;
+      waits.add({ agent, parent: exec, rootCallId: exec.callId }, () => true, key);
+      if (exec.callId === '1') waits.received(agent.session.id, key);
+      if (exec.callId !== '3') throw new Error('ORIGINAL_FAILURE');
+      return {};
+    },
+  });
+  for (const callId of ['1', '2', '3']) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+    try {
+      const { exec, kind } = await pipeline.prepare({ agent, name: 'card_probe', arguments: {}, callId, signal: controller.signal });
+      assert.equal(kind, 'dispatch');
+      const result = await pipeline.complete(exec, await pipeline.dispatch(exec));
+      assert.equal(controller.signal.aborted, false);
+      assert.ok(result.isError);
+      // rc.5 materializes the message but strips plugin-defined error codes.
+      assert.equal(result.error.message, callId === '3' ? CARD_NOT_SHOWN : 'ORIGINAL_FAILURE');
+    } finally { clearTimeout(timer); }
+  }
+  console.log('PASS: tool failures preserved with and without a receipt, subsequent missing card timed out');
 }
 check().catch(e => { console.error(e); process.exitCode = 1; });

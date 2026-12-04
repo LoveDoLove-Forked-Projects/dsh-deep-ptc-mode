@@ -1,4 +1,4 @@
-export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, reportCardDrawn = () => {} }) {
+export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, useCardReceipts }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in
@@ -557,11 +557,11 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
     // A card shown again in the same group keeps its place in the grid with its newest state.
     const newest = new Map(here.map(version => [version.id, version]));
     const mine = here.filter(version => newest.get(version.id) === version);
-    // The newest card on this node is what a wait is for: saying it is on screen is what lets the turn
-    // wait for the answer instead of only for the delivery window (#69).
-    const newestCard = mine.at(-1);
-    const drawnKey = newestCard === undefined ? undefined : 'card:' + newestCard.id + ':' + newestCard.rev;
-    React.useEffect(() => { if (drawnKey !== undefined) reportCardDrawn(sessionId, drawnKey); }, [drawnKey, sessionId]);
+    const archivedFor = version => state.delegated && !(version.posted >= (state.own ?? Infinity))
+      ? 'subagent' : archivedReason(state, version, latest);
+    const keys = mine.filter(version => needsDecision(version) && !archivedFor(version))
+      .map(version => 'card:' + version.id + ':' + version.rev);
+    const ref = useCardReceipts(sessionId, typeof run === 'function' ? keys : []);
     if (!mine.length) return null;
     const guarded = version => async (action, extra) => {
       setBusy(versionKey(version));
@@ -569,9 +569,9 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
     };
     const send = async text => typeof reply === 'function' ? reply(text) : false;
     const sizes = layoutSizes(mine.filter(version => version.phase !== 'dismissed'));
-    return h('section', { className: 'dpt-cards', 'aria-label': t('cardLabel') },
+    return h('section', { ref, className: 'dpt-cards', 'aria-label': t('cardLabel') },
       ...mine.map(version => {
-        const archived = state.delegated && !(version.posted >= (state.own ?? Infinity)) ? 'subagent' : archivedReason(state, version, latest);
+        const archived = archivedFor(version);
         if (version.phase === 'dismissed') return h(ClosedStub, { key: versionKey(version), card: version, t });
         const props = { key: versionKey(version), card: version, size: sizes.get(version), archived, pending: busy === versionKey(version), t, run: guarded(version), reply: send };
         return h(version.kind === 'question' ? QuestionCard : CardView, props);

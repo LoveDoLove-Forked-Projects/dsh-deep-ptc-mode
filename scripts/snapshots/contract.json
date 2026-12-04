@@ -112,7 +112,7 @@
     "card-state.mjs:MAX_VERSIONS": 2000,
     "card-state.mjs:STATE_VERSION": 2,
     "card-text.mjs:VIEW_KEY": "dsh-go/view",
-    "card-wait.mjs:CARD_NOT_SHOWN": "The card was saved but did not reach the conversation view, so waiting for an answer would hang the turn. It stays in the chat and can still be answered there. Tell the user in text what the card asks; do not post the same card again.",
+    "card-wait.mjs:CARD_NOT_SHOWN": "The card was saved, but the conversation view did not confirm that it can be answered. The decision is still pending. Ask in plain text without reposting the card or assuming approval.",
     "card-wait.mjs:DELIVERY_DEADLINE_MS": 15000,
     "card-wait.mjs:PENDING_CARD": "Awaiting a card decision. Resume in the next model step.",
     "cards-command.mjs:DELIVERED": {

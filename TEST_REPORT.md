@@ -1,5 +1,14 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.5 · 2026-12-04
+
+- Windows、Node 24 上 529 项测试通过。回归覆盖实际事件构建、过期投影、迟到的刷新响应、项目提案和批次回执、会话重连、点击超时、根调用失败与后续调用。两条核心回归在 2.7.4 上先确认失败。
+- 无界面 Edge 加载插件客户端，用本地替身提供会话事件和网络响应。验证自动刷新、实时状态接管、隐藏容器不确认送达、重新显示后确认和切换会话。
+- DSH Desktop 0.2.2-rc.5 的真实工具执行流程配合本地测试工具，验证有无回执均保留原错误。另按默认期限验证未送达可在 15 秒后退出，已送达的卡片继续等待。上下文去重、压缩后恢复与原文回查通过。
+- 最初造成用户会话状态延迟的原因仍未知。未在真实用户会话或手机上复测。浏览器没有报告该会话在线时，插件保留无界面等待方式。网页在线标记最多保留两分钟。
+
+All 529 tests passed on Windows with Node 24. Headless Edge exercised the client with controlled events and responses. DSH 0.2.2-rc.5 ran the tool failure and context tests with local fixtures. The original cause of the delayed state remains unknown. No live account or phone was used.
+
 ## 2.7.4 · 2026-12-04
 
 Windows、Node 24 上 520 项测试全部通过。构建、热更新兼容性和契约检查通过。旧版侧边面板布局中已移除的区块会被清理，其余区块的顺序保持不变。
