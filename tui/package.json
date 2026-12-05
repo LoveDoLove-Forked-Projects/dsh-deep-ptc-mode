@@ -1,0 +1,54 @@
+{
+  "name": "dsh-deep-ptc-tui",
+  "version": "2.7.7-tui",
+  "description": "Deep PTC for dsh-TUI: the terminal parallel of dsh-deep-ptc-mode, with the task brief, project cards and decision cards in the side panel.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^22.19 || >=24"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "dsh-deep-ptc-mode": "2.7.7",
+    "@deepseek-ai/schemastery": "^3.18.4"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "lishize20040802-rgb",
+    "email": "lishize20040802@gmail.com",
+    "url": "https://github.com/lishize20040802-rgb"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode.git",
+    "directory": "tui"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-tui",
+    "terminal",
+    "task-brief",
+    "project-cards",
+    "agent-preset",
+    "deep-ptc"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check-manifest.mjs"
+  }
+}

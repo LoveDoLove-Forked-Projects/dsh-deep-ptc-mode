@@ -1,8 +1,12 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.7.6**
+[中文](README.zh.md) · MIT · **2.7.7** / TUI **2.7.7-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
+
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.7.7) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.7.7-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes, virtual DSH), and the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+
+
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. A task you revoke or replace mid-way is first proposed on a confirmation card that lists the constraints and acceptance items that only served it, and applies when you confirm. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 

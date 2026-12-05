@@ -117,6 +117,7 @@
     "card-wait.mjs:CARD_NOT_SHOWN": "The card was saved, but the conversation view did not confirm that it can be answered. The decision is still pending. Ask in plain text without reposting the card or assuming approval.",
     "card-wait.mjs:DELIVERY_DEADLINE_MS": 15000,
     "card-wait.mjs:PENDING_CARD": "Awaiting a card decision. Resume in the next model step.",
+    "card-wait.mjs:cardWaitBridge": {},
     "cards-command.mjs:DELIVERED": {
       "answer": "Answer sent to the model. / 已把回答发给模型。",
       "choice": "Choice sent to the model. / 已把选择发给模型。",
@@ -732,6 +733,7 @@
     "./question-tool": "./lib/question-tool.mjs",
     "./deep-sleep-tool": "./lib/deep-sleep-tool.mjs",
     "./brief-tool": "./lib/brief-tool.mjs",
+    "./card-wait": "./lib/card-wait.mjs",
     "./virtual-dsh-tool": "./lib/virtual-dsh-tool.mjs",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",

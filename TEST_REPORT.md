@@ -1,5 +1,19 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.7 · 2026-12-05
+
+- WSL（Linux、Node 24）下主包 553 项测试 552 通过、1 跳过。新增 #73 回归：项目卡镜像目标已断开或不可写时，当前会话的项目卡命令仍然成功并完成镜像，只有该目标被跳过；原实现两类都会抛错。
+- TUI 包新增 7 项纯逻辑测试：任务卡/项目卡/对话卡视图（待确认条目、验收进度、最新版本、提案过滤）、组合等待数、运行时快照引用稳定性（useSyncExternalStore 要求同一对象）与无宿主服务时的回执/toast/scene 返回值；TUI manifest 预检（v0.15 形状、版本与 package.json 对齐、包内携带 manifest）通过。
+- 两个平行版本：普通版 2.7.7 与 TUI 专供版 2.7.7-tui；TUI 包依赖同版本主包，patch 只插入内核行与 TUI 行，surface=tui 跳过桌面/网页层。正式安装路径（dsh plugin --profile dsh-tui add，pnpm hoisted）已验证能把主包与 TUI 包提升到 profile 顶层。
+- Windows 本地副本 553 项测试全部通过（0 跳过；startup-hang 的 1 秒计时断言在 D: 本地副本通过，在 \wsl.localhost 共享路径上会因 9p I/O 延迟失败）；win32 npm run check 通过。真实 TTY 见下。
+
+On WSL (Linux, Node 24) the main package's 553 tests ran, 552 passed and 1 skipped. A new #73 regression proves a detached or unwritable mirror target no longer fails the current project-card command; the old code threw for both. The TUI package adds 7 pure tests (brief/project/card views, the composed waiting count, runtime snapshot reference stability for useSyncExternalStore, and receipt/toast/scene fallbacks without host services) and its manifest precheck passes. The two parallel versions (normal 2.7.7 and TUI-only 2.7.7-tui) were installed through the real path (dsh plugin --profile dsh-tui add with pnpm hoisted), which lifts the main and TUI packages to the profile top level. All 553 main tests passed on a Windows-local copy (0 skipped; under WSL 552 of 553 passed with 1 skipped), and npm run check passed on win32 after re-recording the 2.7.7 contract. Real-TTY verification is reported below; the \wsl.localhost share adds 9p I/O latency that breaks the timing assertions, so the Windows run uses a D: local copy.
+
+- 真实 TTY（WSL + dsh-TUI 0.20.2 + 两个包，/preset deep-ptc）：四个侧栏面板注册并渲染（Deep PTC 任务卡、项目卡、技能、PTC 状态；余额显示「2.7.4 起已下线」，技能为只读说明，状态显示深睡与虚拟 DSH 的 TUI 说明）；提示框上方状态行显示「PTC 0/1 · 待处理 1」；模型通过 run_code 调用 task_brief 建卡（G1/A1），原生审阅对话框显示「将「…」列入本次任务吗？/按此设置/不设置/其他」，回车确认后任务卡 rev 2、状态行更新；同一会话第二轮让模型调用 task_brief change 撤销 G1，全屏更换卡显示「Deep PTC · 撤销任务 · …」「[x] − A1 …」「空格勾选/取消 · ↑↓ 移动 · 回车确认 · Esc 关闭」，回车提交后任务卡 rev 5、G1 与 A1 撤销，模型收到「撤销已确认生效…你确认了这张变更卡里的依赖行」。侧栏面板在会话与全屏场景之间保持打开。
+- 未覆盖：项目提案对话框、ask_user 与通用卡的 TTY 实际作答（一次 run_code 同时调用 task_brief 与 project_cards 时，脚本只答了任务卡审阅，项目提案对话框 15 秒内无人作答，导致该次 run_code 失败；这是脚本未答卡，不是对话框逻辑；项目提案与通用卡的入口有待逐项 TTY 验证）；任务卡完成归档后的最终卡；深睡开关（面板只读）；虚拟 DSH（TUI 版按设计不加载）；TUI 文本条目渲染（TUI renderer 只接受 plugin/event 形状，Deep PTC 记录类型不匹配；卡片以面板/对话框呈现）。
+- Windows 本地副本 553 项测试全部通过（0 跳过；WSL 下 553 项 552 通过、1 跳过），win32 npm run check（contract 已按 2.7.7 重新 record）通过。
+- 9p 共享路径说明：在 \wsl.localhost 上直接跑 Windows 测试时，apply 的首次文件访问会被 9p 延迟放大，startup-hang 的 1 秒断言与 resolve 保持断言会误报；同一代码在 D: 本地副本全部通过。发布验证使用本地副本。
+
 ## 2.7.6 · 2026-12-05
 
 - Windows、Node 24 上 552 项测试全部通过；WSL（Linux）下 552 项中 551 通过、1 跳过。npm run check 在 win32 下通过。新增 6 项回归：确认卡只应用勾选项（撤销、改写、新增）、取消勾选保留一项、取消变更不改动、更改卡未决时根调用等待且任务卡其他编辑被挡住、完成或放弃任务时结算挂起的更改、撤销无原话出处的推断条目时记录不含 undefined。

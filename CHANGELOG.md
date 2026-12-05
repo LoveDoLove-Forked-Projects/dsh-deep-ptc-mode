@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.7.7 — 2026-12-05
+
+- **修复 [#73](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/73)**：项目卡镜像发布改为逐个目标 best-effort。当前会话的写入仍然严格校验；其他会话的镜像如果已经断开或不可写，只记一条警告，不再让当前会话的项目卡命令整体失败。新增回归覆盖「断开」和「不可写」两类目标（原实现两类都会抛错，issue 建议的只忽略 detached 方案也不覆盖不可写）。
+- **两个平行版本**：本仓库每次发布两个包和两个版本——普通版 dsh-deep-ptc-mode@2.7.7（不含 TUI 适配）与 TUI 专供版 dsh-deep-ptc-tui@2.7.7-tui（同内核、依赖同版本主包）。TUI 版用 surface=tui 组装内核，跳过桌面/网页专用层（通知、提示音、DSH Go、网页路由、虚拟 DSH），只加载终端需要的行；普通版不包含 TUI。
+- **TUI 终端面**：dsh-TUI 侧栏四个面板（Deep PTC 任务卡、项目卡、技能、PTC 状态；余额标注 2.7.4 起已下线）；任务卡待确认条目用原生对话框逐条审阅，更换/撤销卡用全屏场景逐项勾选，项目提案、通用卡与 ask_user 用对话框；提示框上方状态行显示验收进度与等待项；/ptc、/ptc-review、/ptc-change、/ptc-project、/ptc-card 命令；聚焦面板上的 r/c/p/a 按键。
+- **测试**：Windows 本地副本 553 项全部通过（0 跳过）；WSL 553 项 552 通过、1 跳过；TUI 包 7 项纯逻辑测试（视图与运行时快照稳定性）通过；TUI manifest 预检与 win32 npm run check 通过。真实 TTY 验证结果见测试报告。
+
+- **Fix [#73](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/73)**: the project-card mirror publish is now best-effort per target. The current session is still strict; another session whose mirror is detached or unwritable only gets a warning and no longer fails the current session's command. A regression covers both detached and unwritable targets (the old code threw for both; the issue's detached-only fix left the unwritable case).
+- **Two parallel versions**: each release publishes two packages and two versions: the normal dsh-deep-ptc-mode@2.7.7 (no TUI adaptation) and the TUI-only dsh-deep-ptc-tui@2.7.7-tui (same kernel, depending on the same main version). The TUI composition sets surface=tui, skipping desktop/web-only layers (notices, sounds, DSH Go, web routes, virtual DSH) and loading only the terminal rows; the normal package carries no TUI.
+- **TUI surface**: four dsh-TUI side panels (brief, project cards, skills, PTC status; balance is marked as retired in 2.7.4); pending brief rows are reviewed one by one in native dialogs, the revoke/replace card is a full-screen scene with per-row ticks, and project proposals, generic cards and ask_user use dialogs; the prompt-line status shows acceptance progress and waiting rows; /ptc, /ptc-review, /ptc-change, /ptc-project and /ptc-card commands; r/c/p/a keys on the focused panel.
+- **Tests**: all 553 main tests passed on a Windows-local copy (0 skipped; WSL: 552 passed, 1 skipped); the TUI package's 7 pure tests (views and runtime snapshot stability) passed; the TUI manifest precheck and npm run check passed on win32. Real-TTY verification is in the test report.
+
 ## 2.7.6 — 2026-12-05
 
 - **任务卡可以中途撤销或更换一项任务了**：以前模型既不能改写、也不能撤销你确认过的任务，只能由你自己去管理卡里删。现在你说「第二件事不做了」或「换成另一种做法」时，模型调用新的 task_brief action=change 发一张「撤销/更换」确认卡：列出目标，以及只服务于它的约束和验收标准（每条附原因），逐项默认勾选，取消勾选就保留该项；点「确认撤销/确认更换」后卡片原地结算、任务卡才更新，模型收到变更通知再按新版继续，点「取消」则任务卡不变。更换时可在同一张卡里给出新的目标、约束与验收标准。update 仍然不能改写或删除已确认条目，这张卡是唯一通路。

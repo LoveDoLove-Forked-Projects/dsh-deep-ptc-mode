@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-ptc-mode",
-  "version": "2.7.6",
+  "version": "2.7.7",
   "description": "Deep PTC for DeepSeek Harness: interruptible jobs, selectable shells, uncapped interactive cards, high-capacity project cards, a task brief that verifies acceptance as the work proceeds and confirms before a confirmed task is revoked or replaced, per-skill model visibility, deep sleep mode for unattended runs, adjustable alert sounds with your own audio, on-demand tools and skills, and a virtual DSH for testing plugins.",
   "type": "module",
   "keywords": [
@@ -104,6 +104,7 @@
     "./question-tool": "./lib/question-tool.mjs",
     "./deep-sleep-tool": "./lib/deep-sleep-tool.mjs",
     "./brief-tool": "./lib/brief-tool.mjs",
+    "./card-wait": "./lib/card-wait.mjs",
     "./virtual-dsh-tool": "./lib/virtual-dsh-tool.mjs",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
@@ -111,14 +112,16 @@
     "./creative-tool": "./lib/creative-tool.mjs"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/*.test.mjs",
     "build:client": "node scripts/build-client.mjs",
     "check": "node scripts/build-client.mjs --check && node scripts/check-live-update.mjs && node scripts/contract.mjs && node scripts/check.mjs",
     "record:contract": "node scripts/contract.mjs --record",
     "check:upstream": "node scripts/check.mjs --upstream",
     "check:parity": "node scripts/check-parity.mjs",
     "prepack": "npm run check && npm test",
-    "sync:snapshot": "node scripts/sync-snapshot.mjs"
+    "sync:snapshot": "node scripts/sync-snapshot.mjs",
+    "test:tui": "node --test tui/test/*.test.mjs",
+    "check:tui": "node tui/scripts/check-manifest.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-base": ">=0.2.2-rc.1",

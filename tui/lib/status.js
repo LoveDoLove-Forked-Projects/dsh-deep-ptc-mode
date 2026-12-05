@@ -1,0 +1,23 @@
+// The prompt-line status field: the task's acceptance progress and how many decisions wait.
+//
+// The status line is display-only; the keys live on the panels and the /ptc-* commands.
+
+export function installStatus(ctx, config, runtime) {
+  let status;
+  try { status = ctx.get('tuiStatus', false); } catch { status = undefined; }
+  if (status === undefined || typeof status.set !== 'function') return () => {};
+  let dispose;
+  let last = '';
+  const update = () => {
+    const view = runtime.view;
+    const brief = view?.brief;
+    const text = !brief?.available ? '' : 'PTC ' + brief.acceptance.done + '/' + brief.acceptance.total + (view.waiting ? ' · 待处理 ' + view.waiting : '');
+    if (text === last) return;
+    last = text;
+    try { dispose?.(); } catch { /* older key */ }
+    dispose = text === '' ? undefined : status.set('deep-ptc', text);
+  };
+  const off = runtime.subscribe(update);
+  update();
+  return () => { off(); try { dispose?.(); } catch { /* already gone */ } };
+}
