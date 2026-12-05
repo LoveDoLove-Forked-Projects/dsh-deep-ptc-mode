@@ -285,6 +285,76 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
       message ? h('p', { className: 'dpt-cc-errors', role: 'alert' }, message) : null);
   }
 
+  // ---- One change to a confirmed task: revoke or replace it, with the items that only served it -----
+
+  const CHANGE_SECTION = { goal: 'briefGoal', constraint: 'briefConstraint', acceptance: 'briefAcceptance', context: 'briefContext', question: 'briefQuestion' };
+
+  function ChangeRow({ row, target, checked, locked, onToggle, settled, applied, cancelled, t }) {
+    // Only the target is fixed: the user named it. Every other existing row is a dependent the user
+    // may keep, and the added rows are new items the replacement needs.
+    const dependent = row.id !== undefined && row.id !== target;
+    const outcome = settled ? (cancelled ? 'unchanged' : applied?.kept?.includes(row.id) ? 'kept' : row.action === 'add' ? 'added' : row.action === 'replace' ? 'replaced' : 'removed') : undefined;
+    return h('li', { className: 'dpt-tb-item', 'data-basis': 'confirmed', 'data-change': row.action,
+      'data-status': row.action === 'remove' ? 'dropped' : 'open' },
+    dependent && !settled ? h('button', { type: 'button', role: 'checkbox', className: 'dpt-tb-check', 'aria-checked': checked,
+      disabled: locked, 'aria-label': t('briefChangeDependentToggle'), onClick: () => onToggle(row.id) }, checked ? h(Tick) : null) : null,
+    h('span', { className: 'dpt-tb-id' }, row.id ?? t('briefChangeNewItem')),
+    h('div', { className: 'dpt-tb-main' },
+      h('span', { className: 'dpt-tb-text' }, row.text),
+      row.action === 'replace' ? h('span', { className: 'dpt-tb-quote' }, '→ «' + row.next + '»') : null,
+      row.because ? h('span', { className: 'dpt-tb-quote' }, tf(t, 'briefChangeBecause', { text: row.because })) : null),
+    h('span', { className: 'dpt-tb-tail' }, settled
+      ? h('span', { className: 'dpt-tb-basis', 'data-chip': ['kept', 'unchanged'].includes(outcome) ? 'inferred' : outcome === 'removed' ? 'declined' : 'done' },
+        t(outcome === 'kept' ? 'briefChangeRowKept' : outcome === 'unchanged' ? 'briefChangeRowUnchanged'
+          : outcome === 'added' ? 'briefChangeRowAdded' : outcome === 'replaced' ? 'briefChangeRowReplaced' : 'briefChangeRowRemoved'))
+      : h('span', { className: 'dpt-tb-basis', 'data-chip': 'confirmed' }, t(CHANGE_SECTION[row.section] ?? 'briefChangeNewItem'))));
+  }
+
+  /** The change card: what the model proposes to revoke or replace, ticked dependents, one click to apply.
+   *  A settled change stays in place as the receipt of what changed and what the user kept. */
+  function ChangeCard({ row, state, sessionId, run, t }) {
+    const change = row.change ?? {};
+    const rows = Array.isArray(change.rows) ? change.rows : [];
+    const applied = row.applied ?? {};
+    const [kept, setKept] = React.useState([]);
+    const [busy, setBusy] = React.useState(false);
+    const [message, setMessage] = React.useState('');
+    const live = !row.settled && row === state.versions?.at(-1) && typeof run === 'function';
+    const ref = useCardReceipts(sessionId, live ? ['brief-change:' + change.id] : []);
+    const target = rows.find(item => item.id === change.target) ?? rows[0];
+    const kind = change.kind === 'replace' ? 'replace' : 'revoke';
+    const toggle = id => setKept(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id]);
+    const act = async payload => {
+      setBusy(true); setMessage('');
+      try {
+        const error = commandError(await run({ ...payload, proposal: change.id, rev: state.rev }), t);
+        if (error) setMessage(error);
+      } catch (error) { setMessage(String(error?.message ?? error)); } finally { setBusy(false); }
+    };
+    const dependents = rows.filter(item => item.id !== undefined && item.id !== change.target);
+    return h('section', { ref, className: 'dpt-cc dpt-tb', 'data-family': 'task', 'data-change': kind,
+      'data-archived': live ? undefined : 'settled', 'aria-label': t('briefTitle') },
+    h(Head, { icon: 'brief', kicker: t('briefTitle') + ' · ' + t(kind === 'replace' ? 'briefChangeReplace' : 'briefChangeRevoke'),
+      title: change.title || target?.text || t('briefChangeRevoke'),
+      sub: live ? (change.question || t('briefChangeQuestion'))
+        : t(row.outcome === 'cancelled' ? 'briefChangeDeclinedNote' : 'briefChangeAppliedNote'),
+      pill: live ? { phase: 'question', text: t('briefChangePending') }
+        : { phase: 'archived', text: t(row.outcome === 'cancelled' ? 'briefChangeDeclined' : 'briefChangeApplied') }, t }),
+    h('div', { className: 'dpt-cc-body dpt-tb-body' },
+      h('ol', { className: 'dpt-tb-items' }, ...rows.map(item => h(ChangeRow, { key: item.id ?? item.section + ':' + item.text, row: item,
+        target: change.target, checked: !kept.includes(item.id), locked: busy, onToggle: toggle, settled: !live,
+        applied, cancelled: row.outcome === 'cancelled', t }))),
+      live && dependents.length > 0 ? h('p', { className: 'dpt-cc-note' }, t('briefChangeDependentNote')) : null,
+      !live && Array.isArray(applied.kept) && applied.kept.length > 0 ? h('p', { className: 'dpt-cc-note' }, tf(t, 'briefChangeKeptNote', { ids: applied.kept.join(' ') })) : null),
+    message ? h('p', { className: 'dpt-cc-errors', role: 'alert' }, message) : null,
+    live ? h('footer', { className: 'dpt-cc-foot' }, h('div', { className: 'dpt-cc-actions' },
+      h('button', { type: 'button', className: 'dpt-cc-btn', 'data-ghost': '', disabled: busy,
+        onClick: () => { void act({ op: 'proposal-cancel' }); } }, t('briefChangeCancel')),
+      h('button', { type: 'button', className: 'dpt-cc-btn', 'data-primary': '', disabled: busy,
+        onClick: () => { void act({ op: 'proposal-apply', keep: kept }); } },
+      t(kind === 'replace' ? 'briefChangeConfirmReplace' : 'briefChangeConfirmRevoke')))) : null);
+  }
+
   // ---- Receipts ---------------------------------------------------------------------------------
 
   function CompletedReceipt({ row, sessionId, t }) {
@@ -333,11 +403,15 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
     if (!record || !Number.isSafeInteger(record.rev) || !Array.isArray(record.items)) return {};
     const pending = record.items.filter(item => item && item.status === 'open' && item.basis !== 'confirmed');
     const head = pending[0];
+    const change = record.proposal && Array.isArray(record.proposal.rows)
+      ? { id: record.proposal.id, title: record.proposal.title || (record.proposal.rows.find(row => row.id === record.proposal.target)?.text ?? '') }
+      : undefined;
     return { payload: {
       rev: record.rev, anchor: record.anchor ?? record.rev, turn: record.updatedTurn ?? 0,
       title: (record.items.find(item => item.section === 'goal') ?? record.items[0])?.text ?? '',
-      queue: pending.map(item => item.id), settled: !head || !!record.revising || !!record.completed,
+      queue: pending.map(item => item.id), settled: (!head && !change) || !!record.revising || !!record.completed || !!record.changeSettled,
       ...(head ? { item: { id: head.id, section: head.section, text: head.review?.question ?? head.text } } : {}),
+      ...(change ? { change } : {}),
     } };
   }
 
@@ -366,6 +440,7 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
       h('div', { className: 'dpt-cc-body' },
         h('p', { className: 'dpt-cc-note' }, t('briefDegradedNote')),
         payload.title ? h('p', { className: 'dpt-cc-note' }, payload.title) : null,
+        payload.change ? h('p', { className: 'dpt-cc-note' }, t('briefChangeDegraded') + (payload.change.title ? ' ' + payload.change.title : '')) : null,
         item ? h('p', { className: 'dpt-cc-note' }, t('briefSetQuestion') + ' ' + item.text) : null,
         h('div', { className: 'dpt-cc-actions' },
           h('button', { type: 'button', className: 'dpt-cc-btn', 'data-primary': '', disabled: busy, onClick: reload }, t('briefDegradedRefresh')),
@@ -411,6 +486,7 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
         setFetched(prior => prior?.rev > view.rev ? prior : view) });
     }
     if (row.completed) return h(CompletedReceipt, { row, sessionId, t });
+    if (row.change) return h(ChangeCard, { key: row.change.id + ':' + row.rev, row, state, sessionId, run, t });
     if (!row.round) return h(SnapshotRow, { row, t });
     const latest = row === state.versions.at(-1);
     return h(React.Fragment, null,

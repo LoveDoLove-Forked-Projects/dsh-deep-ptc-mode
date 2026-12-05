@@ -1,5 +1,13 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.6 · 2026-12-05
+
+- Windows、Node 24 上 552 项测试全部通过；WSL（Linux）下 552 项中 551 通过、1 跳过。npm run check 在 win32 下通过。新增 6 项回归：确认卡只应用勾选项（撤销、改写、新增）、取消勾选保留一项、取消变更不改动、更改卡未决时根调用等待且任务卡其他编辑被挡住、完成或放弃任务时结算挂起的更改、撤销无原话出处的推断条目时记录不含 undefined。
+- 虚拟 DSH 2.7.6 真实模型实测（deepseek-flash，High）：模型建卡 → 用户确认 → 用户中途要求「Word 取消、改 Markdown」→ 模型发「更换任务」确认卡（目标 G2；连带 C2/C4/A2 撤销并附原因；A4/K1/K3 同步改写）。界面取消勾选 A5 后点「确认更换」，卡片原地结算为「已更新」，每行显示 更换/撤销/保留；特点卡片里 G2 已是 Markdown、C2/C4/A2 消失、A5 保留，验收 0/4。模型收到「Revoked / Reworded / Kept」通知后停止 Word 相关工作。过程中发现并修复一处真实缺陷：结算记录带 undefined 时宿主拒绝写入（撤销无原话出处的推断条目），改为省略该字段并加回归。
+- 未覆盖：桌面通知窗与 DSH Go 上这张卡只有决策契约的单元测试，未在真机点击；原卡重拟也只有单元测试。
+
+552 tests passed on Windows with Node 24 (551 passed and 1 skipped on WSL/Linux), and npm run check passed on win32. Six new regressions cover applying only the ticked rows, keeping one by clearing its tick, cancelling without change, the root call waiting while the card is open (and other brief edits refused), settling a waiting card when the task finishes, and records carrying no undefined. A real-model virtual DSH run filed the brief, switched Word to Markdown mid-way, cleared one tick, confirmed, and the brief updated while the model stopped the old task. The desktop notice and DSH Go confirmation were covered by unit tests only.
+
 ## 2.7.5 · 2026-12-04
 
 - Windows、Node 24 上 546 项测试通过，`npm run check` 通过。回归覆盖实际事件构建、过期投影、迟到的刷新响应、项目提案和批次回执、会话重连、点击超时、根调用失败与后续调用。两条核心回归在 2.7.4 上先确认失败。

@@ -312,3 +312,46 @@ test('a node without its record and without a projection still renders nothing',
   try { assert.equal(shown(view), 'null'); } finally { await act(async () => view.unmount()); }
 });
 
+test('a change card ticks the dependents it would take and applies the ones left ticked', async () => {
+  const f = fixture();
+  const entry = f.slots.get('conversation.chat.node#deep-ptc-task-brief');
+  const change = { v: 1, id: 'p5', kind: 'revoke', target: 'G2', title: 'Drop the second task', question: '', rows: [
+    { id: 'G2', section: 'goal', text: 'Second task', action: 'remove' },
+    { id: 'C1', section: 'constraint', text: 'Only for the second task', action: 'remove', because: 'It only served that task' },
+    { section: 'acceptance', text: 'New check', action: 'add' },
+  ] };
+  const row = (overrides = {}) => ({ change, anchor: 5, rev: 5, turn: 5, settled: false, ...overrides });
+  const base = brief({ rev: 5, items: [item({ id: 'G1', text: 'First' }), item({ id: 'G2', text: 'Second task', basis: 'confirmed' }),
+    item({ id: 'C1', section: 'constraint', text: 'Only for the second task', basis: 'confirmed' })], versions: [row()] });
+  const render = state => React.createElement(entry.render, { ...entry.slot.inject('deep'), node: { data: { anchor: '5' } },
+    useProjection: key => key === 'deepPtcBrief' ? state : undefined });
+  let view;
+  await act(async () => { view = Renderer.create(render(base)); });
+  try {
+    const boxes = () => view.root.findAll(node => node.type === 'button' && node.props.role === 'checkbox');
+    assert.equal(boxes().length, 1, 'the target is fixed; only the dependent can be kept');
+    assert.equal(boxes()[0].props['aria-checked'], true);
+    await act(async () => boxes()[0].props.onClick());
+    assert.equal(boxes()[0].props['aria-checked'], false);
+    assert.match(shown(view), /briefChangeDependentNote/u);
+    assert.match(shown(view), /briefChangeBecause/u);
+    await act(async () => buttons(view, 'briefChangeConfirmRevoke')[0].props.onClick());
+    assert.deepEqual(JSON.parse(f.calls.at(-1)[1].slice('/deep-ptc-brief '.length)),
+      { op: 'proposal-apply', keep: ['C1'], proposal: 'p5', rev: 5 });
+    // Settled in place: each row says what happened, including what the user kept.
+    const settled = brief({ rev: 6, items: [item({ id: 'G1', text: 'First' })], versions: [row({ rev: 6, settled: true, outcome: 'applied',
+      applied: { removed: [{ id: 'G2' }], replaced: [], added: [{ id: 'A2' }], kept: ['C1'] } })] });
+    await act(async () => view.update(render(settled)));
+    assert.equal(buttons(view, 'briefChangeConfirmRevoke').length, 0);
+    assert.equal(boxes().length, 0);
+    assert.match(shown(view), /briefChangeApplied/u);
+    assert.match(shown(view), /briefChangeRowKept/u);
+    assert.match(shown(view), /briefChangeKeptNote/u);
+    // Declined: the card stays where it was, and no row claims a change that never happened.
+    const declined = brief({ rev: 7, items: base.items, versions: [row({ rev: 7, settled: true, outcome: 'cancelled' })] });
+    await act(async () => view.update(render(declined)));
+    assert.match(shown(view), /briefChangeDeclined/u);
+    assert.match(shown(view), /briefChangeRowUnchanged/u);
+    assert.doesNotMatch(shown(view), /briefChangeRowRemoved/u);
+  } finally { await act(async () => view.unmount()); }
+});

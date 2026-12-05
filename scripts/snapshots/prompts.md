@@ -300,6 +300,7 @@ Write a tailored question for each proposed task item. When you can draft multip
 - Answers the user gave on a question card or a card button are their words too: quote the chosen option or typed text.
 - Mark spans with no task content (greetings, filler, thanks) with skip. The result lists any unfiled text: file it or skip it, so every clause is accounted for.
 - When the user changes their mind, edit or remove the item. Items the user confirmed change only at the user's request.
+- When the user revokes or replaces a task mid-way (they no longer want it, or want a different one), call task_brief action=change instead of update: give that item as target, the replacement wording, and every constraint or acceptance item that only served it, each with because: why it goes with it. The user confirms on a card and may keep any of them. update cannot reword or remove a confirmed item.
 - Put an unresolved point in a question item and ask about it with ask_user.
 - Verify as you go. When a step of work is done, prove the acceptance items it satisfies and mark exactly those done with task_brief update done: [...]. Do not hold acceptance for the end of the round: the open items are the work still owed, and keeping that list short keeps the card manageable.
 - New work mid-task. When the user adds or changes a task while you are working, file the new goal together with its acceptance criteria into the same brief with task_brief update. Acceptance is added whenever a task arrives, never only in the first round; a goal whose outcome can be checked and has no acceptance item is incomplete.
@@ -1095,7 +1096,7 @@ Load the full instructions for a skill. Call it before acting on a task that nam
 
 <!-- piece: Tool task_brief (brief-tool) -->
 ````text
-File the user's goals, constraints, acceptance criteria, context and open questions into this conversation's task brief, the checklist you work and verify against. update adds or rewords items and marks verified items done; when the user adds a task mid-way, file it with its acceptance criteria too, not only in the first round. Write each item’s question in the user’s language; offer usable versions with exact text, labels and consequences whenever more than one draft makes sense (quote the user verbatim, or mark inferred), marks items done, removes items and skips text with no task content; it returns any unfiled text. clarify asks the user to choose between plausible interpretations before any item is filed. read returns the brief with coverage; source returns a user message's original text, including condensed ones, in 6000-character pages; the reply names the next offset. assign sends a structured task card to one of your continuable direct subagents using its name or id from list_agents. Include only that child’s scope, constraints and acceptance criteria. report (subagents only) passes what the user told you directly to the parent as an internal card. complete archives the finished (or dropped) task to the project cards and empties the brief for the next task.
+File the user's goals, constraints, acceptance criteria, context and open questions into this conversation's task brief, the checklist you work and verify against. update adds or rewords items and marks verified items done; when the user adds a task mid-way, file it with its acceptance criteria too, not only in the first round. change proposes revoking or replacing a task the user already confirmed mid-way (one they no longer want, or a different approach): list the target, the replacement wording, and every constraint or acceptance item that only served it with because: why it goes with it; the user confirms on a card and may keep any of them. update cannot reword or remove a confirmed item. Write each item’s question in the user’s language; offer usable versions with exact text, labels and consequences whenever more than one draft makes sense (quote the user verbatim, or mark inferred), marks items done, removes items and skips text with no task content; it returns any unfiled text. clarify asks the user to choose between plausible interpretations before any item is filed. read returns the brief with coverage; source returns a user message's original text, including condensed ones, in 6000-character pages; the reply names the next offset. assign sends a structured task card to one of your continuable direct subagents using its name or id from list_agents. Include only that child’s scope, constraints and acceptance criteria. report (subagents only) passes what the user told you directly to the parent as an internal card. complete archives the finished (or dropped) task to the project cards and empties the brief for the next task.
 
 {
   "type": "object",
@@ -1180,7 +1181,47 @@ File the user's goals, constraints, acceptance criteria, context and open questi
     },
     "title": {
       "type": "string",
-      "description": "assign: assignment title. report: the user’s request in one line."
+      "description": "assign: assignment title. report: the user’s request in one line. change: the card title, e.g. 把「导出 PDF」换成「导出 Word」."
+    },
+    "question": {
+      "type": "string",
+      "description": "change: the question the confirmation card asks, in the user’s language."
+    },
+    "target": {
+      "type": "string",
+      "description": "change: the item the user revoked or replaced (G2, C3, …)."
+    },
+    "changes": {
+      "type": "array",
+      "description": "change: 1–40 rows. An existing id with text is reworded, without text revoked. A row without an id adds an item (section + text). Every dependent row needs because: why it only served the target.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Existing item id to revoke or reword."
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "constraint",
+              "acceptance",
+              "context"
+            ],
+            "description": "New rows: goal, constraint, acceptance or context."
+          },
+          "text": {
+            "type": "string",
+            "description": "The replacement wording, or the text of a new item."
+          },
+          "because": {
+            "type": "string",
+            "description": "Why this item only served the revoked/replaced task; the card shows it."
+          }
+        }
+      }
     },
     "child": {
       "type": "string",
@@ -1195,7 +1236,8 @@ File the user's goals, constraints, acceptance criteria, context and open questi
         "clarify",
         "complete",
         "assign",
-        "report"
+        "report",
+        "change"
       ]
     },
     "status": {

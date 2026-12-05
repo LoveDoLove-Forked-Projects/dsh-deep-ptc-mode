@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.6 — 2026-12-05
+
+- **任务卡可以中途撤销或更换一项任务了**：以前模型既不能改写、也不能撤销你确认过的任务，只能由你自己去管理卡里删。现在你说「第二件事不做了」或「换成另一种做法」时，模型调用新的 task_brief action=change 发一张「撤销/更换」确认卡：列出目标，以及只服务于它的约束和验收标准（每条附原因），逐项默认勾选，取消勾选就保留该项；点「确认撤销/确认更换」后卡片原地结算、任务卡才更新，模型收到变更通知再按新版继续，点「取消」则任务卡不变。更换时可在同一张卡里给出新的目标、约束与验收标准。update 仍然不能改写或删除已确认条目，这张卡是唯一通路。
+- **连带影响一并在卡片上处理**：只跟被撤销任务有关的约束与验收会列进卡片并默认勾选，撤销后它们的原话标为「不再需要」，不会又出现在未归档文字里。用户用文字回复而不是点卡时，模型可以在原卡上重拟，不会叠出第二张；更改卡未决期间任务卡的其他编辑被挡住，完成或放弃任务会一并结算这张卡。桌面通知与 DSH Go 也能确认（一次应用全部勾选项；逐项保留在聊天卡片里操作）。
+- **界面**：确认卡沿用任务卡外观，逐行标出「撤销 / 更换 / 新增」、改写后的文字与原因；结算后每行保留最终结果（撤销 / 更换 / 保留 / 新增），并注明你保留了哪些条目。
+- **测试**：新增 6 项回归（只应用勾选项、保留一项、取消不改动、等待期冻结、结束时结算、记录不含 undefined）；Windows 上 552 项测试全部通过（WSL 下 551 通过、1 跳过），npm run check 通过。虚拟 DSH 真实模型实测：建卡 → 中途把 Word 换成 Markdown → 取消勾选保留 A5 → 确认后任务卡里 G2 改为 Markdown、C2/C4/A2 撤销、A4/K1/K3 同步改写、A5 保留，模型收到通知后不再做 Word。
+
+- **A confirmed task can now be revoked or replaced mid-way**: the model could neither reword nor drop a task you had confirmed; only you could remove it from the manage card. When you drop one or switch to another approach, the model now calls the new task_brief action=change and posts a revoke/replace confirmation card. It lists the target and every constraint and acceptance item that only served it, each with a reason; rows start ticked, and clearing a tick keeps one. The brief changes only after you confirm, and the card settles in place; cancelling leaves it as it was. A replacement can bring its new goals, constraints and acceptance on the same card. update still cannot reword or remove a confirmed item.
+- **Dependents handled on the same card**: constraints and acceptance items that only served the withdrawn task are listed and ticked, and their original wording is marked as no longer needed instead of returning as unfiled text. A text reply instead of a click lets the model redraft the same card rather than stack a second one; other brief edits wait while the card is open, and finishing or abandoning the task settles it. The desktop notice and DSH Go can confirm it too (one confirmation applies every ticked row; per-row keeping is on the chat card).
+- **Tests**: 6 new regressions (only ticked rows apply, keeping one, cancelling without change, the wait freezing other edits, settling on completion, records with no undefined); 552 tests passed on Windows (551 passed, 1 skipped under WSL), npm run check passed. A real-model virtual DSH run filed the brief, switched Word to Markdown mid-way, cleared one tick to keep it, confirmed, and the brief updated while the model stopped the old task.
+
 ## 2.7.5 — 2026-12-04
 
 - 模块化提示词只追加变化：系统提示词在两次压缩之间保持不变，功能、模式、项目卡、任务卡、提醒和 Skill 目录的改动以变化说明追加在末尾，不再改写前文，前缀缓存不再因此失效。压缩后的第一次请求统一重排，每个模块只留一份最新版本。Skill 的去留改为压缩时在输入框上方的卡片里决定，保留的 Skill 以最新版本补回。项目卡和任务卡的 `action=history` 回查随之取消。
