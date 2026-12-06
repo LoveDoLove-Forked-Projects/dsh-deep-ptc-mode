@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.8 — 2026-12-06
+
+- **没点卡片就发新消息，旧卡立即算「未回答」**：提问卡或确认卡还在等你回答时，你直接在聊天框里补充一句，不用先点卡——那张卡立即结算为「未回答」，卡片上的按钮和选项全部失效；你的消息按「选了其他并补充说明」处理，模型据此重新提问。覆盖 ask_user 提问卡、ui_card 通用交互卡（含深度睡眠确认卡）、任务卡审阅/更换卡、项目提案卡；插件自己的内部消息（Skill 目录、卡片回答、压缩重写）不会误触发。网页端旧卡显示「未回答」并置为只读，任务卡审阅/更换卡同样只读；TUI 侧栏与对话框不再等待旧卡。
+- **TUI 版精简**：按长期策略（项目卡 R34），TUI 版（dsh-deep-ptc-tui）删除深度创造模式与虚拟 DSH——TUI 组合不再装配深度创造的预设行与工具，侧栏状态面板与 tui/README 移除虚拟 DSH 说明；主包（桌面/网页）保留这两项。
+- **验证**：主包新增 7 项回归、TUI 新增 1 项视图测试；WSL 560 项测试 559 通过、1 跳过；Windows 本地副本 560 项全部通过；TUI 8 项通过；win32 npm run check 通过（重录 2.7.8 contract）。真实模型（虚拟 DSH）与真实 TTY 的验证见测试报告。
+
+- **Writing a message instead of clicking a card settles it as unanswered**: while a question or confirmation card waits, a message typed straight into the chat no longer has to come after a click. That card settles as unanswered at once and its buttons and options stop working; the message counts as "other, with a note", and the model re-asks from it. It covers ask_user question cards, ui_card interactive cards (including the deep-sleep confirmation), task brief review/change cards and project proposals; the plugin's own messages (skill catalog, card answers, compaction rewrites) never trigger it. On the web the old card shows "Not answered" and is read-only, as are the brief review/change cards; the TUI panel and dialogs stop waiting on it too.
+- **TUI trimmed**: by long-term policy (project card R34) the TUI package (dsh-deep-ptc-tui) drops deep creative mode and the virtual DSH: the TUI composition no longer mounts the creative preset row or its tools, and the side panel and tui/README lose the virtual DSH section; the normal desktop/web package keeps both.
+- **Verification**: 7 new main regressions and 1 new TUI view test; 559 of 560 tests passed on WSL (1 skipped); all 560 passed on a Windows-local copy; 8 TUI tests passed; win32 npm run check passed after re-recording the 2.7.8 contract. Real-model (virtual DSH) and real-TTY evidence is in the test report.
+
 ## 2.7.7 — 2026-12-05
 
 - **修复 [#73](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/73)**：项目卡镜像发布改为逐个目标 best-effort。当前会话的写入仍然严格校验；其他会话的镜像如果已经断开或不可写，只记一条警告，不再让当前会话的项目卡命令整体失败。新增回归覆盖「断开」和「不可写」两类目标（原实现两类都会抛错，issue 建议的只忽略 detached 方案也不覆盖不可写）。

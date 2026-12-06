@@ -1,5 +1,12 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.8 · 2026-12-06
+
+- 主包新增 7 项回归：监听模块只对真实用户消息（source.kind=user，且不是重写）结算，卡片回答与非 Deep PTC 会话不触发；卡片新增 `unanswered` 终止阶段，`archivedReason` 与客户端都判为不可再操作；任务卡审阅结算 `reviewSettled`，下一轮审阅记录按 rev 清除；更换卡 `unanswered` 撤回提案、不可再 apply；深度创造仅桌面/网页（creativeLabEnabled 按 surface 关闭，TUI 组合不装配预设行与工具）。TUI 新增 1 项视图测试（`reviewSettled` 透传，待确认项保留给重问）。
+- WSL 560 项测试 559 通过、1 跳过；Windows 本地副本 560 项全部通过（0 跳过）；TUI 包 8 项纯逻辑测试通过；win32 npm run check 通过（重录 2.7.8 contract）。
+- 虚拟 DSH 真实模型验证（DeepSeek-V4.1-Flash，2.7.8 包）：ask_user 发出「导出用 PDF 还是 Word？」并等待；不点卡片直接发「我改主意了，用 Markdown」后，旧卡显示「未回答」、三个选项全部 disabled，消息标记「已注入上下文」；模型据此重新整理并重问。
+- 真实 TTY（dsh-TUI 0.20.2 + 2.7.8/2.7.8-tui 内核）：模型用 ask_user 发卡后，原生对话框出现「PDF / Word」选项；Esc 关掉旧卡并输入「我改主意了，用 Markdown」，模型收到补充后重问（第二轮对话框出现新的导出选项），旧卡不再弹出；侧栏状态行显示 PTC 0/0。TUI 精简后不再装配深度创造行/工具，状态面板与 tui/README 无虚拟 DSH 段。
+
 ## 2.7.7 · 2026-12-05
 
 - WSL（Linux、Node 24）下主包 553 项测试 552 通过、1 跳过。新增 #73 回归：项目卡镜像目标已断开或不可写时，当前会话的项目卡命令仍然成功并完成镜像，只有该目标被跳过；原实现两类都会抛错。

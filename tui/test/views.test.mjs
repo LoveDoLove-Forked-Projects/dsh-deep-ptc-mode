@@ -76,3 +76,9 @@ test('sleep, skills and the composed waiting count', () => {
   assert.equal(view.balance.available, false);
   assert.match(view.balance.note, /2\.7\.4/u);
 });
+
+test('a settled review keeps its marker and is no longer the pending card', () => {
+  const view = briefView({ rev: 2, items: [item('G1', 'goal', '做导出')], messages: [], reviewSettled: { rev: 2, at: 1 } });
+  assert.equal(view.reviewSettled.rev, 2);
+  assert.equal(view.pending.id, 'G1', 'the item stays in the brief for the re-ask');
+});

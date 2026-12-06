@@ -777,3 +777,47 @@ test('a change that revokes an inferred item records no undefined', () => {
   assertNoUndefined(applied);
   assert.deepEqual(after.items, []);
 });
+
+test('a review the user writes past is marked unanswered, and the next review clears it', async () => {
+  const host = fakeHost();
+  await install(host.ctx, host.records);
+  const agent = { session: host.session('brief-unanswered'), steer: () => {} };
+  const session = agent.session;
+  session.append('turn/start', { turn: 1 });
+  host.say(session, '做一个导出功能，用 PDF。');
+  const tool = briefToolDefinition();
+  await tool.execute({ action: 'update', items: [
+    { section: 'goal', text: '做导出', quote: '做一个导出功能' },
+    { section: 'acceptance', text: '导出成功', quote: '用 PDF' },
+  ] }, { agent });
+  const run = payload => host.handlers.get(BRIEF_COMMAND)({ agent, rawInput: JSON.stringify(payload) });
+  const state = host.state(session);
+  const settled = await run({ op: 'unanswer', rev: state.rev });
+  assert.equal(settled.kind, 'success');
+  const after = host.state(session);
+  assert.equal(after.reviewSettled.rev, after.rev, 'the card records that the user wrote instead');
+  assert.equal(briefView(after).reviewSettled.rev, after.rev);
+  assert.equal(after.items.length, state.items.length, 'no item is confirmed or removed by writing');
+  // The model's next review record supersedes the closed card; the new review is answerable again.
+  await tool.execute({ action: 'update', items: [{ section: 'constraint', text: '用 PDF/A', quote: '用 PDF' }] }, { agent });
+  const next = host.state(session);
+  assert.equal(next.reviewSettled, undefined, 'a newer review clears the settled card');
+  assert.ok(next.items.some(item => item.text === '用 PDF/A'));
+});
+
+test('a change card the user writes past is settled unanswered and its proposal is withdrawn', async () => {
+  const host = fakeHost();
+  await install(host.ctx, host.records);
+  const { agent, session, tool, run } = await confirmedChangeBrief(host, 'brief-change-unanswered');
+  await tool.execute({ action: 'change', target: 'G2', changes: [{ id: 'A1', because: '只验证第二个任务' }] }, { agent });
+  const open = host.state(session);
+  assert.equal((await run({ op: 'unanswer', rev: open.rev })).kind, 'success');
+  const after = host.state(session);
+  assert.equal(after.proposal, undefined, 'the proposal is withdrawn, not applied');
+  assert.equal(briefView(after).proposal, undefined);
+  const row = after.versions.find(version => version.change);
+  assert.equal(row.settled, true);
+  assert.equal(row.outcome, 'unanswered');
+  assert.deepEqual(after.items.map(item => item.id), ['G1', 'G2', 'C1', 'A1'], 'writing instead changes no item');
+  assert.equal((await run({ op: 'proposal-apply', proposal: open.proposal.id, rev: after.rev, keep: [] })).kind, 'error', 'the withdrawn card cannot be applied later');
+});

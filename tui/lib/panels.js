@@ -27,7 +27,10 @@ export function briefMarkdown(view) {
   const lines = [];
   lines.push('**' + (brief.title || '本次任务') + '**');
   lines.push('验收 ' + brief.acceptance.done + '/' + brief.acceptance.total + ' · rev ' + brief.rev + (brief.revising ? ' · 修订中' : ''));
-  if (brief.pending) {
+  if (brief.reviewSettled) {
+    lines.push('');
+    lines.push('**未回答** 你在聊天里补充了信息；这张卡不可再操作，模型会据此重新提问。');
+  } else if (brief.pending) {
     lines.push('');
     lines.push('**待确认** ' + brief.pending.id + '：' + truncate(oneLine(brief.pending.text), 80));
     if (brief.pending.question) lines.push('> ' + truncate(oneLine(brief.pending.question), 120));
@@ -90,9 +93,6 @@ export function statusMarkdown(view) {
     lines.push((view.sleep.on ? '已开启' : '关闭') + ' · ' + (view.sleep.phase || 'idle'));
     if (view.sleep.objective) lines.push('> ' + truncate(oneLine(view.sleep.objective), 120));
   } else lines.push('不可用（Deep PTC 未启用）');
-  lines.push('', '### 虚拟 DSH');
-  if (view.virtual?.available) lines.push((view.virtual.state || '未知') + (view.virtual.detail ? ' · ' + view.virtual.detail : ''));
-  else lines.push('TUI 版不加载虚拟 DSH（桌面/网页专用）。');
   lines.push('', '### 余额');
   lines.push(view.balance?.note ?? '余额查询在 2.7.4 起已下线');
   lines.push('', '### 等待项');

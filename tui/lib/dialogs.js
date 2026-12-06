@@ -36,7 +36,7 @@ export function createDialogs(ctx, config, runtime) {
     const view = runtime.view;
     const brief = view?.brief;
     const item = brief?.pending;
-    if (!brief || !item) return false;
+    if (!brief || !item || brief.reviewSettled) return false;
     const signature = 'review|' + item.id + '|' + brief.rev + '|' + item.text;
     if (!force && isDismissed(signature)) return false;
     if (force) dismissedSet().delete(signature);

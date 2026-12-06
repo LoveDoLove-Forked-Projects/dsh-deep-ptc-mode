@@ -1,7 +1,7 @@
 // Pure views of the Deep PTC projections for the terminal: no host service, no React.
 //
 // The TUI adapter reads the same session projections the web client reads (brief, project, cards,
-// sleep, skills, virtual DSH) and turns them into one small, stable snapshot per session so the
+// sleep, skills) and turns them into one small, stable snapshot per session so the
 // panels and dialogs never touch projection internals.
 
 export const KEYS = Object.freeze({
@@ -10,7 +10,6 @@ export const KEYS = Object.freeze({
   cards: 'deepPtcCards',
   sleep: 'deepPtcSleep',
   skills: 'deepPtcSkills',
-  virtual: 'deepPtcVirtual',
 });
 
 export const SECTIONS = ['goal', 'constraint', 'acceptance', 'context', 'question'];
@@ -36,7 +35,7 @@ export function acceptanceOf(items = []) {
 
 /** The brief projection as the terminal sees it. */
 export function briefView(state, sessionId = '') {
-  if (state === null || typeof state !== 'object') return { available: false, sessionId, title: '', items: [], groups: [], acceptance: { done: 0, total: 0, open: [] }, pending: undefined, proposal: undefined, rev: 0 };
+  if (state === null || typeof state !== 'object') return { available: false, sessionId, title: '', items: [], groups: [], acceptance: { done: 0, total: 0, open: [] }, pending: undefined, proposal: undefined, reviewSettled: undefined, rev: 0 };
   const items = Array.isArray(state.items) ? state.items : [];
   const live = items.filter(item => item?.status !== 'dropped');
   const groups = SECTIONS.map(section => ({ section, label: SECTION_LABEL[section],
@@ -59,6 +58,7 @@ export function briefView(state, sessionId = '') {
         next: clip(row.next, 160), because: clip(row.because, 120), target: row.id === state.proposal.target,
       })) : [],
     } : undefined,
+    reviewSettled: state.reviewSettled && typeof state.reviewSettled === 'object' ? { rev: state.reviewSettled.rev } : undefined,
     finished: checks.length > 0 && checks.every(item => item.status === 'done'),
   };
 }
@@ -133,12 +133,6 @@ export function skillsView(state) {
   return { available: true, active: state.active !== false, phase: text(state.phase), skills };
 }
 
-export function virtualView(state) {
-  if (state === null || typeof state !== 'object') return { available: false, state: '', detail: '' };
-  return { available: true, state: text(state.state ?? state.status), detail: clip(state.detail ?? state.message, 120),
-    usesLeft: Number.isSafeInteger(state.uses_left) ? state.uses_left : undefined };
-}
-
 /** One snapshot for every panel and dialog. */
 export function composeView(values = {}, sessionId = '') {
   const brief = briefView(values[KEYS.brief], sessionId);
@@ -146,8 +140,7 @@ export function composeView(values = {}, sessionId = '') {
   const cards = cardsView(values[KEYS.cards]);
   const sleep = sleepView(values[KEYS.sleep]);
   const skills = skillsView(values[KEYS.skills]);
-  const virtual = virtualView(values[KEYS.virtual]);
-  return { sessionId, brief, project, cards, sleep, skills, virtual,
+  return { sessionId, brief, project, cards, sleep, skills,
     balance: { available: false, note: '余额查询在 2.7.4 起已下线' },
     waiting: (brief.pending ? 1 : 0) + (brief.proposal ? 1 : 0) + (project.pending ? 1 : 0) + (cards.latest ? 1 : 0) };
 }

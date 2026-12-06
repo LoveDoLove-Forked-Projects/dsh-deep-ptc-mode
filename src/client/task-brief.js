@@ -131,6 +131,8 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
     const items = itemsOf(state);
     const messages = Array.isArray(state?.messages) ? state.messages : [];
     const readOnly = typeof run !== 'function';
+    const reviewSettled = state?.reviewSettled;
+    const reviewLocked = !readOnly && reviewSettled !== undefined;
     const act = async (payload, okKey) => {
       setBusy(true);
       try {
@@ -147,11 +149,12 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
     const unfiled = messages.reduce((sum, row) => sum + row.unfiled.length, 0);
     const sub = [tf(t, 'briefCount', { count: items.length }), inferred ? tf(t, 'briefInferredCount', { count: inferred }) : '',
       unfiled ? tf(t, 'briefUnfiledCount', { count: unfiled }) : '', condensed ? tf(t, 'briefCondensedCount', { count: condensed }) : ''].filter(Boolean).join(' · ');
-    const pill = pending ? { phase: 'question', text: tf(t, 'briefPendingCount', { count: pending }) }
+    const pill = reviewLocked ? { phase: 'archived', text: t('briefUnanswered') }
+      : pending ? { phase: 'question', text: tf(t, 'briefPendingCount', { count: pending }) }
       : acceptance.total ? { phase: acceptance.done === acceptance.total ? 'stopped' : 'task', text: tf(t, 'briefAcceptanceProgress', acceptance) } : undefined;
     const allDone = acceptance.total > 0 && acceptance.done === acceptance.total;
     return h('section', { className: 'dpt-cc dpt-tb', 'data-family': 'task', 'data-compact': compact ? '' : undefined, 'data-bare': bare ? '' : undefined, 'data-readonly': readOnly ? '' : undefined, 'aria-label': t('briefTitle') },
-      h(Head, { icon: 'brief', kicker: t('briefTitle') + ' · ' + t(readOnly ? 'briefArchived' : 'briefInProgress'), title: titleOf(state) || t('briefTitle'), sub, pill, t }),
+      h(Head, { icon: 'brief', kicker: t('briefTitle') + ' · ' + t(readOnly ? 'briefArchived' : reviewLocked ? 'briefUnanswered' : 'briefInProgress'), title: titleOf(state) || t('briefTitle'), sub, pill, t }),
       acceptance.total ? h('div', { className: 'dpt-tb-meter', role: 'progressbar', 'aria-label': t('briefAcceptance'), 'aria-valuemin': 0, 'aria-valuemax': acceptance.total, 'aria-valuenow': acceptance.done },
         h('span', { style: { width: `${(acceptance.done / acceptance.total) * 100}%` } })) : null,
       h('div', { className: 'dpt-cc-body dpt-tb-body' },
@@ -160,7 +163,7 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
           if (rows.length === 0) return null;
           return h('div', { key: section, className: 'dpt-tb-group' },
             h('span', { className: 'dpt-tb-group-label' }, t(SECTION_LABEL[section])),
-            h('ol', { className: 'dpt-tb-items' }, ...rows.map(item => h(ItemRow, { key: item.id + ':' + item.text + ':' + item.status, item, act, busy, readOnly, t }))));
+            h('ol', { className: 'dpt-tb-items' }, ...rows.map(item => h(ItemRow, { key: item.id + ':' + item.text + ':' + item.status, item, act, busy, readOnly: readOnly || reviewLocked, t }))));
         }),
         adding && !readOnly ? h(AddItem, { act, busy, t, onDone: () => setAdding(false) }) : null,
         messages.length > 0 ? h('details', { className: 'dpt-tb-sources' },
@@ -168,7 +171,8 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
           h('ol', { className: 'dpt-tb-msgs', 'aria-label': t('briefSources') },
             ...messages.map(row => h(MessageRow, { key: row.ref, message: row, act, busy, readOnly, t })))) : null),
       message ? h('p', { className: 'dpt-cc-note dpt-tb-status', role: 'status' }, message) : null,
-      readOnly ? null : h('footer', { className: 'dpt-cc-foot' },
+      reviewLocked ? h('p', { className: 'dpt-cc-note dpt-tb-status', role: 'status' }, t('briefReviewUnansweredNote')) : null,
+      readOnly || reviewLocked ? null : h('footer', { className: 'dpt-cc-foot' },
         h('p', { className: 'dpt-cc-note' }, t(allDone ? 'briefReadyToArchive' : condensable ? 'briefCondenseHint' : 'briefFootHint')),
         h('div', { className: 'dpt-cc-actions' },
           dropping ? h('button', { type: 'button', className: 'dpt-cc-btn', 'data-danger': '', disabled: busy, onClick: () => { void act({ op: 'complete', status: 'dropped' }); } }, t('briefDropConfirm'))
@@ -337,13 +341,13 @@ export function createTaskBrief({ React, h, tf, commandError, projectionValue, u
     h(Head, { icon: 'brief', kicker: t('briefTitle') + ' · ' + t(kind === 'replace' ? 'briefChangeReplace' : 'briefChangeRevoke'),
       title: change.title || target?.text || t('briefChangeRevoke'),
       sub: live ? (change.question || t('briefChangeQuestion'))
-        : t(row.outcome === 'cancelled' ? 'briefChangeDeclinedNote' : 'briefChangeAppliedNote'),
+        : t(row.outcome === 'cancelled' ? 'briefChangeDeclinedNote' : row.outcome === 'unanswered' ? 'briefChangeUnansweredNote' : 'briefChangeAppliedNote'),
       pill: live ? { phase: 'question', text: t('briefChangePending') }
-        : { phase: 'archived', text: t(row.outcome === 'cancelled' ? 'briefChangeDeclined' : 'briefChangeApplied') }, t }),
+        : { phase: 'archived', text: t(row.outcome === 'cancelled' ? 'briefChangeDeclined' : row.outcome === 'unanswered' ? 'briefChangeUnanswered' : 'briefChangeApplied') }, t }),
     h('div', { className: 'dpt-cc-body dpt-tb-body' },
       h('ol', { className: 'dpt-tb-items' }, ...rows.map(item => h(ChangeRow, { key: item.id ?? item.section + ':' + item.text, row: item,
         target: change.target, checked: !kept.includes(item.id), locked: busy, onToggle: toggle, settled: !live,
-        applied, cancelled: row.outcome === 'cancelled', t }))),
+        applied, cancelled: row.outcome === 'cancelled' || row.outcome === 'unanswered', t }))),
       live && dependents.length > 0 ? h('p', { className: 'dpt-cc-note' }, t('briefChangeDependentNote')) : null,
       !live && Array.isArray(applied.kept) && applied.kept.length > 0 ? h('p', { className: 'dpt-cc-note' }, tf(t, 'briefChangeKeptNote', { ids: applied.kept.join(' ') })) : null),
     message ? h('p', { className: 'dpt-cc-errors', role: 'alert' }, message) : null,

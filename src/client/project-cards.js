@@ -223,7 +223,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
         h('div', { className: 'dpt-pv-card-titles' },
           h('span', { className: 'dpt-pv-card-title' }, created ? tf(t, 'projectProposalNew', { title }) : tf(t, 'projectProposalChange', { title })),
           proposal.reason ? h('span', { className: 'dpt-pv-meta' }, proposal.reason) : null,
-          settled ? h('span', { className: 'dpt-cc-pill', 'data-phase': 'archived' }, t(outcome === 'approved' ? 'projectProposalApproved' : outcome === 'returned' ? 'briefReturned' : 'projectProposalRejected')) : null),
+          settled ? h('span', { className: 'dpt-cc-pill', 'data-phase': 'archived' }, t(outcome === 'approved' ? 'projectProposalApproved' : outcome === 'returned' ? 'briefReturned' : outcome === 'unanswered' ? 'projectProposalUnanswered' : 'projectProposalRejected')) : null),
         h('span', { className: 'dpt-pv-meta' }, [proposal.id, ...(settled ? [] : [proposal.source === 'guide' ? t('projectGuide') : t('projectChatSource'), proposal.session])].filter(Boolean).join(' · '))),
       !settled && proposal.stale ? h('p', { role: 'status' }, t('projectProposalStale')) : null,
       h('ol', { className: 'dpt-pv-items' },

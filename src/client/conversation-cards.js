@@ -289,11 +289,12 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
   function archivedReason(state, version, latest) {
     if (latest.get(version.id)?.rev !== version.rev) return 'superseded';
     if (version.phase === 'dismissed') return 'dismissed';
+    if (version.phase === 'unanswered') return 'unanswered';
     if (version.turn !== state.turn && !needsDecision(version)) return 'earlier-turn';
     if (version.phase !== 'open') return 'settled';
     return undefined;
   }
-  const ARCHIVE_LABEL = { superseded: 'cardSuperseded', 'earlier-turn': 'cardArchived' };
+  const ARCHIVE_LABEL = { superseded: 'cardSuperseded', 'earlier-turn': 'cardArchived', unanswered: 'cardUnanswered' };
   const closeButton = (t, disabled, onClick) => h('button', { type: 'button', className: 'dpt-cc-close', disabled, 'aria-label': t('cardDismiss'), title: t('cardDismiss'), onClick },
     svg(14, [h('path', { key: 1, d: 'm4.5 4.5 7 7m0-7-7 7', ...stroke })]));
 

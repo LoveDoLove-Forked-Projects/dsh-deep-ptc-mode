@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { creativeAdditions, selectCreativePreset } from '../lib/creative.mjs';
+import { creativeLabEnabled } from '../lib/preset-build.mjs';
 
 const skillExpr = { __jsExpr: "fileURLToPath(new URL('skills/', baseUrl))" };
 
@@ -56,4 +57,11 @@ test('selectCreativePreset prefers the published name', () => {
     { id: 'author', name: '创造模式', description: 'copy' },
   ]);
   assert.equal(chosen.id, 'author');
+});
+
+test('the deep creative lab is desktop/web only: the TUI composition never builds it', () => {
+  assert.equal(creativeLabEnabled({ surface: { get: () => 'desktop' } }), true);
+  assert.equal(creativeLabEnabled({}), true, 'an unspecified surface keeps the existing composition');
+  assert.equal(creativeLabEnabled({ surface: { get: () => 'tui' } }), false);
+  assert.equal(creativeLabEnabled({ surface: { get: () => 'desktop' } }, true), false, 'safe mode still drops it');
 });

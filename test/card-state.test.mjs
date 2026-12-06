@@ -166,3 +166,13 @@ test('question cards take any number of questions, and a batch any number of car
   assert.equal(confirm.issues, undefined);
   assert.equal(confirm.card.summary.length, 40);
 });
+
+test('an unanswered card reports its own reason and cannot take a later answer', () => {
+  let state = fold(blankCards(), turn(1));
+  state = show(state, 'q', readQuestionInput({ title: 'Plan', questions: [{ prompt: 'Which?' }] }).card);
+  const version = latestOf(state, 'q');
+  state = foldCardsState(state, rec(records.phase(version, 'unanswered')));
+  assert.equal(latestOf(state, 'q').phase, 'unanswered');
+  assert.equal(archivedReason(state, latestOf(state, 'q')), 'unanswered');
+  assert.equal(cardsDigest(state).find(row => row.id === 'q').interactive, false);
+});
