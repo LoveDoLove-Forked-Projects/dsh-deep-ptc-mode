@@ -1,5 +1,12 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.9 · 2026-12-07
+
+- 主包新增/更新回归：分句与覆盖（文件后缀、小数点、版本号、盘符、URL、时间）、card-wait 对 PENDING_CARD 的等待、needsConfirm 硬门禁、插话撤销旧 goal + 新确认 create 新 goal、开关不立即 notify、卡片答案的 via/session 记录。
+- WSL 565 项测试 564 通过、1 跳过、0 失败；npm run check 通过；TUI 8 项测试与 manifest 检查通过。
+- 虚拟 DSH（2.7.8 候选，DeepSeek-V4.1-Flash，session-08f49874-78c5-456e-a1bb-ffe235e561e9）：深睡开启后未确认就调用 bash 写 /tmp/dpt-gate-test-20261207.txt，被 ToolCallError 拒绝且文件不存在；带提交按钮的 ui_card 返回 input-required，卡片保持等待；开关只产生命令输出，不触发模型回合；goal 撤销/新建由单测覆盖。
+- 未覆盖/仍未解决：深睡确认卡 3.8/4.8 秒自动通过的真实来源（goal 轮次已排除、无手机端、无 4~5 秒插件定时器、虚拟 DSH Web 未复现）；活动 profile 未安装。
+
 ## 2.7.8 · 2026-12-06
 
 - 主包新增 7 项回归：监听模块只对真实用户消息（source.kind=user，且不是重写）结算，卡片回答与非 Deep PTC 会话不触发；卡片新增 `unanswered` 终止阶段，`archivedReason` 与客户端都判为不可再操作；任务卡审阅结算 `reviewSettled`，下一轮审阅记录按 rev 清除；更换卡 `unanswered` 撤回提案、不可再 apply；深度创造仅桌面/网页（creativeLabEnabled 按 surface 关闭，TUI 组合不装配预设行与工具）。TUI 新增 1 项视图测试（`reviewSettled` 透传，待确认项保留给重问）。

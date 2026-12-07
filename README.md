@@ -1,16 +1,24 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.7.8** / TUI **2.7.8-tui**
+[中文](README.zh.md) · MIT · **2.7.9** / TUI **2.7.9-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.7.8) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.7.8-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.7.9) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.7.9-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. A task you revoke or replace mid-way is first proposed on a confirmation card that lists the constraints and acceptance items that only served it, and applies when you confirm. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.7.9
+
+- **A user message revokes the old goal and hard-blocks writes until a new confirmation**: after a deep-sleep confirmation, any real user message revokes the current goal, marks the mode as needing reconfirmation, and denies write, edit, shell, project-card, virtual-DSH, schedule and delegation tools. Read tools, the task brief and the question/confirmation tools stay available; updating the task brief is a draft, not approval. A new goal is created only after the user answers a new confirmation card with "start"; the old goal is never resumed.
+- **Interactive cards hold the root call**: a card with an action, posted from inside run_code, keeps the turn waiting. The pending-card sentinel is no longer mistaken for a failed tool.
+- **File names, decimals, versions, drive letters, URLs and times stay whole**: clauses are scanned over the whole text; a dot splits only at a sentence end; a colon no longer splits a drive letter or a time. Coverage requires every meaningful character to be quoted or skipped and shows the unquoted fragment instead of dropping a suffix.
+- **Mode switches do not start a model turn**: toggling deep sleep records the change and waits for the next real chat message or card operation.
+- **Verification**: 565 tests (564 passed, 1 skipped, 0 failed), npm run check, 8 TUI tests and the manifest check. In a virtual DSH, a bash write was denied before confirmation and no file was created; a card with a submit button kept the turn waiting; the switch alone did not start a turn. The deep-sleep confirmation auto-start source is still under investigation; the gate prevents writes after a user interjection.
 
 ## Changes in 2.7.8
 

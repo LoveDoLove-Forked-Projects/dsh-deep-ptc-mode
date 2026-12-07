@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.9 — 2026-12-07
+
+- **用户插话撤销旧 goal，并硬门禁到新确认**：深睡确认后，任何真实用户消息都会撤销当前 goal（complete，不再 resume），进入等待新确认状态；写文件、编辑、shell、项目卡、虚拟 DSH、定时和委派工具全部被拒，只读工具、任务卡、提问和确认工具可用。只有用户在新的确认卡上回答“满意/开始”才会 create 新 goal；更新任务卡只是草稿，不等于批准。
+- **互动卡等待修复**：run_code 里的 ui_card 带提交按钮时，PENDING_CARD 哨兵不再被当作根工具失败释放等待，回合保持到用户操作。
+- **分句/覆盖修复**：分句按整段文本扫描，点号只在句末生效，冒号不再拆盘符/时间；覆盖要求每个有意义字符都被引用或跳过，未引用片段直接显示，不再吞文件后缀。
+- **模式开关不再立即注入**：开关只记录状态，等下一次真实聊天或卡片操作。
+- **验证**：WSL 565 项测试 564 通过、1 跳过、0 失败；npm run check 通过；TUI 8 项与 manifest 检查通过。虚拟 DSH：未确认的 bash 写入被拒且文件不存在；带提交按钮的 ui_card 返回 input-required；开关单独不触发模型回合。深睡确认卡自动通过的来源仍未定位，硬门禁阻止插话后的继续写入。
+
+- **A user message revokes the old goal and hard-blocks writes until a new confirmation**: after a deep-sleep confirmation, any real user message revokes the current goal (complete, never resumed), marks the mode as needing reconfirmation, and denies write, edit, shell, project-card, virtual-DSH, schedule and delegation tools. Read tools, the task brief and the question/confirmation tools stay available. A new goal is created only after the new confirmation card is answered "start"; updating the task brief is a draft, not approval.
+- **Interactive-card wait fixed**: with a submit button inside run_code, the PENDING_CARD sentinel no longer releases the root wait; the turn stays open until the user acts.
+- **Clause/coverage fix**: clauses are scanned over the whole text; a dot splits only at a sentence end; a colon no longer splits a drive letter or a time. Coverage requires every meaningful character to be quoted or skipped and shows the unquoted fragment instead of dropping a suffix.
+- **Mode switches no longer inject immediately**: the switch records the change and waits for the next real chat message or card operation.
+- **Verification**: 565 tests on WSL (564 passed, 1 skipped, 0 failed); npm run check passed; 8 TUI tests and the manifest check passed. Virtual DSH: an unconfirmed bash write was denied with no file; a card with a submit button returned input-required; the switch alone did not start a model turn. The deep-sleep confirmation auto-start source is still not located; the gate prevents writes after a user interjection.
+
 ## 2.7.8 — 2026-12-06
 
 - **没点卡片就发新消息，旧卡立即算「未回答」**：提问卡或确认卡还在等你回答时，你直接在聊天框里补充一句，不用先点卡——那张卡立即结算为「未回答」，卡片上的按钮和选项全部失效；你的消息按「选了其他并补充说明」处理，模型据此重新提问。覆盖 ask_user 提问卡、ui_card 通用交互卡（含深度睡眠确认卡）、任务卡审阅/更换卡、项目提案卡；插件自己的内部消息（Skill 目录、卡片回答、压缩重写）不会误触发。网页端旧卡显示「未回答」并置为只读，任务卡审阅/更换卡同样只读；TUI 侧栏与对话框不再等待旧卡。

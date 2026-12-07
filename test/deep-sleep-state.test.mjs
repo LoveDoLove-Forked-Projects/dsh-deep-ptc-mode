@@ -71,7 +71,7 @@ test('the switch arms the mode, and the run moves through every phase', () => {
 });
 
 test('every deep-sleep state is losslessly JSON-serializable', () => {
-  assert.equal(PROJECTION_VERSION, 2);
+  assert.equal(PROJECTION_VERSION, 3);
   let state = blankSleep();
   assertNoUndefined(state);
   const steps = [
@@ -143,7 +143,7 @@ test('while the mode is on, a filed brief is confirmed as a whole instead of ite
   assert.deepEqual(confirmBriefItems({ rev: 1 }), { rev: 1 });
 });
 
-test('turning the switch off and on again during a run continues it instead of restarting', () => {
+test('turning the switch off and on again starts a new confirmation batch', () => {
   let state = fold(blankSleep(), records.toggle(true, 1));
   state = fold(state, records.briefing({ series: 'sleep-1', at: 2, cards: [{ id: 'sleep-1-1', title: 'A', count: 1 }] }));
   state = fold(state, records.answered('sleep-1-1', 3));
@@ -154,10 +154,12 @@ test('turning the switch off and on again during a run continues it instead of r
   assert.equal(state.phase, 'off');
   assert.equal(state.lastPhase, 'running');
   state = fold(state, records.toggle(true, 8));
-  assert.equal(state.phase, 'running', 'the run resumes on the same objective');
+  assert.equal(state.phase, 'asking', 'a new confirmation batch starts');
+  assert.equal(state.needsConfirm, true);
   assert.equal(state.objective, '把迁移做完');
   assert.equal(state.rounds, 2);
-  assert.equal(state.cards.length, 1, 'the batch is not reset while the run is going');
+  assert.deepEqual(state.cards, [], 'the old batch is reset');
+  assert.equal(Object.hasOwn(state, 'goalId'), false, 'the old goal is not resumed');
 });
 
 test('a briefing batch is not capped at eight cards', () => {

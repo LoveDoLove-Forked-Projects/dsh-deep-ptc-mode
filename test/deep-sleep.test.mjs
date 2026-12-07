@@ -103,7 +103,7 @@ function fakeHost() {
   };
   const records = async () => (session, type, value) => fold(session, type, value);
   const state = (key, session) => states.get(key)?.get(session) ?? [...definitions.values()].find(d => d.key === key)?.init();
-  return { ctx, records, handlers, tools, contexts, delivered, goals, agents, state, fold };
+  return { ctx, records, handlers, tools, contexts, delivered, goals, agents, state, fold, listeners };
 }
 
 async function setup(options) {
@@ -144,15 +144,18 @@ test('the switch arms the mode and tells the model to brief instead of asking on
   assert.match(on.text, /已开启/u);
   assert.equal(sleep().on, true);
   assert.equal(sleep().phase, 'asking');
-  assert.equal(host.delivered.length, 1);
-  assert.match(host.delivered[0].content[0].text, /Deep sleep mode: on/u);
-  assert.match(host.delivered[0].content[0].text, /action=ask/u);
+  assert.equal(sleep().needsConfirm, true);
+  assert.equal(host.delivered.length, 0, 'the switch alone does not start a model turn');
+  assert.match(modeContext(sleep()), /confirmation needed/u);
+  assert.match(modeContext(sleep()), /Do not modify files/u);
   assert.match(wakeText(), /action=confirm/u, 'the model is told to confirm before starting');
 
   const again = await command(SLEEP_COMMAND, { action: 'toggle' });
   assert.match(again.text, /已关闭/u);
   assert.equal(sleep().on, false);
+  assert.equal(sleep().needsConfirm, false);
   assert.equal(sleep().phase, 'off');
+  assert.equal(host.delivered.length, 0, 'turning the switch off is not a user message either');
 });
 
 test('one batch of question cards is answered together and delivered once', async () => {
@@ -234,13 +237,14 @@ test('a run counts goal rounds and reopens the briefing when the user writes', a
   const before = host.delivered.length;
   fold(session, 'user/message', { source: { kind: 'user', rpcId: 'rpc-1' } });
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(sleep().phase, 'asking', 'a message pauses the run and reopens the briefing');
-  assert.equal(goals.calls.at(-1).op, 'pause');
+  assert.equal(sleep().phase, 'asking', 'a message reopens the briefing');
+  assert.equal(sleep().needsConfirm, true);
+  assert.equal(goals.calls.at(-1).op, 'complete', 'the old goal is revoked, not paused');
   assert.equal(host.delivered.length, before + 1);
-  assert.match(host.delivered.at(-1).content[0].text, /user wrote while the run was going/u);
+  assert.match(host.delivered.at(-1).content[0].text, /old goal has been revoked|previous confirmation is void/u);
 });
 
-test('turning the switch off pauses the goal, and on again resumes it', async () => {
+test('turning the switch off revokes the goal; on starts a new confirmation batch', async () => {
   const { command, call, answer, sleep, host } = await setup();
   const goals = host.goals;
   await command(SLEEP_COMMAND, { action: 'toggle' });
@@ -248,10 +252,75 @@ test('turning the switch off pauses the goal, and on again resumes it', async ()
   await answer(confirm.id, { decision: 'start' });
   await command(SLEEP_COMMAND, { action: 'off' });
   assert.equal(sleep().on, false);
-  assert.equal(goals.calls.at(-1).op, 'pause');
+  assert.equal(goals.calls.at(-1).op, 'complete');
   await command(SLEEP_COMMAND, { action: 'on' });
   assert.equal(sleep().on, true);
-  assert.equal(goals.calls.at(-1).op, 'resume', 'turning it back on re-arms the run');
+  assert.equal(sleep().phase, 'asking');
+  assert.equal(sleep().needsConfirm, true);
+  assert.equal(goals.calls.some(row => row.op === 'resume'), false, 'the old goal is never resumed');
+});
+
+test('a user message revokes the old goal; a new confirmation creates a new goal', async () => {
+  const { command, call, answer, sleep, host, session, agent } = await setup();
+  const goals = host.goals;
+  await command(SLEEP_COMMAND, { action: 'toggle' });
+  const first = await call({ action: 'confirm', objective: '第一轮任务' });
+  await answer(first.id, { decision: 'start' });
+  assert.equal(sleep().phase, 'running');
+  const oldGoal = sleep().goalId;
+  assert.equal(goals.calls.filter(row => row.op === 'create').length, 1);
+
+  host.fold(session, 'user/message', { source: { kind: 'user' } });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(sleep().phase, 'asking');
+  assert.equal(sleep().needsConfirm, true);
+  assert.equal(goals.calls.at(-1).op, 'complete');
+  assert.equal(sleep().goalId, undefined, 'the old goal id is gone');
+  for (const listener of host.listeners.get('goal/changed') ?? []) listener({ agent });
+  assert.equal(sleep().phase, 'asking', 'the revoke complete event must not end the mode');
+  assert.equal(sleep().needsConfirm, true);
+
+  const second = await call({ action: 'confirm', objective: '第二轮任务' });
+  await answer(second.id, { decision: 'start' });
+  assert.equal(sleep().phase, 'running');
+  assert.equal(sleep().needsConfirm, false);
+  assert.notEqual(sleep().goalId, oldGoal);
+  assert.equal(goals.calls.filter(row => row.op === 'create').length, 2);
+  assert.equal(goals.calls.some(row => row.op === 'edit' || row.op === 'resume'), false);
+});
+
+test('a pending reconfirmation blocks write and execute tools until the new card starts', async () => {
+  const { command, call, answer, sleep, host, session, agent } = await setup();
+  const gate = exec => {
+    for (const listener of host.listeners.get('tools/pre-execute') ?? []) {
+      const result = listener(exec, () => ({ kind: 'allow' }));
+      if (result?.kind === 'deny') return result;
+    }
+    return { kind: 'allow' };
+  };
+  await command(SLEEP_COMMAND, { action: 'toggle' });
+  const first = await call({ action: 'confirm', objective: '第一轮任务' });
+  await answer(first.id, { decision: 'start' });
+  assert.equal(gate({ agent, name: 'write' }).kind, 'allow');
+
+  host.fold(session, 'user/message', { source: { kind: 'user' } });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(sleep().needsConfirm, true);
+  assert.equal(gate({ agent, name: 'write' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'edit' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'bash' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'project_cards' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'virtual_dsh' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'schedule_create' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'subagent_fork' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'team_task_create' }).kind, 'deny');
+  assert.equal(gate({ agent, name: 'read' }).kind, 'allow');
+  assert.equal(gate({ agent, name: 'task_brief' }).kind, 'allow');
+  assert.equal(gate({ agent, name: 'deep_sleep' }).kind, 'allow');
+
+  const second = await call({ action: 'confirm', objective: '第二轮任务' });
+  await answer(second.id, { decision: 'start' });
+  assert.equal(gate({ agent, name: 'write' }).kind, 'allow');
 });
 
 test('the settings switch is read on every use, so turning it on later needs no restart', async () => {
@@ -289,6 +358,10 @@ test('the deep_sleep schema stays inside the SDK subset, and the prompt follows 
   assert.match(modeContext(asking), /Post the whole batch now/u);
   assert.match(modeContext({ ...asking, phase: 'running', objective: 'x', rounds: 3 }), /goal round 3/u);
   assert.match(modeContext({ ...asking, phase: 'confirming' }), /waits for the user/u);
+  const paused = { ...asking, needsConfirm: true };
+  assert.match(modeContext(paused), /confirmation needed/u);
+  assert.match(modeContext(paused), /Do not modify files/u);
+  assert.match(modeContext({ ...paused, needsConfirm: false }), /Post the whole batch now/u);
   assert.equal(modeContext({ on: false }), '', 'nothing is added while the mode is off');
 });
 
