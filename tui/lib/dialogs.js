@@ -123,6 +123,10 @@ export function createDialogs(ctx, config, runtime) {
     return { answer: { id: question.id, selected: [value] } };
   }
 
+  // Like the web client (2.7.9): the card's conversation and the surface, so an answer is recorded with
+  // where it came from and never lands in another conversation.
+  const answeredHere = () => (runtime.active ? { sessionId: runtime.active, via: 'tui' } : { via: 'tui' });
+
   async function card(force = false) {
     const version = runtime.view?.cards?.latest;
     if (!version) return false;
@@ -137,7 +141,7 @@ export function createDialogs(ctx, config, runtime) {
         if (result.cancelled) { dismiss(signature); return false; }
         answers.push(result.answer);
       }
-      await runtime.action('deep-ptc-card-act', { id: version.id, rev: version.rev, action: 'answer', answers });
+      await runtime.action('deep-ptc-card-act', { id: version.id, rev: version.rev, ...answeredHere(), action: 'answer', answers });
       return true;
     }
     const values = {};
@@ -164,7 +168,7 @@ export function createDialogs(ctx, config, runtime) {
       if (key === undefined) { dismiss(signature); return false; }
     }
     if (key === undefined) { runtime.toast('Deep PTC：这张卡在终端里没有可执行的操作'); dismiss(signature); return false; }
-    await runtime.action('deep-ptc-card-act', { id: version.id, rev: version.rev, action: 'act', key, values });
+    await runtime.action('deep-ptc-card-act', { id: version.id, rev: version.rev, ...answeredHere(), action: 'act', key, values });
     return true;
   }
 

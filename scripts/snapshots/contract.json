@@ -322,7 +322,7 @@
     "deep-sleep-state.mjs:DEFAULT_SLEEP_ROUNDS_MAX": 512,
     "deep-sleep-state.mjs:MAX_OBJECTIVE": 500,
     "deep-sleep-state.mjs:MAX_REASON": 300,
-    "deep-sleep-state.mjs:PROJECTION_VERSION": 2,
+    "deep-sleep-state.mjs:PROJECTION_VERSION": 3,
     "deep-sleep-state.mjs:SLEEP_COMMAND": "deep-ptc-sleep",
     "deep-sleep-state.mjs:SLEEP_EVENT": "plugin:dsh-deep-ptc-mode/deep-sleep",
     "deep-sleep-state.mjs:SLEEP_KEY": "deepPtcSleep",
@@ -4709,7 +4709,7 @@
     {
       "key": "deepPtcSleep",
       "owner": "index",
-      "stateVersion": 2
+      "stateVersion": 3
     },
     {
       "key": "deepPtcTools",
