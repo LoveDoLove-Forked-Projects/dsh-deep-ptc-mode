@@ -1,5 +1,17 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.1 · 2026-12-07
+
+- 主包新增 8 项回归：哪些消息算用户操作；后台任务唤醒在卡片未答时被挂起且消息保留，由用户消息、卡片回答、中止或关闭放行；用户消息、后续步骤、子代理、其他预设、已答卡片不挂起；展示卡或关闭卡片功能时不挂起；不带来源的卡片命令被拒并记录。
+- Windows（Node 24）主包 577 项测试全部通过（0 跳过）；TUI 包 8 项测试（以本地主包链接运行）与 manifest 检查通过；win32 npm run check 通过（重录 contract 与提示词快照，唯一提示词差异是提问卡规则末尾追加的一句）。
+- 隔离的 DSH 0.2.2-rc.5 实例（独立 DSH_HOME 与 HOME，不碰本机 DSH）冒烟：Deep PTC 会话正常创建，普通回合约 0.1 秒结束未被挂起；不带来源的 /deep-ptc-card-act 返回「只有用户本人能处理这张卡」，带来源的返回正常的未知卡片错误；启动日志无警告。
+- 未做：真实模型下的长时挂起实测与 TUI 实机复测（TUI 代码本版未改）；rc.5 的 pre-step 拒绝会丢失已领取的消息，所以挂起采用在 pre-step 中等待而不是拒绝。
+
+- 8 new main regressions: which messages count as user operations; a job wakeup is held while a card waits, its messages kept, and released by a user message, a card answer, abort or dispose; no hold for a user message, a later step, a subagent, another preset or an answered card; no hold for a display card or with cards off; a card command without a surface is refused and logged.
+- Windows (Node 24): all 577 main tests passed (0 skipped); the TUI package's 8 tests (run against the local main package) and its manifest check passed; npm run check passed on win32 (contract and prompt snapshots re-recorded; the only prompt difference is the line appended to the question-card guidance).
+- Isolated DSH 0.2.2-rc.5 (own DSH_HOME and HOME, the local DSH untouched): the Deep PTC session starts, an ordinary turn ends in about 0.1 s without being held, /deep-ptc-card-act without a surface returns "Only the user can settle this card" while one with a surface returns the normal unknown-card error, and the boot log has no warnings.
+- Not done: no long hold under a real model and no real-TTY rerun (the TUI code is unchanged). On rc.5 a pre-step rejection loses the claimed messages, so the hold waits inside pre-step instead of rejecting.
+
 ## 2.8.0 · 2026-12-07
 
 - 主包新增 4 项回归：已注册的深睡投影版本等于 PROJECTION_VERSION（deep-sleep.mjs 改回字面量以通过热更新检查）；开启后的首条任务消息与批量提问期间的补充不触发重开与通知、批次保留；确认卡等待时发消息与运行结束后发新任务重新开始一批且不带作废原因、不通知；开关不撤销用户自己用 /goal 设的目标。更新断言：开启后提示词保留完整规则与阶段行，门禁行区分「尚未确认」/「确认已作废」；门禁覆盖 pwsh、apply_patch、workflow，拒绝原因区分两种情况。

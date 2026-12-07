@@ -119,7 +119,7 @@ async function setup(options) {
   const answer = async (id, answers) => {
     const rev = host.state('deepPtcCards', session).versions.findLast(row => row.id === id).rev;
     return host.handlers.get(CARD_COMMAND)({ agent, commandId: 'command-2', signal: new AbortController().signal,
-      rawInput: JSON.stringify({ id, rev, action: 'answer', answers }) });
+      rawInput: JSON.stringify({ id, rev, action: 'answer', answers, via: 'chat' }) });
   };
   const tool = host.tools.get('deep_sleep');
   const call = (args, rootCallId = 'call-1') => tool.execute(args, { agent, rootCallId });

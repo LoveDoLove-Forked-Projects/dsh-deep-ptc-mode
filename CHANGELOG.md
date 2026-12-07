@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.8.1 — 2026-12-07
+
+收紧「提问卡片未互动就等待有效操作」，提示词与代码双重约束：
+
+- **有效操作只有两种**：用户直接发消息，或用户在卡片上操作并回复。其他消息（后台任务完成、子代理报告、提醒、goal 轮次、通知）照常进入，但不会让模型继续。
+- **新回合在卡片未答时被挂起**：卡片（提问卡、带按钮的卡、任务书提案或待批准修改、本会话的项目提案）还在等你时，由非用户消息开启的新回合停在第一步之前，直到你发消息或回答卡片；期间到达的消息全部保留，放行后按原顺序交给模型，不丢弃、不重排。中止或关闭对话也会放行。只作用于 Deep PTC 主会话，子代理与其他预设不受影响。
+- **只有用户界面能结算卡片**：卡片命令必须带来源（网页 chat、TUI、桌面通知、DSH Go、聊天消息），否则拒绝并记录日志；「未回答」只能由用户消息触发。桌面通知上的关闭和聊天消息触发的「未回答」也带上会话 id 与来源。
+- **卡片回答真正记下来源**：2.7.9 起回答带 via，但状态折叠时把它丢了；现在保存在卡片结果里，下次出现「自动通过」可直接追查是哪个界面结算的。
+- **提示词追加一句**：提问卡规则末尾追加「等待只以两种方式结束……其他通知不回答也不批准任何事」，原有规则不改、不重排。
+- **追加原则复查**：逐一核对了运行时状态与系统提示：状态部件仍走「一条状态记录＋追加差异」，替换只发生在压缩后的重建步骤，未发现替换或重排上下文的情况。
+- **验证**：Windows 本地 577 项测试全部通过（新增 8 项：哪些消息算用户操作、后台任务唤醒被挂起且消息保留、卡片回答/中止/关闭放行、用户消息与后续步骤及子代理/其他预设/已答卡片不挂起、展示卡与关闭卡片功能不挂起、无来源的卡片命令被拒）；TUI 8 项测试与 manifest 检查通过；npm run check 通过；隔离的 DSH 0.2.2-rc.5 实例冒烟：普通回合不被挂起，无来源的卡片命令被拒。
+
+Tightens "an unanswered question card waits for a valid operation", by prompt and by code:
+
+- **Only two operations are valid**: the user writes in the chat, or the user operates and answers the card. Other messages (job completions, subagent reports, reminders, goal rounds, notices) still arrive, but they do not let the model go on.
+- **A new turn is held while a card waits**: while a card waits for you (a question card, a card with actions, a brief proposal or a change awaiting approval, this conversation's project proposal), a turn opened by anything other than you stops before its first step until you write or answer the card. Messages that arrive meanwhile are all kept and reach the model in their original order once released: nothing is dropped or reordered. Stopping or closing the conversation also releases it. Only the Deep PTC main conversation is held; subagents and other presets are not.
+- **Only a user surface settles a card**: a card command must name its surface (web chat, TUI, desktop notice, DSH Go, chat message) or it is refused and logged; "unanswered" comes only from a user message. Dismissing from a desktop notice and the message-triggered "unanswered" now carry the conversation id and surface too.
+- **Card answers really record their surface**: answers carried via since 2.7.9, but folding the state dropped it; it is now kept in the card's result, so a future "auto-pass" can be traced to the surface that settled it.
+- **One line appended to the prompt**: the question-card guidance gains a closing line, "a waiting card ends only in one of two ways… other notices answer nothing and approve nothing"; the existing rules are unchanged and keep their order.
+- **Append principle audited**: runtime state and the system prompt were checked part by part. State parts still arrive as one state record plus appended diffs, and replacements happen only in the rebuild step after compaction; nothing replaces or reorders context.
+- **Verification**: all 577 tests passed on Windows (8 new: which messages are user operations; a job wakeup is held with its messages kept; release by a card answer, abort or dispose; no hold for a user message, a later step, a subagent, another preset or an answered card; no hold for a display card or with cards off; a card command without a surface is refused); 8 TUI tests and the manifest check passed; npm run check passed; smoke test on an isolated DSH 0.2.2-rc.5: an ordinary turn is not held and a card command without a surface is refused.
+
 ## 2.8.0 — 2026-12-07
 
 在 2.7.9 的深睡门禁与卡片修复基础上收紧和修正：

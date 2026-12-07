@@ -1,16 +1,23 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.8.0** / TUI **2.8.0-tui**
+[中文](README.zh.md) · MIT · **2.8.1** / TUI **2.8.1-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.0) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.0-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.1) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.1-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. A task you revoke or replace mid-way is first proposed on a confirmation card that lists the constraints and acceptance items that only served it, and applies when you confirm. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.8.1
+
+- **A waiting card waits for you**: only two things end it, you writing in the chat or you answering the card. Job completions, subagent reports, reminders and goal rounds still arrive, but a turn they open is held before its first step until you act; the messages are kept and reach the model in order.
+- **Only a user surface settles a card**: a card command without its surface (chat, TUI, notice, DSH Go, message) is refused and logged, and the surface is now really kept in the card's result.
+- **One line appended to the question-card guidance**; the append principle was audited and holds.
+- **Verification**: 577 tests passed on Windows, npm run check passed, smoke test on an isolated DSH 0.2.2-rc.5 passed.
 
 ## Changes in 2.8.0
 
