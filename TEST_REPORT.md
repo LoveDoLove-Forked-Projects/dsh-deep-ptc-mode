@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.0 · 2026-12-07
+
+- 主包新增 4 项回归：已注册的深睡投影版本等于 PROJECTION_VERSION（deep-sleep.mjs 改回字面量以通过热更新检查）；开启后的首条任务消息与批量提问期间的补充不触发重开与通知、批次保留；确认卡等待时发消息与运行结束后发新任务重新开始一批且不带作废原因、不通知；开关不撤销用户自己用 /goal 设的目标。更新断言：开启后提示词保留完整规则与阶段行，门禁行区分「尚未确认」/「确认已作废」；门禁覆盖 pwsh、apply_patch、workflow，拒绝原因区分两种情况。
+- Windows（Node 24）主包 569 项测试全部通过（0 跳过）；TUI 包 8 项测试（以本地主包链接运行）与 manifest 检查通过；win32 npm run check 通过（重录 2.8.0 contract 与 live-update 导出；2.7.9 的代码在 check-live-update 与 contract 两步都不通过，已修正）。
+- 未做：虚拟 DSH 与真实 TTY 的实机复测（改动集中在深睡状态机、提示词与门禁名单，均由单测覆盖）；2.7.9 记录的深睡确认卡自动通过来源仍未定位，2.7.9 起卡片回答记录来源（via），TUI 回答自 2.8.0 也带 via=tui，便于下次出现时追查。
+
+- 4 new main regressions: the registered deep-sleep projection version equals PROJECTION_VERSION (deep-sleep.mjs uses a literal again to pass the live-update check); the first task message after turning the mode on, and a note during the question batch, neither reopen nor notify, and the batch is kept; a message on the confirmation card and a new task after a finished run start a new batch with no void reason and no notice; the switch leaves a goal the user set with /goal alone. Updated assertions: the prompt keeps the full rules and phase line while gated, with a gate line for "not confirmed yet" or "confirmation void"; the gate covers pwsh, apply_patch and workflow and its denial names which case applies.
+- Windows (Node 24): all 569 main tests passed (0 skipped); the TUI package's 8 tests (run against the local main package) and its manifest check passed; npm run check passed on win32 after re-recording the 2.8.0 contract and live-update exports (2.7.9's code failed both the live-update and the contract step; fixed).
+- Not done: no virtual DSH or real-TTY rerun (the changes sit in the deep-sleep state machine, prompt and gate list, all covered by unit tests). The deep-sleep confirmation auto-start source noted in 2.7.9 is still not located; card answers record their surface (via) since 2.7.9, and TUI answers carry via=tui from 2.8.0, for tracing a recurrence.
+
 ## 2.7.9 · 2026-12-07
 
 - 主包新增/更新回归：分句与覆盖（文件后缀、小数点、版本号、盘符、URL、时间）、card-wait 对 PENDING_CARD 的等待、needsConfirm 硬门禁、插话撤销旧 goal + 新确认 create 新 goal、开关不立即 notify、卡片答案的 via/session 记录。

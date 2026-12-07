@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.8.0 — 2026-12-07
+
+在 2.7.9 的深睡门禁与卡片修复基础上收紧和修正：
+
+- **深睡开启后规则不再被替换**：2.7.9 里开关一开，模型的深睡提示就整段换成「上次确认已作废」的文案，看不到批量提问、确认、运行、完成这些规则，也看不到批次进度。现在规则和进度始终保留，门禁只追加一行：还没确认过时写「尚未确认」，确认后被你打断时写「确认已作废，旧目标已撤销」。
+- **只有打断已确认的运行才算插话**：开关打开后发第一条任务消息、批量提问期间在聊天里补充，不再被当成插话——不再收到「旧目标已撤销」的通知，已答的问题卡也不会被清空。确认卡还在等你时直接发消息，或运行结束后发新任务，会重新开始一批提问，但不发作废通知。
+- **只撤销深睡自己创建的目标**：开关和插话只撤销本次运行创建的 goal，你用 /goal 设的目标不受影响。
+- **门禁补全**：Windows 的 pwsh、apply_patch 和 workflow 也在确认前被拦下（2.7.9 只拦 bash 等）；拒绝原因区分「尚未确认」和「确认已作废」。
+- **TUI 卡片回答带会话与来源**：TUI 回答卡片时和网页端一样附上会话 id 与来源（via=tui），回答不会落到别的对话；会话 id 改为整串比较，不再截断。
+- **热更新与契约检查恢复通过**：2.7.9 的 deep-sleep.mjs 从旧文件导入了新名字 PROJECTION_VERSION，打开着旧版对话时热更新可能链接失败；改回字面量并由测试保证与 PROJECTION_VERSION 一致。contract 快照按 2.8.0 重录（2.7.9 未重录，投影版本仍记为 2）。
+- **验证**：Windows 本地 569 项测试全部通过（新增 4 项：首条任务消息不算插话、确认卡上发消息与运行结束后的新任务、不撤销用户自己的 goal、投影版本一致；门禁与提示词断言更新）；TUI 8 项测试与 manifest 检查通过；npm run check 通过。
+
+Tightens and corrects the 2.7.9 deep-sleep gate and card fixes:
+
+- **The deep-sleep rules are no longer replaced when the mode is on**: in 2.7.9, turning the switch on swapped the model's whole deep-sleep prompt for a "your last confirmation is void" text, so the model lost the batch, confirm, run and complete rules and the batch progress. The rules and progress now stay; the gate adds one line, "not confirmed yet" before any confirmation, or "confirmation void, old goal revoked" after the user interrupts a confirmed run.
+- **Only interrupting a confirmed run counts as an interjection**: the first task message after turning the mode on, or a note typed while the batch is being answered, is ordinary input again: no "old goal revoked" notice, and answered batch cards are kept. A message while the confirmation card waits, or a new task after a finished run, starts a new batch without the void notice.
+- **Only the run's own goal is revoked**: the switch and interjections revoke only the goal the run created; a goal the user set with /goal is left alone.
+- **Gate completed**: the Windows pwsh shell, apply_patch and workflow are blocked before confirmation too (2.7.9 covered bash and others); the denial says whether nothing is confirmed yet or the confirmation was voided.
+- **TUI card answers carry their conversation and surface**: like the web client, the TUI sends the session id and via=tui, so an answer never lands in another conversation; the session id is compared whole instead of being cut short.
+- **Live-update and contract checks pass again**: 2.7.9's deep-sleep.mjs imported the new name PROJECTION_VERSION from an existing file, which can fail to link while an older conversation is open; it is a literal again, and a test keeps it equal to PROJECTION_VERSION. The contract snapshot is re-recorded for 2.8.0 (2.7.9 still recorded projection version 2).
+- **Verification**: all 569 tests passed on Windows (4 new: the first task message is not an interjection, a message on the confirmation card and a new task after a finished run, the user's own goal is not revoked, the projection version matches; gate and prompt assertions updated); 8 TUI tests and the manifest check passed; npm run check passed.
+
 ## 2.7.9 — 2026-12-07
 
 - **用户插话撤销旧 goal，并硬门禁到新确认**：深睡确认后，任何真实用户消息都会撤销当前 goal（complete，不再 resume），进入等待新确认状态；写文件、编辑、shell、项目卡、虚拟 DSH、定时和委派工具全部被拒，只读工具、任务卡、提问和确认工具可用。只有用户在新的确认卡上回答“满意/开始”才会 create 新 goal；更新任务卡只是草稿，不等于批准。

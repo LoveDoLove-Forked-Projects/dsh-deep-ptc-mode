@@ -1,16 +1,26 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.7.9** / TUI **2.7.9-tui**
+[中文](README.zh.md) · MIT · **2.8.0** / TUI **2.8.0-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.7.9) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.7.9-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.0) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.0-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. A task you revoke or replace mid-way is first proposed on a confirmation card that lists the constraints and acceptance items that only served it, and applies when you confirm. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.8.0
+
+- **The deep-sleep rules stay in place while the gate holds**: turning the mode on no longer swaps the model's deep-sleep prompt for a "confirmation void" text. The batch, confirm, run and complete rules and the batch progress stay; the gate adds one line, "not confirmed yet" or "confirmation void" after you interrupt a confirmed run.
+- **Only interrupting a confirmed run counts as an interjection**: your first task message, or a note typed while the question batch is being answered, no longer triggers an "old goal revoked" notice or clears answered cards. A message on the confirmation card, or a new task after a finished run, starts a new batch quietly.
+- **Only the run's own goal is revoked**: a goal you set with /goal is left alone by the switch and by interjections.
+- **Gate completed**: pwsh (the Windows shell), apply_patch and workflow are blocked before confirmation as well.
+- **TUI card answers carry their conversation and surface** (via=tui), like the web client.
+- **Live-update safety restored**: the deep-sleep projection version no longer imports a new name from an existing file, and the contract snapshot is current again.
+- **Verification**: 569 tests passed on Windows, 8 TUI tests and the manifest check passed, npm run check passed.
 
 ## Changes in 2.7.9
 
