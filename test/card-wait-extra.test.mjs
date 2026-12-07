@@ -14,6 +14,30 @@ function fakeHost() {
 }
 const waitingAgent = () => ({ id: 'a1', session: { id: 's1' }, inbox: { nextStep: [] } });
 
+test('the pending-card sentinel error does not release the card wait', async () => {
+  const host = fakeHost();
+  const waits = installCardWait(host.ctx, () => () => {}, { deadlineMs: 25 });
+  waits.viewing('s1');
+  waits.received('s1', 'brief:2');
+  const abort = new AbortController();
+  const agent = waitingAgent();
+  const root = { agent, callId: 'root', signal: abort.signal };
+  const child = { agent, name: 'ui_card', callId: 'child', rootCallId: root.callId, parent: root };
+  let open = true;
+  waits.add(child, () => open, 'brief:2');
+  const result = { isError: true, content: [{ type: 'text', text: 'Awaiting a card decision. Resume in the next model step.' }] };
+  let resumed = false;
+  const posted = host.listeners.get('tools/post-execute')(root, result, () => { resumed = true; });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(resumed, false, 'the step stays open while the card waits');
+    open = false;
+    waits.changed();
+    await posted;
+    assert.equal(resumed, true);
+  } finally { abort.abort(); }
+});
+
 
 // --- #69: a card that never reaches the screen must not hold the turn forever ---
 

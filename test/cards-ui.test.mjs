@@ -130,7 +130,7 @@ test('a question card collects every answer and sends it as one message', async 
     assert.equal(submit().props.disabled, false);
     await act(async () => view.root.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} }));
     const payload = JSON.parse(f.calls.at(-1)[1].slice('/deep-ptc-card-act '.length));
-    assert.deepEqual(payload, { codedReceipt: true, id: 'deploy', action: 'answer', rev: 1, answers: { plan: 'vps', extra: ['bak'], note: '周五前' } });
+    assert.deepEqual(payload, { codedReceipt: true, sessionId: 'session-A', via: 'chat', id: 'deploy', action: 'answer', rev: 1, answers: { plan: 'vps', extra: ['bak'], note: '周五前' } });
     assert.equal(f.prompts[0].mode, 'steer', 'the answer reaches a working model at its next step');
     assert.equal(f.prompts[0].content[0].text, ['questionReplyHead', '1. 用哪种方案？', '   → VPS', '2. 附加项', '   → 备份', '3. 补充说明', '   → 周五前'].join('\n'));
   } finally { await act(async () => view.unmount()); }
@@ -181,7 +181,7 @@ test('a choice and a reply button send the pick to the command and then to the m
     assert.deepEqual(options.map(node => node.props['aria-checked']), [false, true, false, false], 'the recommended option is preselected, then 其他');
     await act(async () => options[2].props.onClick());
     await act(async () => button(view, '用这个方案').props.onClick());
-    assert.equal(f.calls.at(-1)[1], '/deep-ptc-card-act {"id":"deploy-plan","action":"act","rev":1,"key":"go","values":{"plan":"k8s"},"codedReceipt":true}');
+    assert.equal(f.calls.at(-1)[1], '/deep-ptc-card-act {"id":"deploy-plan","action":"act","rev":1,"key":"go","values":{"plan":"k8s"},"sessionId":"session-A","via":"chat","codedReceipt":true}');
     assert.equal(f.prompts.length, 1);
     assert.equal(f.prompts[0].sessionId, 'session-A');
     assert.equal(f.prompts[0].mode, 'steer');

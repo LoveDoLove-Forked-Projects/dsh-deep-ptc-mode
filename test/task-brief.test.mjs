@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { installCardWait } from '../lib/card-wait.mjs';
-import { BRIEF_GUIDANCE, applyUpdate, applyUserEdit, blankBrief, coverage, promptText, stateText, stubText, substantive } from '../lib/task-brief.mjs';
+import { BRIEF_GUIDANCE, applyUpdate, applyUserEdit, blankBrief, clauses, coverage, promptText, stateText, stubText, substantive } from '../lib/task-brief.mjs';
 import { applyChange } from '../lib/brief-change.mjs';
 import { asksWork } from '../lib/brief-work.mjs';
 import { acceptanceProgress } from '../lib/brief-progress.mjs';
@@ -37,12 +37,33 @@ test('coverage lists the text no item quotes, verbatim, until it is filed or ski
     { section: 'goal', text: '设计模型面', quote: '卡片展示给模型的样子，以什么形式进入上下文' },
     { section: 'constraint', text: '效率与准确', quote: '模型也不需要好看，而是需要效率与准确' }] }, 3);
   const first = coverage(brief.messages[0], brief.items);
-  assert.deepEqual(first.unfiled, ['并且卡片展示给人类的样子，我们已经有了雏形', '则是我们这次需要额外做的，毕竟卡片本身的视觉信息并不都有价值']);
+  assert.deepEqual(first.unfiled, ['并且卡片展示给人类的样子，我们已经有了雏形，但是', '则是我们这次需要额外做的，毕竟卡片本身的视觉信息并不都有价值']);
   ({ brief } = applyUpdate(brief, { items: [{ section: 'context', text: '人看的卡片已有雏形', quote: '卡片展示给人类的样子，我们已经有了雏形' },
-    { section: 'constraint', text: '视觉信息对模型不都有价值', quote: '卡片本身的视觉信息并不都有价值' }], skip: [{ quote: '则是我们这次需要额外做的' }] }, 3));
+    { section: 'constraint', text: '视觉信息对模型不都有价值', quote: '卡片本身的视觉信息并不都有价值' }], skip: [{ quote: '则是我们这次需要额外做的' }, { quote: '但是' }, { quote: '并且' }, { quote: '毕竟' }] }, 3));
   const after = coverage(brief.messages[0], brief.items);
   assert.deepEqual(after.unfiled, []);
   assert.equal(after.covered, after.total);
+});
+
+test('clauses keep file names, decimals, versions, paths and times whole', () => {
+  const slices = text => clauses(text).map(clause => text.slice(clause.start, clause.end));
+  assert.deepEqual(slices('task-brief.mjs'), ['task-brief.mjs']);
+  assert.deepEqual(slices('v2.7.8'), ['v2.7.8']);
+  assert.deepEqual(slices('1.5'), ['1.5']);
+  assert.deepEqual(slices('D:\\code\\app.ts'), ['D:\\code\\app.ts']);
+  assert.deepEqual(slices('打开 D:\\code\\app.ts'), ['打开 D:\\code\\app.ts']);
+  assert.deepEqual(slices('https://example.com/a.ts'), ['https://example.com/a.ts']);
+  assert.deepEqual(slices('10:30'), ['10:30']);
+});
+
+test('a partly quoted clause leaves the unquoted file suffix in the stub', () => {
+  const text = '把 D:\\code\\app.ts 修一下';
+  const message = { ref: 'm1', seq: 1, turn: 1, text };
+  let brief = { ...blankBrief(), turn: 1, messages: [message] };
+  brief = applyUpdate(brief, { items: [{ section: 'goal', text: '修一下', quote: '修一下' }] }, 1).brief;
+  const covered = coverage(message, brief.items);
+  assert.ok(covered.unfiled.some(row => row.includes('app.ts')), 'the path and suffix stay visible');
+  assert.match(stubText(brief, message), /app\.ts/u);
 });
 
 test('the user\'s confirmed items are theirs: the model may finish them but not reword or drop them', () => {
@@ -695,7 +716,8 @@ test('a confirmed task changes only through its card, with the items that only s
   assert.match(notices.at(-1).content[0].text, /Reworded C1/u);
   assert.match(notices.at(-1).content[0].text, /Added A2/u);
   // The withdrawn task's words leave the unfiled text: the brief no longer asks to file it again.
-  assert.deepEqual(briefView(after).messages.flatMap(message => message.unfiled), [], 'the withdrawn task is not unfiled text again');
+  const leftovers = briefView(after).messages.flatMap(message => message.unfiled);
+  assert.deepEqual(leftovers, ['第一件事', '第二件事'], 'only the discourse prefixes remain unfiled; the withdrawn task does not');
   assert.doesNotMatch(stateText(after), /导出一份 Word/u);
 });
 
