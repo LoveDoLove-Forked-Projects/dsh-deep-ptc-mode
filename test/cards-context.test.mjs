@@ -42,7 +42,8 @@ function fakeHost({ beforeAppend } = {}) {
     const rev = request.rev ?? latestOf(state(session), request.id)?.rev;
     const agent = steer ? { session, steer: message => delivered.push(message) } : { session };
     return handlers.get(CARD_COMMAND)({ agent, commandId: 'test-command', signal: AbortSignal.timeout(1000),
-      rawInput: JSON.stringify({ ...request, rev }) });
+      // Every user surface names itself; a chat message settles cards as via=message.
+      rawInput: JSON.stringify({ via: request.action === 'unanswer' ? 'message' : 'chat', ...request, rev }) });
   };
   return { ctx, records, handlers, registered, schedule, state, run, turn, delivered };
 }
@@ -255,4 +256,29 @@ test('a review question whose number another card took is posted again', async (
   assert.ok(next, 'the next question still reaches the user');
   assert.equal(next.phase, OPEN);
   assert.ok(next.rev > latestOf(host.state(session), 'other').rev);
+});
+
+test('only a user surface settles a card: a command without one is refused and logged (2.8.1)', async () => {
+  const host = fakeHost();
+  const warnings = [];
+  host.ctx.logger = { ...host.ctx.logger, warn: (...args) => warnings.push(args) };
+  await install(host.ctx, host.records);
+  const registered = new Map();
+  applyQuestionTool({ effect: fn => fn(), tools: { register: definition => { registered.set(definition.name, definition); return () => {}; } } });
+  const session = { id: 'surfaces' };
+  host.turn(session, 1);
+  await registered.get(QUESTION_TOOL).execute({ id: 'pick', title: '选一个', questions: [
+    { id: 'plan', prompt: '用哪种？', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }] }, { agent: { session } });
+  const before = host.delivered.length;
+  const anonymous = await host.run(session, { id: 'pick', action: 'answer', answers: { plan: 'a' }, via: undefined });
+  assert.equal(anonymous.kind, 'error');
+  assert.match(anonymous.text, /Only the user/u);
+  assert.match(String(warnings.at(-1)?.[0]), /without a user surface/u);
+  assert.equal(latestOf(host.state(session), 'pick').phase, 'open', 'the card still waits');
+  assert.equal(host.delivered.length, before, 'nothing reached the model');
+  const forged = await host.run(session, { id: 'pick', action: 'unanswer', via: 'chat' });
+  assert.equal(forged.kind, 'error', 'only a chat message settles a card as unanswered');
+  const clicked = await host.run(session, { id: 'pick', action: 'answer', answers: { plan: 'b' }, via: 'notice' });
+  assert.equal(clicked.kind, 'success');
+  assert.equal(latestOf(host.state(session), 'pick').result.via, 'notice', 'the answer records where it came from');
 });
