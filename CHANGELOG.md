@@ -10,7 +10,7 @@
 - **卡片回答真正记下来源**：2.7.9 起回答带 via，但状态折叠时把它丢了；现在保存在卡片结果里，下次出现「自动通过」可直接追查是哪个界面结算的。
 - **提示词追加一句**：提问卡规则末尾追加「等待只以两种方式结束……其他通知不回答也不批准任何事」，原有规则不改、不重排。
 - **追加原则复查**：逐一核对了运行时状态与系统提示：状态部件仍走「一条状态记录＋追加差异」，替换只发生在压缩后的重建步骤，未发现替换或重排上下文的情况。
-- **验证**：Windows 本地 577 项测试全部通过（新增 8 项：哪些消息算用户操作、后台任务唤醒被挂起且消息保留、卡片回答/中止/关闭放行、用户消息与后续步骤及子代理/其他预设/已答卡片不挂起、展示卡与关闭卡片功能不挂起、无来源的卡片命令被拒）；npm run check 通过；隔离的 DSH 0.2.2-rc.5 实例冒烟：普通回合不被挂起，无来源的卡片命令被拒。
+- **验证**：Windows 本地 577 项测试全部通过（新增 8 项：哪些消息算用户操作、后台任务唤醒被挂起且消息保留、卡片回答/中止/关闭放行、用户消息与后续步骤及子代理/其他预设/已答卡片不挂起、展示卡与关闭卡片功能不挂起、无来源的卡片命令被拒）；TUI 8 项测试与 manifest 检查通过；npm run check 通过；隔离的 DSH 0.2.2-rc.5 实例冒烟：普通回合不被挂起，无来源的卡片命令被拒。
 
 Tightens "an unanswered question card waits for a valid operation", by prompt and by code:
 
@@ -20,7 +20,7 @@ Tightens "an unanswered question card waits for a valid operation", by prompt an
 - **Card answers really record their surface**: answers carried via since 2.7.9, but folding the state dropped it; it is now kept in the card's result, so a future "auto-pass" can be traced to the surface that settled it.
 - **One line appended to the prompt**: the question-card guidance gains a closing line, "a waiting card ends only in one of two ways… other notices answer nothing and approve nothing"; the existing rules are unchanged and keep their order.
 - **Append principle audited**: runtime state and the system prompt were checked part by part. State parts still arrive as one state record plus appended diffs, and replacements happen only in the rebuild step after compaction; nothing replaces or reorders context.
-- **Verification**: all 577 tests passed on Windows (8 new: which messages are user operations; a job wakeup is held with its messages kept; release by a card answer, abort or dispose; no hold for a user message, a later step, a subagent, another preset or an answered card; no hold for a display card or with cards off; a card command without a surface is refused); npm run check passed; smoke test on an isolated DSH 0.2.2-rc.5: an ordinary turn is not held and a card command without a surface is refused.
+- **Verification**: all 577 tests passed on Windows (8 new: which messages are user operations; a job wakeup is held with its messages kept; release by a card answer, abort or dispose; no hold for a user message, a later step, a subagent, another preset or an answered card; no hold for a display card or with cards off; a card command without a surface is refused); 8 TUI tests and the manifest check passed; npm run check passed; smoke test on an isolated DSH 0.2.2-rc.5: an ordinary turn is not held and a card command without a surface is refused.
 
 ## 2.8.0 — 2026-12-07
 
