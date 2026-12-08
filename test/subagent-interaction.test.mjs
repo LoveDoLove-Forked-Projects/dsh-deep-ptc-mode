@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installSubagentInteraction, REPORT_TO_PARENT } from '../lib/subagent-interaction.mjs';
-import { briefToolDefinition } from '../lib/brief-context.mjs';
-import { clarifyReview, questionToolDefinition, install as installCards } from '../lib/cards-context.mjs';
-import { projectToolDefinition } from '../lib/project-context.mjs';
+import { installSubagentInteraction, REPORT_TO_PARENT } from '../lib/interaction/subagent-interaction.mjs';
+import { briefToolDefinition } from '../lib/tasks/brief-context.mjs';
+import { clarifyReview, questionToolDefinition, install as installCards } from '../lib/cards/cards-context.mjs';
+import { projectToolDefinition } from '../lib/project/project-context.mjs';
 
 const parent = { id: 'main', session: { id: 'main', header: { agentPreset: 'deep-ptc' } } };
 const child = { id: 'child', session: { id: 'child', header: { agentPreset: 'deep-ptc', parentSession: parent.id } } };

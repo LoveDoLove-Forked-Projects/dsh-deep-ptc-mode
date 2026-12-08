@@ -7,8 +7,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, utimesSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { decidePresetId, packageProbe, installPresetCompat, inspectCaller } from '../lib/preset-compat.mjs';
-import { loadCreativePreset } from '../lib/upstream.mjs';
+import { decidePresetId, packageProbe, installPresetCompat, inspectCaller } from '../lib/preset/preset-compat.mjs';
+import { loadCreativePreset } from '../lib/preset/upstream.mjs';
 
 const opts = { nativeIds: ['deep-ptc'], fallback: 'ptc' };
 
@@ -268,12 +268,12 @@ test('creative preset loading never consults composedPreset', async () => {
 });
 
 test('diagnostics go to the installing plugin\'s logger, never to a fixed file path', async () => {
-  const { installPresetCompat } = await import('../lib/preset-compat.mjs');
+  const { installPresetCompat } = await import('../lib/preset/preset-compat.mjs');
   const lines = [];
   const registry = { composedPreset: () => 'ptc' };
   const compat = installPresetCompat({ agentPresets: registry, logger: { debug: (...args) => lines.push(args.join(' ')) } }, { enabled: true });
   compat.dispose();
   assert.ok(lines.some(line => line.includes('installed')), 'the install is logged through the host logger');
-  const source = (await import('node:fs')).readFileSync(new URL('../lib/preset-compat.mjs', import.meta.url), 'utf8');
+  const source = (await import('node:fs')).readFileSync(new URL('../lib/preset/preset-compat.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /appendFileSync|[A-Z]:[\\/]Users/u);
 });

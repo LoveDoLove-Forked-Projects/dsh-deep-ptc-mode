@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO_SHELL, discoverShells, resolveShellExecutable, resolveWindowsBash, shellNote } from '../lib/shells.mjs';
+import { AUTO_SHELL, discoverShells, resolveShellExecutable, resolveWindowsBash, shellNote } from '../lib/environment/shells.mjs';
 
 const PS51 = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
 const PWSH7 = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe';
@@ -205,7 +205,7 @@ const STORE_PKG = `${LOCAL}\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb
 const STORE_TARGET = 'C:\\Program Files\\WindowsApps\\Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe\\pwsh.exe';
 
 test('probeExecutable accepts an app execution alias and nothing else that stat cannot read', async () => {
-  const { probeExecutable } = await import('../lib/shells.mjs');
+  const { probeExecutable } = await import('../lib/environment/shells.mjs');
   const fs = storeFs({ aliases: { [STORE_TOP]: STORE_TARGET }, files: [PS51], denied: ['C:\\Locked\\pwsh.exe'] });
   assert.deepEqual(probeExecutable(PS51, fs), { target: PS51 });
   assert.deepEqual(probeExecutable(STORE_TOP, fs), { target: STORE_TARGET, alias: true });
@@ -215,7 +215,7 @@ test('probeExecutable accepts an app execution alias and nothing else that stat 
 });
 
 test('a Store PowerShell is discovered once, with a Store label, from the alias and where()', async () => {
-  const { probeExecutable, STORE_PWSH } = await import('../lib/shells.mjs');
+  const { probeExecutable, STORE_PWSH } = await import('../lib/environment/shells.mjs');
   const fs = storeFs({ aliases: { [STORE_TOP]: STORE_TARGET, [STORE_PKG]: STORE_TARGET }, files: [PS51] });
   const shells = discoverShells({
     platform: 'win32',
@@ -232,7 +232,7 @@ test('a Store PowerShell is discovered once, with a Store label, from the alias 
 });
 
 test('an MSI and a Store PowerShell are distinct installs', async () => {
-  const { probeExecutable, STORE_PWSH } = await import('../lib/shells.mjs');
+  const { probeExecutable, STORE_PWSH } = await import('../lib/environment/shells.mjs');
   const fs = storeFs({ aliases: { [STORE_TOP]: STORE_TARGET }, files: [PWSH7] });
   const shells = discoverShells({ platform: 'win32', env: { ProgramFiles: 'C:\\Program Files', LOCALAPPDATA: LOCAL },
     probe: path => probeExecutable(path, fs), where: () => [] });
@@ -240,7 +240,7 @@ test('an MSI and a Store PowerShell are distinct installs', async () => {
 });
 
 test('probeExecutable reads a real app execution alias on this machine', { skip: process.platform !== 'win32' }, async () => {
-  const { probeExecutable } = await import('../lib/shells.mjs');
+  const { probeExecutable } = await import('../lib/environment/shells.mjs');
   const { join } = await import('node:path');
   const { existsSync, readdirSync } = await import('node:fs');
   const dir = join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WindowsApps');

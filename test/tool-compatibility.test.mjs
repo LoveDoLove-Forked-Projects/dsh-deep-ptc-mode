@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCompatibilityState, classifyToolOutcome, failOpen, markOfficialTool, isOfficialTool, installToolCompatibility, normalizePreferences, QUARANTINE_STRIKES } from '../lib/tool-policy.mjs';
-import { toolDirectory, toolNamesInSource } from '../lib/official-names.mjs';
-import { blankState, foldToolState, STATE_EVENT, searchCatalog } from '../lib/tool-catalog.mjs';
-import { deriveDeepPtc } from '../lib/model.mjs';
-import snapshot from '../lib/preset.json' with { type: 'json' };
+import { createCompatibilityState, classifyToolOutcome, failOpen, markOfficialTool, isOfficialTool, installToolCompatibility, normalizePreferences, QUARANTINE_STRIKES } from '../lib/tools/tool-policy.mjs';
+import { toolDirectory, toolNamesInSource } from '../lib/tools/official-names.mjs';
+import { blankState, foldToolState, STATE_EVENT, searchCatalog } from '../lib/tools/tool-catalog.mjs';
+import { deriveDeepPtc } from '../lib/preset/model.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
 // A failure that clearly says the provider itself is unavailable.
 const broken = { isError: true, error: { code: 'WORKER_UNAVAILABLE' } };
 const def = (name, description = name) => ({ name, description, deepPtc: {provider:'test-plugin'}, parameters: { type: 'object' }, output: { schema: {} } });

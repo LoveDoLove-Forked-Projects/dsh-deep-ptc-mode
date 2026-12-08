@@ -3,14 +3,14 @@ import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
-import { installAttention } from '../lib/attention.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
-import { CARDS_EVENT, blankCards, foldCardsState, records } from '../lib/card-state.mjs';
-import { readCardInput } from '../lib/cards.mjs';
-import { readQuestionInput } from '../lib/card-questions.mjs';
-import { briefDecisions, cardDecisions, commandFor, dismissLine, projectDecisions } from '../lib/decisions.mjs';
-import { installMobileMirror, mirrorRequest, MIRROR_PREFIX } from '../lib/mobile-mirror.mjs';
-import { createPopup, installNotices, nativeNotices, noticeBlocks, noticeFor } from '../lib/notify.mjs';
+import { installAttention } from '../lib/notify/attention.mjs';
+import { cardsRuntime } from '../lib/cards/cards-context.mjs';
+import { CARDS_EVENT, blankCards, foldCardsState, records } from '../lib/interaction/card-state.mjs';
+import { readCardInput } from '../lib/cards/cards.mjs';
+import { readQuestionInput } from '../lib/cards/card-questions.mjs';
+import { briefDecisions, cardDecisions, commandFor, dismissLine, projectDecisions } from '../lib/cards/decisions.mjs';
+import { installMobileMirror, mirrorRequest, MIRROR_PREFIX } from '../lib/notify/mobile-mirror.mjs';
+import { createPopup, installNotices, nativeNotices, noticeBlocks, noticeFor } from '../lib/notify/notify.mjs';
 
 const question = readQuestionInput({ title: '选择部署方案', subtitle: '决定脚本', questions: [
   { id: 'plan', prompt: '部署到哪里？', options: [{ value: 'vps', label: 'VPS', hint: '自己维护' }, { value: 'fn', label: '云函数' }], recommended: 'vps' },

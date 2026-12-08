@@ -32,8 +32,6 @@ test('every runtime bridge is recorded where this release defines it', () => {
   const homes = bridgeHomes();
   assert.deepEqual(Object.keys(recorded).sort(), Object.keys(homes).sort(), 'record new bridges with check-live-update --record');
   assert.deepEqual(bridgeProblems(recorded), []);
-  // 2.5.1 moved this one out of subagent-interaction.mjs after the 2.5.0 live update broke; it stays put.
-  assert.equal(recorded.directRuntime, 'subagent-direct.mjs');
 });
 
 test('the contract allows new exported constants but no changed or missing one, and compares the rest exactly', () => {

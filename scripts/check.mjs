@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { availableEnvironments, deriveDeepPtc, personaFrom, PRESET_META, presetDescription, SHELL_ROWS, STATUS_SEPARATOR, SHELL_TOOLS, walkRows } from '../lib/model.mjs';
-import { OFFICIAL_PACKAGE, OFFICIAL_PRESET_ID, parseOfficialPreset } from '../lib/upstream.mjs';
+import { availableEnvironments, deriveDeepPtc, personaFrom, PRESET_META, presetDescription, SHELL_ROWS, STATUS_SEPARATOR, SHELL_TOOLS, walkRows } from '../lib/preset/model.mjs';
+import { OFFICIAL_PACKAGE, OFFICIAL_PRESET_ID, parseOfficialPreset } from '../lib/preset/upstream.mjs';
 
 const root = new URL('../', import.meta.url);
 export { parseOfficialPreset as parsePreset };
@@ -142,8 +142,9 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
   for (const row of derivedRows) {
     if (typeof row.name !== 'string' || !row.name.startsWith('dsh-deep-ptc-mode/')) continue;
     const module = row.name.slice('dsh-deep-ptc-mode/'.length);
-    assert.ok(existsSync(new URL(`lib/${module}.mjs`, root)), `preset row ${row.id} names lib/${module}.mjs, which must exist`);
-    assert.equal(manifest.exports?.[`./${module}`], `./lib/${module}.mjs`, `preset row ${row.id} needs ${module} in package.json exports`);
+    const target = manifest.exports?.[`./${module}`];
+    assert.ok(typeof target === 'string' && target.startsWith('./lib/'), `preset row ${row.id} needs ${module} in package.json exports`);
+    assert.ok(existsSync(new URL(target, root)), `preset row ${row.id} names ${target}, which must exist`);
   }
   const guard = derivedRows.filter(row => row.name === 'dsh-deep-ptc-mode/guard');
   assert.equal(guard.length, 1, 'one reachability guard');
@@ -183,7 +184,7 @@ export function check(upstreamPath) {
   }
   const upstream = parseOfficialPreset(text.toString('utf8'));
   assert.equal(upstream.id, OFFICIAL_PRESET_ID);
-  const template = JSON.parse(readFileSync(new URL('lib/preset.json', root), 'utf8'));
+  const template = JSON.parse(readFileSync(new URL('lib/preset/preset.json', root), 'utf8'));
   assert.deepEqual(deriveDeepPtc(template, { environment: 'wsl', wslDistribution: '' }, 'win32').preset,
     deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '' }, 'win32').preset,
     'bundled fallback snapshot is in sync with the pinned declaration');

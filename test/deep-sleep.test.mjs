@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { install as installCards, cardsRuntime } from '../lib/cards-context.mjs';
-import { install as installSleep, sleepRuntime } from '../lib/deep-sleep.mjs';
-import { virtualRuntime } from '../lib/virtual-dsh.mjs';
-import { finish as finishQuota } from '../lib/sleep-virtual-quota.mjs';
-import { apply as applySleepTool } from '../lib/deep-sleep-tool.mjs';
-import { CARD_COMMAND } from '../lib/cards.mjs';
-import { PROJECTION_VERSION, SLEEP_COMMAND, SLEEP_KEY } from '../lib/deep-sleep-state.mjs';
-import { modeContext } from '../lib/deep-sleep-prompt.mjs';
+import { install as installCards, cardsRuntime } from '../lib/cards/cards-context.mjs';
+import { install as installSleep, sleepRuntime } from '../lib/sleep/deep-sleep.mjs';
+import { virtualRuntime } from '../lib/creative/virtual-dsh.mjs';
+import { finish as finishQuota } from '../lib/creative/sleep-virtual-quota.mjs';
+import { apply as applySleepTool } from '../lib/sleep/deep-sleep-tool.mjs';
+import { CARD_COMMAND } from '../lib/cards/cards.mjs';
+import { PROJECTION_VERSION, SLEEP_COMMAND, SLEEP_KEY } from '../lib/sleep/deep-sleep-state.mjs';
+import { modeContext } from '../lib/sleep/deep-sleep-prompt.mjs';
 
 // The PTC SDK renders a tool's arguments only inside the host's schema subset; this mirrors it.
 const KEYWORDS = new Set(['type', 'oneOf', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'const',

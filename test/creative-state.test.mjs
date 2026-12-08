@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CREATIVE_COMMAND, CREATIVE_EVENT, blankCreative, creativeOn, creativeSubagent, foldCreative, installRoot, isCreativeTool, parseCreative } from '../lib/creative-state.mjs';
-import { createCompatibilityState } from '../lib/tool-policy.mjs';
+import { CREATIVE_COMMAND, CREATIVE_EVENT, blankCreative, creativeOn, creativeSubagent, foldCreative, installRoot, isCreativeTool, parseCreative } from '../lib/creative/creative-state.mjs';
+import { createCompatibilityState } from '../lib/tools/tool-policy.mjs';
 
 function fakeHost() {
   const commands = new Map();

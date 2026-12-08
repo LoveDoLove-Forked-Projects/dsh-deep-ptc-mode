@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyDiagnosis } from '../lib/preset-health.mjs';
-import { deriveDeepPtc, presetDescription, PRESET_META } from '../lib/model.mjs';
-import snapshot from '../lib/preset.json' with { type: 'json' };
+import { classifyDiagnosis } from '../lib/preset/preset-health.mjs';
+import { deriveDeepPtc, presetDescription, PRESET_META } from '../lib/preset/model.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
 
 test('only failed rows count against the preset; waiting rows are kept', () => {
   assert.deepEqual(classifyDiagnosis(undefined), { failed: [], pending: [] });

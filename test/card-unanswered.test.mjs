@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installCardUnanswered } from '../lib/card-unanswered.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
-import { briefRuntime } from '../lib/brief-context.mjs';
-import { projectRuntime } from '../lib/project-context.mjs';
-import { CARDS_EVENT, blankCards, cardsDigest, foldCardsState, records } from '../lib/card-state.mjs';
-import { readQuestionInput } from '../lib/card-questions.mjs';
+import { installCardUnanswered } from '../lib/interaction/card-unanswered.mjs';
+import { cardsRuntime } from '../lib/cards/cards-context.mjs';
+import { briefRuntime } from '../lib/tasks/brief-context.mjs';
+import { projectRuntime } from '../lib/project/project-context.mjs';
+import { CARDS_EVENT, blankCards, cardsDigest, foldCardsState, records } from '../lib/interaction/card-state.mjs';
+import { readQuestionInput } from '../lib/cards/card-questions.mjs';
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefToolDefinition } from '../lib/brief-context.mjs';
-import { install as installCards, questionToolDefinition } from '../lib/cards-context.mjs';
-import { projectToolDefinition } from '../lib/project-context.mjs';
-import { virtualToolDefinition } from '../lib/virtual-dsh.mjs';
+import { briefToolDefinition } from '../lib/tasks/brief-context.mjs';
+import { install as installCards, questionToolDefinition } from '../lib/cards/cards-context.mjs';
+import { projectToolDefinition } from '../lib/project/project-context.mjs';
+import { virtualToolDefinition } from '../lib/creative/virtual-dsh.mjs';
 
 // The PTC SDK renders a tool's parameters as TypeScript only when the schema stays inside the host's
 // subset (dsh-tools assertSupportedJsonSchema); anything else becomes `unknown`, and the model has

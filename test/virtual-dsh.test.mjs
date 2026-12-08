@@ -3,14 +3,14 @@ import test from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PREFIX, cliCommand, mirrorHome, mirrorProfile, parseArgs, removeTree, sourceProfile, sweep } from '../lib/preview.mjs';
-import { VIRTUAL_COMMAND, VIRTUAL_TOOL, command, createApi, createOperations, hostPath, readStatus, stagePackage, virtualToolDefinition } from '../lib/virtual-dsh.mjs';
-import { describePending, outcomeFor } from '../lib/virtual-client.mjs';
-import { findBrowser } from '../lib/virtual-ui.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
-import { blankCards, CARDS_EVENT, foldCardsState, latestOf, records } from '../lib/card-state.mjs';
-import { STOPPED } from '../lib/cards.mjs';
-import { PROFILE } from '../lib/preview.mjs';
+import { PREFIX, cliCommand, mirrorHome, mirrorProfile, parseArgs, removeTree, sourceProfile, sweep } from '../lib/creative/preview.mjs';
+import { VIRTUAL_COMMAND, VIRTUAL_TOOL, command, createApi, createOperations, hostPath, readStatus, stagePackage, virtualToolDefinition } from '../lib/creative/virtual-dsh.mjs';
+import { describePending, outcomeFor } from '../lib/creative/virtual-client.mjs';
+import { findBrowser } from '../lib/creative/virtual-ui.mjs';
+import { cardsRuntime } from '../lib/cards/cards-context.mjs';
+import { blankCards, CARDS_EVENT, foldCardsState, latestOf, records } from '../lib/interaction/card-state.mjs';
+import { STOPPED } from '../lib/cards/cards.mjs';
+import { PROFILE } from '../lib/creative/preview.mjs';
 
 const slash = path => path.replaceAll('\\', '/');
 
@@ -312,7 +312,7 @@ test('the side panel of every subscribed conversation gets status changes pushed
 });
 
 test('a turn in the virtual DSH is summarized for the tester: words, tool calls, results, errors', async () => {
-  const { summarize } = await import('../lib/virtual-client.mjs');
+  const { summarize } = await import('../lib/creative/virtual-client.mjs');
   const lines = summarize([
     { type: 'event', event: { type: 'user/message', seq: 5, surfaceOp: 'append', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] } } },
     { type: 'event', event: { type: 'user/message', seq: 6, surfaceOp: 'append', data: { source: { kind: 'runtime-context' }, content: [{ type: 'text', text: 'cwd' }] } } },

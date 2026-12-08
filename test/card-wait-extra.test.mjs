@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { installCardWait } from '../lib/card-wait.mjs';
+import { installCardWait } from '../lib/interaction/card-wait.mjs';
 
 // The host stand-in from test/card-wait.test.mjs, kept separate so this file documents #69 alone.
 function fakeHost() {

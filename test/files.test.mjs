@@ -5,7 +5,7 @@ import test from 'node:test';
 import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { atomicWrite, renameRetrying, RENAME_RETRY_MS } from '../lib/files.mjs';
+import { atomicWrite, renameRetrying, RENAME_RETRY_MS } from '../lib/core/files.mjs';
 
 const locked = code => Object.assign(new Error(`${code}: operation not permitted, rename`), { code });
 

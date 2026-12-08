@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideAtCompaction } from '../lib/skill-context.mjs';
-import { applySkillCommand, blankSkillState } from '../lib/skill-card.mjs';
-import { SKILL_DISABLED_MARK, SKILL_KEPT_KIND } from '../lib/skill-release.mjs';
+import { decideAtCompaction } from '../lib/skill/skill-context.mjs';
+import { applySkillCommand, blankSkillState } from '../lib/skill/skill-card.mjs';
+import { SKILL_DISABLED_MARK, SKILL_KEPT_KIND } from '../lib/skill/skill-release.mjs';
 
 const result = (seq, name) => ({ seq, type: 'tool/result', data: { callId: 'call-' + seq, name: 'skill', message: {
   role: 'tool', name: 'skill', content: [{ type: 'text', text: `<skill_content name="${name}">${name} body</skill_content>` }] } } });

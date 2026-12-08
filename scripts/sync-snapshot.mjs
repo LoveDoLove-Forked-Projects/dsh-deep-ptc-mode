@@ -3,11 +3,11 @@
 // Maintainer tool: `npm run sync:snapshot [-- <preset.patch.yml> [<base.patch.yml>]]`.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PRESET_META, personaFrom } from '../lib/model.mjs';
-import { BASE_DECLARATION_SPECIFIER, loadOfficialPreset, parseOfficialExecutors } from '../lib/upstream.mjs';
-import { resolveHost } from '../lib/host.mjs';
+import { PRESET_META, personaFrom } from '../lib/preset/model.mjs';
+import { BASE_DECLARATION_SPECIFIER, loadOfficialPreset, parseOfficialExecutors } from '../lib/preset/upstream.mjs';
+import { resolveHost } from '../lib/core/host.mjs';
 
-const snapshotUrl = new URL('../lib/preset.json', import.meta.url);
+const snapshotUrl = new URL('../lib/preset/preset.json', import.meta.url);
 const previous = JSON.parse(readFileSync(snapshotUrl, 'utf8'));
 const persona = personaFrom(previous);
 const loaded = loadOfficialPreset(process.argv[2] === undefined ? {} : { presetPath: process.argv[2] });
@@ -32,6 +32,6 @@ const basePath = baseUrl.startsWith('file:') ? fileURLToPath(baseUrl) : baseUrl;
 const executors = parseOfficialExecutors(readFileSync(basePath, 'utf8'));
 if (!executors.bash || !executors.pwsh) throw new Error(`${basePath} does not declare both shell executors`);
 const version = JSON.parse(readFileSync(new URL('../compatibility.json', import.meta.url), 'utf8')).verifiedUpstream;
-writeFileSync(new URL('../lib/base-snapshot.json', import.meta.url),
+writeFileSync(new URL('../lib/preset/base-snapshot.json', import.meta.url),
   `${JSON.stringify({ source: BASE_DECLARATION_SPECIFIER, verifiedUpstream: version, ...executors }, null, 2)}\n`);
 console.log(`executors: ${executors.bash.name}, ${executors.pwsh.name} from ${basePath}`);

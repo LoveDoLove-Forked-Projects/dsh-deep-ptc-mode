@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import template from '../lib/preset.json' with { type: 'json' };
+import template from '../lib/preset/preset.json' with { type: 'json' };
 import {
   availableEnvironments, assertExecutionPolicy, configuredPreset, deriveDeepPtc, normalizeDistribution,
   PRESET_META, resolveEnvironment, shellArgv, SHELL_ROWS,
-} from '../lib/model.mjs';
-import { presetLifecycle } from '../lib/lifecycle.mjs';
+} from '../lib/preset/model.mjs';
+import { presetLifecycle } from '../lib/core/lifecycle.mjs';
 import { assertDerivation, check } from '../scripts/check.mjs';
-import { loadOfficialPreset, parseOfficialPreset } from '../lib/upstream.mjs';
+import { loadOfficialPreset, parseOfficialPreset } from '../lib/preset/upstream.mjs';
 
 test('auto selects the host native shell without guessing the existing root provider', () => {
   assert.equal(resolveEnvironment('auto', 'win32'), 'powershell');

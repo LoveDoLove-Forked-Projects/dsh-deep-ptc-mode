@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
-import { briefToolDefinition } from '../lib/brief-context.mjs';
-import { CARDS_EVENT, blankCards, foldCardsState, records } from '../lib/card-state.mjs';
-import { cardDecisions } from '../lib/decisions.mjs';
-import { foldInterventions, install, interventionText } from '../lib/intervention.mjs';
-import { readCardInput } from '../lib/cards.mjs';
-import { directRuntime, installSubagentInteraction } from '../lib/subagent-interaction.mjs';
+import { briefToolDefinition } from '../lib/tasks/brief-context.mjs';
+import { CARDS_EVENT, blankCards, foldCardsState, records } from '../lib/interaction/card-state.mjs';
+import { cardDecisions } from '../lib/cards/decisions.mjs';
+import { foldInterventions, install, interventionText } from '../lib/interaction/intervention.mjs';
+import { readCardInput } from '../lib/cards/cards.mjs';
+import { directRuntime, installSubagentInteraction } from '../lib/interaction/subagent-interaction.mjs';
 
 const typed = (text, seq = 5) => ({ type: 'user/message', seq, data: { source: { kind: 'user', rpcId: 'r' }, content: [{ type: 'text', text }] } });
 const relay = seq => ({ type: 'user/message', seq, data: { source: { kind: 'agent-message' }, content: [{ type: 'text', text: 'go on' }] } });

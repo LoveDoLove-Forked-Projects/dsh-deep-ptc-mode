@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyRoot, installRoot } from '../lib/tool-state.mjs';
-import { RESET_COMMAND, STATE_EVENT, STATE_KEY } from '../lib/tool-catalog.mjs';
+import { applyRoot, installRoot } from '../lib/tools/tool-state.mjs';
+import { RESET_COMMAND, STATE_EVENT, STATE_KEY } from '../lib/tools/tool-catalog.mjs';
 
 function rootHost(stateOf = () => undefined, registry) {
   const commands = new Map();

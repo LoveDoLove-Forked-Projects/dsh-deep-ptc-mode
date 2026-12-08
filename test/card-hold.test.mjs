@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installCardHold, isUserOperation } from '../lib/card-hold.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
+import { installCardHold, isUserOperation } from '../lib/interaction/card-hold.mjs';
+import { cardsRuntime } from '../lib/cards/cards-context.mjs';
 
 // A host with just what the hold reads: the pre-step waterfall, inbox insertions and the preset lookup.
 function fakeHost({ preset = 'deep-ptc' } = {}) {

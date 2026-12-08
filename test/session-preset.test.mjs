@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isDeepPtcSession } from '../lib/session-preset.mjs';
+import { isDeepPtcSession } from '../lib/core/session-preset.mjs';
 
 test('the current host selection takes precedence over the creation header', () => {
   const session = { header: Object.freeze({ agentPreset: 'standard' }) };

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installCardWait } from '../lib/card-wait.mjs';
-import { BRIEF_GUIDANCE, applyUpdate, applyUserEdit, blankBrief, clauses, coverage, promptText, stateText, stubText, substantive } from '../lib/task-brief.mjs';
-import { applyChange } from '../lib/brief-change.mjs';
-import { asksWork } from '../lib/brief-work.mjs';
-import { acceptanceProgress } from '../lib/brief-progress.mjs';
+import { installCardWait } from '../lib/interaction/card-wait.mjs';
+import { BRIEF_GUIDANCE, applyUpdate, applyUserEdit, blankBrief, clauses, coverage, promptText, stateText, stubText, substantive } from '../lib/tasks/task-brief.mjs';
+import { applyChange } from '../lib/tasks/brief-change.mjs';
+import { asksWork } from '../lib/tasks/brief-work.mjs';
+import { acceptanceProgress } from '../lib/tasks/brief-progress.mjs';
 import { BRIEF_COMMAND, BRIEF_EVENT, briefContextText, briefRuntime, cardAnswerText, briefToolDefinition, briefView, foldBrief, install, reminderText,
-  sectionText, settleCondensing } from '../lib/brief-context.mjs';
+  sectionText, settleCondensing } from '../lib/tasks/brief-context.mjs';
 
 const MESSAGE = '并且卡片展示给人类的样子，我们已经有了雏形，但是卡片展示给模型的样子，以什么形式进入上下文，则是我们这次需要额外做的，毕竟卡片本身的视觉信息并不都有价值，模型也不需要好看，而是需要效率与准确';
 const withMessage = (text = MESSAGE) => ({ ...blankBrief(), turn: 3, messages: [{ ref: 'm40', seq: 40, turn: 3, text }] });

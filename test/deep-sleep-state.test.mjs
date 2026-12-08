@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { blankSleep, confirmBriefItems, foldSleep, parseSleepState, PROJECTION_VERSION, records, SLEEP_EVENT, STATE_VERSION } from '../lib/deep-sleep-state.mjs';
+import { blankSleep, confirmBriefItems, foldSleep, parseSleepState, PROJECTION_VERSION, records, SLEEP_EVENT, STATE_VERSION } from '../lib/sleep/deep-sleep-state.mjs';
 
 const fold = (state, record) => foldSleep(state, { type: SLEEP_EVENT, data: record });
 

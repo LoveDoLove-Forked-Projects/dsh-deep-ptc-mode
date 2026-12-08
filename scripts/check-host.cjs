@@ -12,7 +12,7 @@ const stageRoot = path.resolve(__dirname, '..');
 registerHooks({ resolve(specifier, context, next) {
   if (specifier.startsWith('@deepseek-ai/')) return next(specifier, { ...context, parentURL: pathToFileURL(root + '__integration__.mjs').href });
   if (specifier === 'dsh-deep-ptc-mode' || specifier.startsWith('dsh-deep-ptc-mode/'))
-    return next(pathToFileURL(stageRoot + '/lib/' + (specifier.split('/')[1] || 'index') + '.mjs').href, context);
+    return next(pathToFileURL(path.join(stageRoot, require(path.join(stageRoot, 'package.json')).exports['./' + (specifier.split('/')[1] || '')] ?? 'lib/index.mjs')).href, context);
   return next(specifier, context);
 } });
 

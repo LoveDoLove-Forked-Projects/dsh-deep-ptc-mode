@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASELINE_EVENT, installPromptBaseline, joinSections } from '../lib/prompt-baseline.mjs';
+import { BASELINE_EVENT, installPromptBaseline, joinSections } from '../lib/context/prompt-baseline.mjs';
 
 function setup({ log = [], seriesStart = () => true } = {}) {
   const on = new Map();

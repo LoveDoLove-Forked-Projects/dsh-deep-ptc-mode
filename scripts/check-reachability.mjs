@@ -23,10 +23,10 @@ const { ToolRuntime } = await load('@deepseek-ai/dsh-tools');
 const { default: SystemPrompt } = await load('@deepseek-ai/dsh-system-prompt');
 const { UserQuestionService } = await load('@deepseek-ai/dsh-user-questions');
 const { Session } = await load('@deepseek-ai/dsh-session');
-const terminal = await load('../lib/terminal.mjs');
-const jobsTool = await load('../lib/jobs-tool.mjs');
-const guard = await load('../lib/guard.mjs');
-const askUser = await load('../lib/ask-user.mjs');
+const terminal = await load('../lib/environment/terminal.mjs');
+const jobsTool = await load('../lib/environment/jobs-tool.mjs');
+const guard = await load('../lib/environment/guard.mjs');
+const askUser = await load('../lib/cards/ask-user.mjs');
 
 const root = new Context();
 const cwd = process.cwd();
@@ -55,7 +55,7 @@ await root.plugin(UserQuestionService, {});
 await root.plugin(askUser, { upstream: '@deepseek-ai/dsh-tool-ask-user', options: { mode: 'timed', timeout: 120 } });
 await root.plugin(guard, { foregroundSeconds: 6, maxQuestionSeconds: 300, maxPollsPerProgram: 3 });
 // The cooperation observer must not change shell waits, questions, jobs or steering.
-await root.plugin(await load('../lib/tool-compatibility.mjs'), {});
+await root.plugin(await load('../lib/tools/tool-compatibility.mjs'), {});
 for (let i = 0; i < 100 && !root.tools.get('deep_ptc_tools', agent); i++) await new Promise(resolve => setTimeout(resolve, 10));
 assert.ok(root.tools.get('deep_ptc_tools', agent), 'the complete 1.7.2 layer must be active during reachability tests');
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { installCardRoutes, CARDS_RECEIVED_PATH, BRIEF_VIEW_PATH } from '../lib/card-routes.mjs';
+import { installCardRoutes, CARDS_RECEIVED_PATH, BRIEF_VIEW_PATH } from '../lib/cards/card-routes.mjs';
 
 // A stand-in web server: the routes the plugin registers, by path.
 function harness() {

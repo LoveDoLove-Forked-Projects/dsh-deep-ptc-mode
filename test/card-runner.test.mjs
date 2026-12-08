@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runCardCommand } from '../lib/card-runner.mjs';
-import { deriveDeepPtc, environmentText, normalizeDisabledShellTools } from '../lib/model.mjs';
-import { touchesExecution } from '../lib/preset-health.mjs';
-import snapshot from '../lib/preset.json' with { type: 'json' };
+import { runCardCommand } from '../lib/cards/card-runner.mjs';
+import { deriveDeepPtc, environmentText, normalizeDisabledShellTools } from '../lib/preset/model.mjs';
+import { touchesExecution } from '../lib/preset/preset-health.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
 
 test('card commands enter the host pipeline with the owning session and obey the outcome', async () => {
   const agent = { id: 'existing-wsl-session' };

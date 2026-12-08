@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPACTION_NOTE, GUIDANCE_KIND, installContextModules, STATE_KIND, SUPERSEDED_KIND, syncModules } from '../lib/context-modules.mjs';
-import { isManaged, registerPart } from '../lib/context-parts.mjs';
-import { catalogSource, catalogText, CATALOG_KIND } from '../lib/skill-catalog.mjs';
+import { COMPACTION_NOTE, GUIDANCE_KIND, installContextModules, STATE_KIND, SUPERSEDED_KIND, syncModules } from '../lib/context/context-modules.mjs';
+import { isManaged, registerPart } from '../lib/context/context-parts.mjs';
+import { catalogSource, catalogText, CATALOG_KIND } from '../lib/skill/skill-catalog.mjs';
 
 // A session log with DSH's surface semantics: appends add a node, a replace swaps one node.
 function fixture() {

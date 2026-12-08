@@ -4,8 +4,8 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
-import { BRIEF_EVENT, briefRecord, briefView, foldBrief } from '../lib/brief-state.mjs';
-import { blankBrief } from '../lib/task-brief.mjs';
+import { BRIEF_EVENT, briefRecord, briefView, foldBrief } from '../lib/tasks/brief-state.mjs';
+import { blankBrief } from '../lib/tasks/task-brief.mjs';
 
 function fixture({ formValue = {}, fetch } = {}) {
   let plugin;

@@ -4,8 +4,8 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
-import { readCardInput } from '../lib/cards.mjs';
-import { CARD_EXAMPLES_REGISTRATION } from '../lib/card-skill.mjs';
+import { readCardInput } from '../lib/cards/cards.mjs';
+import { CARD_EXAMPLES_REGISTRATION } from '../lib/cards/card-skill.mjs';
 
 function fixture({ commandResult = { ok: true }, prompt = true, fetch } = {}) {
   let plugin;

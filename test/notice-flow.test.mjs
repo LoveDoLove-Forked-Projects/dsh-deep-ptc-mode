@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installNotices, noticeFor } from '../lib/notify.mjs';
+import { installNotices, noticeFor } from '../lib/notify/notify.mjs';
 
 function harness() {
   const hooks = new Map();

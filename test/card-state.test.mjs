@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARDS_EVENT, archivedReason, blankCards, cardsDigest, foldCardsState, latestOf, latestVersions, parseCardsState, records, MAX_VERSIONS } from '../lib/card-state.mjs';
-import { readCardInput, ANSWERED, DISMISSED, OPEN, STOPPED } from '../lib/cards.mjs';
-import { answerMessage, readAnswers, readQuestionInput, storedAnswers } from '../lib/card-questions.mjs';
+import { CARDS_EVENT, archivedReason, blankCards, cardsDigest, foldCardsState, latestOf, latestVersions, parseCardsState, records, MAX_VERSIONS } from '../lib/interaction/card-state.mjs';
+import { readCardInput, ANSWERED, DISMISSED, OPEN, STOPPED } from '../lib/cards/cards.mjs';
+import { answerMessage, readAnswers, readQuestionInput, storedAnswers } from '../lib/cards/card-questions.mjs';
 
 const body = (title, extra = {}) => readCardInput({ title, subtitle: 's', ...extra }).card;
 const fold = (state, ...events) => events.reduce(foldCardsState, state);
@@ -136,7 +136,7 @@ test('a turn end is recorded, so the client knows when the turn tail exists', ()
 });
 
 test('display cards posted back to back share a node until reply text or an interactive card comes between', async () => {
-  const { cardGroup } = await import('../lib/cards-context.mjs');
+  const { cardGroup } = await import('../lib/cards/cards-context.mjs');
   const show = (state, id, body, seq, group) => foldCardsState(state, { type: CARDS_EVENT, seq, data: { ...records.show(state, id, body), ...(group ? { group } : {}) } });
   const display = { title: 'Tests', blocks: [{ type: 'text', text: 'ok' }] };
   let state = foldCardsState(blankCards(), { type: 'turn/start', data: { turn: 1 } });

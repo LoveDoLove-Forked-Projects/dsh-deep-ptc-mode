@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeNote, changesBetween, describeChange, escapeClose, lineDiff } from '../lib/context-diff.mjs';
-import { isManaged, liveParts, partTitle, registerPart, setManaged } from '../lib/context-parts.mjs';
-import { catalogChanges, catalogChangesText } from '../lib/skill-catalog-changes.mjs';
+import { changeNote, changesBetween, describeChange, escapeClose, lineDiff } from '../lib/context/context-diff.mjs';
+import { isManaged, liveParts, partTitle, registerPart, setManaged } from '../lib/context/context-parts.mjs';
+import { catalogChanges, catalogChangesText } from '../lib/skill/skill-catalog-changes.mjs';
 
 test('a line diff keeps one line of context and marks gaps between hunks', () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].join('\n');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { installCardWait } from '../lib/card-wait.mjs';
+import { installCardWait } from '../lib/interaction/card-wait.mjs';
 
 // A host stand-in with the two hook kinds the card wait uses: tool hooks and the inbox event.
 function fakeHost() {

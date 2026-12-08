@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { creativeAdditions, selectCreativePreset } from '../lib/creative.mjs';
-import { creativeLabEnabled } from '../lib/preset-build.mjs';
+import { creativeAdditions, selectCreativePreset } from '../lib/creative/creative.mjs';
+import { creativeLabEnabled } from '../lib/preset/preset-build.mjs';
 
 const skillExpr = { __jsExpr: "fileURLToPath(new URL('skills/', baseUrl))" };
 

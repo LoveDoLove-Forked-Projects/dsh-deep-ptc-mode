@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installCardWait } from '../lib/card-wait.mjs';
+import { installCardWait } from '../lib/interaction/card-wait.mjs';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_PROMPT, PROJECT_FILE, blankDoc, mergeProposal, ordered, diffItems, parseDoc, promptCards, promptText, removeCard, serializeDoc, writeCard } from '../lib/project-cards.mjs';
-import { createProjectStore } from '../lib/project-store.mjs';
-import { blankProject, cardsContextText, command, foldProject, install, projectToolDefinition, sectionText, PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT, PROJECT_TOOL } from '../lib/project-context.mjs';
-import { apply as applyProjectTool } from '../lib/project-tool.mjs';
-import { deriveDeepPtc } from '../lib/model.mjs';
-import snapshot from '../lib/preset.json' with { type: 'json' };
-import { foldGuide } from '../lib/project-guide.mjs';
+import { MAX_PROMPT, PROJECT_FILE, blankDoc, mergeProposal, ordered, diffItems, parseDoc, promptCards, promptText, removeCard, serializeDoc, writeCard } from '../lib/project/project-cards.mjs';
+import { createProjectStore } from '../lib/project/project-store.mjs';
+import { blankProject, cardsContextText, command, foldProject, install, projectToolDefinition, sectionText, PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT, PROJECT_TOOL } from '../lib/project/project-context.mjs';
+import { apply as applyProjectTool } from '../lib/project/project-tool.mjs';
+import { deriveDeepPtc } from '../lib/preset/model.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
+import { foldGuide } from '../lib/project/project-guide.mjs';
 
 const at = '2026-11-17T12:00:00.000Z';
 

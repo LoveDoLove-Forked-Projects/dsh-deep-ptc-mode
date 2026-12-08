@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { apply as applyCards, cardsRuntime, install, questionToolDefinition, QUESTION_TOOL } from '../lib/cards-context.mjs';
-import { briefToolDefinition } from '../lib/brief-context.mjs';
-import { CARD_COMMAND, CARD_TOOL, ANSWERED, OPEN, STOPPED, DISMISSED } from '../lib/cards.mjs';
-import { latestOf } from '../lib/card-state.mjs';
-import { apply as applyQuestionTool } from '../lib/question-tool.mjs';
+import { apply as applyCards, cardsRuntime, install, questionToolDefinition, QUESTION_TOOL } from '../lib/cards/cards-context.mjs';
+import { briefToolDefinition } from '../lib/tasks/brief-context.mjs';
+import { CARD_COMMAND, CARD_TOOL, ANSWERED, OPEN, STOPPED, DISMISSED } from '../lib/cards/cards.mjs';
+import { latestOf } from '../lib/interaction/card-state.mjs';
+import { apply as applyQuestionTool } from '../lib/cards/question-tool.mjs';
 
 // A minimal host whose projection folds every appended event, like the real session projection.
 function fakeHost({ beforeAppend } = {}) {

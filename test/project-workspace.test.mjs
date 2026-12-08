@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { within, workspaceRootOf } from '../lib/project-workspace.mjs';
+import { within, workspaceRootOf } from '../lib/project/project-workspace.mjs';
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'dpt-workspace-')));
 const project = join(root, 'repo');

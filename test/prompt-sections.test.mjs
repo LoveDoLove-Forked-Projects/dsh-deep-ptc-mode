@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ASKING_WITH_CARDS, ASKING_WITHOUT_CARDS, HOST_GUIDANCE, installProgressReminder } from '../lib/progress.mjs';
-import { reachabilityText } from '../lib/rules.mjs';
-import { personaFrom } from '../lib/model.mjs';
+import { ASKING_WITH_CARDS, ASKING_WITHOUT_CARDS, HOST_GUIDANCE, installProgressReminder } from '../lib/context/progress.mjs';
+import { reachabilityText } from '../lib/environment/rules.mjs';
+import { personaFrom } from '../lib/preset/model.mjs';
 
 function sections(questionCards) {
   const rows = new Map();

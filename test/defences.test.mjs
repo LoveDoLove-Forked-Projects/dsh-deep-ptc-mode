@@ -5,11 +5,11 @@ import test from 'node:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { guarded, quietly, warnWith } from '../lib/quiet.mjs';
-import { createApi } from '../lib/virtual-dsh.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
-import { install as installSleep } from '../lib/deep-sleep.mjs';
-import { SLEEP_EVENT } from '../lib/deep-sleep-state.mjs';
+import { guarded, quietly, warnWith } from '../lib/core/quiet.mjs';
+import { createApi } from '../lib/creative/virtual-dsh.mjs';
+import { cardsRuntime } from '../lib/cards/cards-context.mjs';
+import { install as installSleep } from '../lib/sleep/deep-sleep.mjs';
+import { SLEEP_EVENT } from '../lib/sleep/deep-sleep-state.mjs';
 
 const refused = () => { throw new Error('session "x" cannot append outside a SessionStore'); };
 
