@@ -10,7 +10,7 @@ Write down, before you start, the behavior that must work and how you will see i
 ## 2. Build and start
 1. Build the candidate in its development checkout; never test from a directory the user's active profile loads.
 2. `virtual_dsh` `start` with `package`: the plugin's directory (packed for you) or a `.tgz`, in its own run_code call. It takes a minute or two.
-3. The call returns an operation: end the program. The turn waits for the approval and the start, and the result arrives as a `[Virtual DSH: start]` message with the tested version and startup problems. Do not poll, sleep or write helper scripts. It opens in the user's right sidebar by itself; do not paste its tokenized URL.
+3. The call returns an operation: end the program. The conversation waits for the approval and the start, and the result arrives as a `[Virtual DSH: start]` message with the tested version and startup problems. Do not poll, sleep or write helper scripts. It opens in the user's right sidebar by itself; do not paste its tokenized URL.
 
 ## 3. Check that it loaded
 - `logs`: look for your plugin failing to import, a configuration error, an incompatible-version notice or an exception during startup. Compare with what the user's real DSH logs for the same plugins; an old plugin disabled in both is not your regression.

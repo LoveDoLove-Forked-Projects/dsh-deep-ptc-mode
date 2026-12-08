@@ -83,3 +83,29 @@ test('a released session is assembled from the live sections again', async () =>
   // The next assembly starts a new baseline from what is live.
   assert.equal(text(await t.assemble([{ name: 'a', text: 'B' }])), 'B');
 });
+
+test('#80: the baseline waits for the tool catalog fold and freezes the folded text', async () => {
+  const { sdkFoldRuntime } = await import('../lib/tools/sdk-fold.mjs');
+  const token = {};
+  sdkFoldRuntime.loading.add(token);
+  try {
+    const t = setup();
+    const full = [{ name: 'persona', text: 'P' }, { name: 'tools:sdk', text: 'FULL CATALOG' }];
+    const early = await t.assemble(full);
+    assert.equal(text(early), 'P\n\nFULL CATALOG', 'sent as assembled while the fold loads');
+    assert.equal(t.saved.length, 0, 'nothing frozen yet');
+    assert.equal(t.baseline.view(t.session), undefined);
+
+    sdkFoldRuntime.fold = assembly => ({ ...assembly, sections: assembly.sections.map(row => row.name === 'tools:sdk' && row.text === 'FULL CATALOG' ? { ...row, text: 'FOLDED' } : row) });
+    sdkFoldRuntime.loading.delete(token);
+    const later = await t.assemble(full);
+    assert.equal(text(later), 'P\n\nFOLDED', 'the frozen prompt is the folded one, whatever order the listeners ran in');
+    assert.deepEqual(t.saved[0].sections.map(row => row.text), ['P', 'FOLDED']);
+    const again = await t.assemble(full);
+    assert.equal(text(again), 'P\n\nFOLDED');
+    assert.deepEqual(t.baseline.view(t.session).live, t.baseline.view(t.session).baseline, 'no flip-flop between folded and full');
+  } finally {
+    sdkFoldRuntime.loading.delete(token);
+    sdkFoldRuntime.fold = undefined;
+  }
+});

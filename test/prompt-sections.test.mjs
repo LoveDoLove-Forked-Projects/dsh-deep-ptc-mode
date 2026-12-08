@@ -25,7 +25,7 @@ test('the asking section follows the conversation cards switch, so the model nev
   assert.match(text('deep-ptc:asking'), /decide directly.*reply with send_message/u);
   const child = text('deep-ptc:asking', 'deep-ptc', 'parent');
   assert.match(child, /small, reversible uncertainties/u);
-  assert.match(child, /write to you directly.*task_brief action=report/u);
+  assert.match(child, /write to you directly.*task action=report/u);
   assert.match(child, /never ask the user to fill in or confirm/u);
   assert.equal(text('deep-ptc:asking', 'ptc'), '', 'other modes keep their own question tool');
 });
@@ -52,6 +52,6 @@ test('the persona names no question tool of its own; reachability names the one 
   // The two constraints that stay as they were.
   assert.match(persona, /## Spend an unlimited budget on the work/u);
   assert.match(persona, /## Work visibly/u);
-  assert.match(reachabilityText({ foregroundSeconds: 30, maxQuestionSeconds: 300, maxPollsPerProgram: 3, questionCards: true }), /enclosing call waits for the answer/u);
+  assert.match(reachabilityText({ foregroundSeconds: 30, maxQuestionSeconds: 300, maxPollsPerProgram: 3, questionCards: true }), /returns at once. The conversation then waits/u);
   assert.match(reachabilityText({ foregroundSeconds: 30, maxQuestionSeconds: 300, maxPollsPerProgram: 3 }), /ask_user_question waits at most 300 s/u);
 });

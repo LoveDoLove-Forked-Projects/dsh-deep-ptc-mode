@@ -4,7 +4,7 @@
 // Everything here runs in the TUI host process; the TUI plugin is the terminal face of the same
 // kernel the normal package installs. Nothing is written to the session log from here.
 
-import { cardWaitBridge } from 'dsh-deep-ptc-mode/card-wait';
+import { presenceBridge } from 'dsh-deep-ptc-mode/presence';
 import { composeView, KEYS, SECTION_LABEL } from './views.js';
 
 const REFRESH_MS = 40;
@@ -54,8 +54,8 @@ export function createRuntime(ctx, options = {}) {
   };
   const uiContext = () => uiCtx ?? ctx;
   const toast = message => { try { return uiContext().get('tuiToast', false)?.show?.(String(message)) === true; } catch { return false; } };
-  const receipt = key => { try { return cardWaitBridge.received?.(active, key) === true; } catch { return false; } };
-  const markViewing = () => { try { if (active) cardWaitBridge.viewing?.(active); } catch { /* no ledger */ } };
+  const receipt = key => { try { return presenceBridge.received?.(active, key) === true; } catch { return false; } };
+  const markViewing = () => { try { if (active) presenceBridge.viewing?.(active); } catch { /* no ledger */ } };
 
   function publish() {
     snapshot = { sessionId: active, view, version };

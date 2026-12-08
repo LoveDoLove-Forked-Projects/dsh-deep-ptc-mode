@@ -12,6 +12,7 @@ const isPersona = row => row.name === '@deepseek-ai/dsh-persona' || row.id === '
 const isShell = row => SHELL_ROWS.names.includes(row.name) || SHELL_ROWS.ids.includes(row.id);
 const isWrapped = row => row.name === '@deepseek-ai/dsh-tool-jobs' || row.id === 'tool-jobs'
   || row.name === '@deepseek-ai/dsh-tool-ask-user' || row.id === 'tool-ask-user';
+const isGoal = row => ['command-goal', 'tool-goal'].includes(row.id) || ['@deepseek-ai/dsh-command-goal', '@deepseek-ai/dsh-tool-goal'].includes(row.name);
 
 function flatten(rows) {
   const all = [];
@@ -103,6 +104,16 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
       // disabled, and the skill manager registers the same tool at the same scope.
       assert.equal(derivedById.get(row.id)?.disabled, true, 'official skill row is disabled in favour of the skill manager');
       assert.ok(derivedRows.some(item => item.name === 'dsh-deep-ptc-mode/skill-manager'), 'the skill manager row is present');
+      continue;
+    }
+    if (isGoal(row)) {
+      // The task system replaces the official goal while it is on: the rows stay, disabled, so turning
+      // the task system off brings goal back.
+      const on = more.conversationCards !== false && more.questionCards !== false && more.taskSystem !== false;
+      const { disabled, ...rest } = derivedById.get(row.id) ?? {};
+      assert.deepEqual(rest, row, `official goal row ${row.id} keeps its declaration`);
+      assert.equal(disabled === true, on, `official goal row ${row.id} is ${on ? 'disabled for the task system' : 'enabled'}`);
+      assert.equal(derivedRows.some(item => item.name === 'dsh-deep-ptc-mode/task-tool'), on, 'the task tool row follows the task system');
       continue;
     }
     const candidate = derivedById.get(row.id) ?? derivedRows.find(item => item.name === row.name || item.config?.upstream === row.name);
