@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { briefToolDefinition } from '../lib/tasks/brief-context.mjs';
-import { install as installCards, questionToolDefinition } from '../lib/cards/cards-context.mjs';
+import { taskToolDefinition } from '../lib/tasks/task-tool.mjs';
+import { cardToolDefinition, questionToolDefinition } from '../lib/cards/card-tools.mjs';
+import { answerToolDefinition } from '../lib/interaction/parent-questions.mjs';
 import { projectToolDefinition } from '../lib/project/project-context.mjs';
 import { virtualToolDefinition } from '../lib/creative/virtual-dsh.mjs';
 
@@ -23,9 +24,6 @@ function problems(schema, path = 'schema') {
 }
 
 test('every Deep PTC tool schema stays inside the SDK subset, so the model sees typed arguments', async () => {
-  const registered = new Map();
-  await installCards({ logger: { warn() {} }, effect: register => register(), sessionProjections: { register: async () => ({ stateOf() {}, dispose() {} }) },
-    commands: { register() {} }, tools: { register: definition => { registered.set(definition.name, definition); return () => {}; } } }, async () => () => {});
-  const tools = [registered.get('ui_card'), questionToolDefinition(), projectToolDefinition(), briefToolDefinition(), virtualToolDefinition()];
+  const tools = [cardToolDefinition(), questionToolDefinition(), answerToolDefinition(), projectToolDefinition(), taskToolDefinition(), virtualToolDefinition()];
   for (const tool of tools) assert.deepEqual(problems(tool.parameters), [], tool.name);
 });

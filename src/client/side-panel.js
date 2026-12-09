@@ -1,6 +1,6 @@
 // The Deep PTC side panel: the subagent list and the sections (panel-sections.js) in the order the user
 // set by dragging or with the keyboard, remembered per browser. panel-host.js places it on screen.
-export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored }) {
+export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored }) {
   // ---------------------------------------------------------------------------------------------
   // The Deep PTC panel. Subagent rows follow the official subagent catalog and timing projections;
   // a row opens the official subagent chat in the right sidebar.
@@ -78,15 +78,17 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolSta
       return () => clearInterval(timer);
     }, [running > 0]);
     const stateText = row => row.state === 'running' ? t('agentRunning') : row.state === 'completed' ? t('agentCompleted') : row.state === 'external' ? t('agentExternal') : t('agentIdle');
+    // The feature tree (features.js): a section shows only while its feature takes effect.
+    const features = featureTree(key => formValue(form, key));
     return h('div', { className: 'dpt-panel', 'data-inline': inline ? '' : undefined, 'aria-label': t('sideTitle') },
       h('div', { className: 'dpt-side-body' },
         !deep ? h('section', { className: 'dpt-side-section' }, h('p', { className: 'dpt-side-note' }, t('sideOtherMode'))) : null,
         h(SortableSections, { t, sections: [
         { key: 'environment', label: t('environment'), node: form ? h(EnvironmentSection, { form, t }) : null },
-        { key: 'sleep', label: t('sleepSection'), node: deep && formValue(form, 'deepSleep') !== false && typeof runSleep === 'function'
+        { key: 'sleep', label: t('sleepSection'), node: deep && features.effective('deepSleep') && typeof runSleep === 'function'
           ? h(DeepSleepSection, { sessionId, useProjection, runSleep, t }) : null },
-        { key: 'creative', label: t('creativeSwitch'), node: deep ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
-        { key: 'project', label: t('projectTab'), node: deep && formValue(form, 'projectCards') !== false ? h(ProjectSection, { sessionId, useProjection, reply, runProject, form, t }) : null },
+        { key: 'creative', label: t('creativeSwitch'), node: deep && features.effective('creativeMode') ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
+        { key: 'project', label: t('projectTab'), node: deep && features.effective('projectCards') ? h(ProjectSection, { sessionId, useProjection, reply, runProject, form, t }) : null },
         // Always present in Deep PTC, one line while empty: a first subagent fills the section instead
         // of inserting it and pushing the sections below down.
         { key: 'agents', label: t('agentsTitle'), node: deep ? h('section', { className: 'dpt-side-section dpt-side-agents', 'aria-label': t('agentsTitle'), 'data-compact': rows.length ? undefined : '' },

@@ -4,6 +4,7 @@
   "interventionRuntime": "interaction/intervention.mjs",
   "ledgerRuntime": "interaction/ledger.mjs",
   "outboxRuntime": "interaction/outbox.mjs",
+  "parentRuntime": "interaction/parent-questions.mjs",
   "projectRuntime": "project/project-context.mjs",
   "sdkFoldRuntime": "tools/sdk-fold.mjs",
   "sleepRuntime": "sleep/sleep-context.mjs",

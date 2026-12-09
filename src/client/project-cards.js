@@ -299,7 +299,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     const enabled = useFormValue(form, 'projectCards') !== false;
     const [message, setMessage] = React.useState('');
     const [busy, setBusy] = React.useState(false);
-    const delegated = projectionValue(useProjection, 'deepPtcBrief')?.delegated;
+    const delegated = projectionValue(useProjection, 'deepPtcTask')?.delegated;
     const settledRows = (state?.settled ?? []).filter(row => String(row.anchor) === anchor);
     // Every open proposal shows at its own place in the chat, at once.
     const open = (state?.proposals ?? []).filter(row => String(row.anchor) === anchor &&
@@ -322,12 +322,12 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
       message ? h('p', { role: 'alert' }, message) : null);
   }
 
-  function ProjectView({ sessionId, useProjection, run, reply, runBrief, t }) {
+  function ProjectView({ sessionId, useProjection, run, reply, t }) {
     const state = projectionValue(useProjection, 'deepPtcProject');
     const [busy, setBusy] = React.useState(false);
     const [message, setMessage] = React.useState();
     const [editing, setEditing] = React.useState();
-    const delegated = projectionValue(useProjection, 'deepPtcBrief')?.delegated;
+    const delegated = projectionValue(useProjection, 'deepPtcTask')?.delegated;
     React.useEffect(() => { if (!delegated) void run?.({ op: 'refresh' }); }, [delegated]);
     if (delegated) return null;
     if (typeof useProjection !== 'function') return h('div', { className: 'dpt-pv' }, h('p', { className: 'dpt-pv-empty-line' }, t('projectUnavailable')));
@@ -400,7 +400,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
           h('button', { type: 'button', className: 'dpt-cc-btn', 'data-ghost': '', disabled: busy, onClick: () => { void run?.({ op: 'refresh' }); } }, t('projectRefresh')),
           h('button', { type: 'button', className: 'dpt-cc-btn', disabled: busy || editing !== undefined, onClick: () => beginEdit() }, t('projectNewCard')))),
       h('p', { className: 'dpt-pv-intro' }, t('projectIntro')),
-      TaskSection && typeof runBrief === 'function' ? h(TaskSection, { sessionId, useProjection, run: runBrief, t }) : null,
+      TaskSection ? h(TaskSection, { sessionId, useProjection, t }) : null,
       h('section', { className: 'dpt-pv-group', 'aria-label': t('projectPastTasks') },
         h('h3', { className: 'dpt-pv-group-title' }, t('projectPastTasks'), h('span', { className: 'dpt-pv-tally' }, t('projectWholeWorkspace'))),
         cards.some(card => card.kind === 'tasks')

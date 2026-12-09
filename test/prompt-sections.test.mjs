@@ -22,7 +22,7 @@ test('the asking section follows the conversation cards switch, so the model nev
   on = false;
   assert.ok(text('deep-ptc:asking').startsWith(ASKING_WITHOUT_CARDS));
   assert.match(ASKING_WITHOUT_CARDS, /Question cards are off/u);
-  assert.match(text('deep-ptc:asking'), /decide directly.*reply with send_message/u);
+  assert.match(text('deep-ptc:asking'), /answer it promptly with answer_subagent.*Reply to other messages with send_message/u);
   const child = text('deep-ptc:asking', 'deep-ptc', 'parent');
   assert.match(child, /small, reversible uncertainties/u);
   assert.match(child, /write to you directly.*task action=report/u);

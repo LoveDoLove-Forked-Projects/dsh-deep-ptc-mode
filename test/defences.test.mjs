@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { guarded, quietly, warnWith } from '../lib/core/quiet.mjs';
 import { createApi } from '../lib/creative/virtual-dsh.mjs';
-import { cardsRuntime } from '../lib/cards/cards-context.mjs';
-import { install as installSleep } from '../lib/sleep/deep-sleep.mjs';
-import { SLEEP_EVENT } from '../lib/sleep/deep-sleep-state.mjs';
+import { ledgerRuntime as cardsRuntime } from '../lib/interaction/ledger.mjs';
+import { install as installSleep } from '../lib/sleep/sleep-context.mjs';
+import { taskRuntime } from '../lib/tasks/task-tool.mjs';
 
 const refused = () => { throw new Error('session "x" cannot append outside a SessionStore'); };
 
@@ -47,14 +47,14 @@ function sleepHost(records) {
   const listeners = new Map();
   const disposers = [];
   const warnings = [];
-  let state = { v: 1, on: true, phase: 'running', rounds: 0 };
+  let state = { on: true, phase: 'running' };
   const ctx = {
     logger: { warn: (...args) => warnings.push(args) },
     effect(register) { const dispose = register(); if (typeof dispose === 'function') disposers.push(dispose); return dispose; },
     on(name, listener) { (listeners.get(name) ?? listeners.set(name, new Set()).get(name)).add(listener); return () => listeners.get(name).delete(listener); },
     sessionProjections: { async register(definition) { return { stateOf: () => ({ ...definition.init(), ...state }), dispose() {} }; } },
     commands: { register() {} },
-    systemPrompt: { context() {} },
+    systemPrompt: { context() {}, section() { return () => {}; } },
     get: name => (name === 'agentPresets' ? { presetForSession: () => 'deep-ptc' } : undefined),
   };
   return {
@@ -65,32 +65,16 @@ function sleepHost(records) {
   };
 }
 
-test('deep sleep writes its records quietly: a refused write never reaches the event, the goal or the card', async () => {
-  const writes = [];
-  const host = sleepHost((session, type, record) => { writes.push(type); refused(); });
-  await host.install();
-  const session = { id: 's1', header: {} };
-  // A goal round while the run goes is recorded; the refusal stays inside.
-  assert.doesNotThrow(() => host.emit('session/event', session, { type: 'user/message', data: { source: { kind: 'goal', round: 3 } } }));
-  host.setState({ phase: 'confirming' });
-  assert.doesNotThrow(() => cardsRuntime.sleep.dismiss({ session }));
-  await new Promise(done => setImmediate(done));
-  assert.deepEqual(writes, [SLEEP_EVENT, SLEEP_EVENT]);
-  assert.equal(host.warnings.length, 2, 'each refused write is logged');
-  assert.match(host.warnings[0][1], /deep sleep record was not written/u);
-  host.dispose();
-});
-
 test('disposing an older deep sleep layer keeps the hooks of the layer installed after it', async () => {
   const first = sleepHost(() => {});
   const second = sleepHost(() => {});
   await first.install();
-  const hooksOfFirst = cardsRuntime.sleep;
+  const hooksOfFirst = taskRuntime.sleep;
   await second.install();
-  const hooksOfSecond = cardsRuntime.sleep;
+  const hooksOfSecond = taskRuntime.sleep;
   assert.notEqual(hooksOfFirst, hooksOfSecond);
   first.dispose();
-  assert.equal(cardsRuntime.sleep, hooksOfSecond, 'the reload keeps its own hooks');
+  assert.equal(taskRuntime.sleep, hooksOfSecond, 'the reload keeps its own hooks');
   second.dispose();
-  assert.equal(cardsRuntime.sleep, undefined);
+  assert.equal(taskRuntime.sleep, undefined);
 });

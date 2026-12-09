@@ -66,8 +66,8 @@
       "multi",
       "text"
     ],
-    "cards/card-routes.mjs:BRIEF_VIEW_PATH": "/deep-ptc/brief/view",
     "cards/card-routes.mjs:CARDS_RECEIVED_PATH": "/deep-ptc/cards/received",
+    "cards/card-routes.mjs:TASK_VIEW_PATH": "/deep-ptc/task/view",
     "cards/card-runner.mjs:STOP_TIMEOUT_MS": 30000,
     "cards/card-skill.mjs:CARD_EXAMPLES_REGISTRATION": {
       "name": "deep-ptc-card-examples",
@@ -76,109 +76,24 @@
       "source": "runtime"
     },
     "cards/card-skill.mjs:CARD_SKILL": "deep-ptc-cards",
-    "cards/card-skill.mjs:CARD_SKILL_CONTENT": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: post it in its own run_code call; the turn waits for the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history. Each card is drawn at the end of the turn it was posted in, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state at the end of the current turn and archives the older version where it was: send the full body each time.\n- Only the newest version of a card, posted in the current turn, takes clicks. When the user writes a new message, earlier cards become read-only archives; if a control is still needed, show that card again in the new turn.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. For an actionable task item or project setting, use its own review tool with a contextual question and labeled versions. Post the card in its own run_code call; the next model step waits for the answer.\n- Ask task-brief and project-setting questions one at a time. Use task_brief update items[].question and items[].versions (label, actual text, optional hint), or project_cards propose with question and versions (label, items, optional remove/title/category/hint). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the current turn resumes when they answer. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
+    "cards/card-skill.mjs:CARD_SKILL_CONTENT": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: the call returns at once, so post it last in its run_code program; the conversation then waits, and your next step starts with the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history where they were posted, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.\n- Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. Questions about the task itself go on the task card (`task action=ask`), project settings on a project proposal (`project_cards propose`). Post the card last in its run_code program: the call returns at once and the next model step waits for the answer.\n- Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
     "cards/card-skill.mjs:CARD_SKILL_DESCRIPTION": "Use ui_card to present development results, charts and progress, or collect a user decision. Covers blocks, layout and button behavior. Load deep-ptc-card-examples only when a scenario needs a template.",
     "cards/card-skill.mjs:CARD_SKILL_REGISTRATION": {
       "name": "deep-ptc-cards",
       "description": "Use ui_card to present development results, charts and progress, or collect a user decision. Covers blocks, layout and button behavior. Load deep-ptc-card-examples only when a scenario needs a template.",
-      "content": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: post it in its own run_code call; the turn waits for the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history. Each card is drawn at the end of the turn it was posted in, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state at the end of the current turn and archives the older version where it was: send the full body each time.\n- Only the newest version of a card, posted in the current turn, takes clicks. When the user writes a new message, earlier cards become read-only archives; if a control is still needed, show that card again in the new turn.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. For an actionable task item or project setting, use its own review tool with a contextual question and labeled versions. Post the card in its own run_code call; the next model step waits for the answer.\n- Ask task-brief and project-setting questions one at a time. Use task_brief update items[].question and items[].versions (label, actual text, optional hint), or project_cards propose with question and versions (label, items, optional remove/title/category/hint). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the current turn resumes when they answer. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
+      "content": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: the call returns at once, so post it last in its run_code program; the conversation then waits, and your next step starts with the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history where they were posted, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.\n- Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. Questions about the task itself go on the task card (`task action=ask`), project settings on a project proposal (`project_cards propose`). Post the card last in its run_code program: the call returns at once and the next model step waits for the answer.\n- Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
       "source": "runtime"
     },
     "cards/card-skill.mjs:PROJECT_SKILL_REGISTRATION": {
       "name": "deep-ptc-project-cards",
       "description": "Read and maintain PROJECT-CARDS.md using project_cards. Covers approvals, drafts, requirements and feature records.",
-      "content": "# Project cards\nProject cards (`project_cards` tool) are stored in PROJECT-CARDS.md. The cards arrive as a Project cards snapshot in the conversation, together with the setup state; only the newest snapshot applies, and earlier snapshots or quotes are historical. Your `project_cards` writes and the user's edits update it. The user's edits in the Project cards view also arrive as `[Project cards: …]` notices that name what changed by id; read the card itself in the snapshot. A workspace holds up to 1000 cards; when they exceed the context budget the snapshot names the rest, and `project_cards read` returns them.\n- **Setting cards (R ids) belong to the user.** Never change them directly: `propose` with `card` set to the card id and only the changes (a reworded item keeps its id, a new item has none, deletions go in `remove`; items you leave out stay as they are), plus a short reason, then show the user how to approve it in the main chat. When the user asks you to polish a draft, keep their meaning, make each item one precise and actionable rule, add nothing they did not ask for, and propose it.\n- **Implemented features (F ids) help prevent regressions.** Before editing an area, check the related F records, inspect the current code and identify what behavior to preserve. Retest nearby features that the change could affect. After verification, record the feature’s behavior, its code entry point and a test or verification command when available. Update an existing record when its behavior changes. Correct disputed entries after checking the evidence.\n- **User requirements (Q ids) are yours.** When the user states a lasting requirement (not a one-off instruction), append it. Mark it `done` when satisfied, `superseded` with `by` when a newer one replaces it.\n- **Conflicts**: confirmed R items guide the project. Verify F and Q records against evidence and correct them when needed. Cite the IDs and ask when a meaningful conflict remains.\n- **Setting up**: when the project has no settings, initiate setup in the first visible reply. Ask one concrete question or show a grounded draft. Use existing project documents and the user's answer to propose one card per topic. Check for pending proposals and respect a declined or deferred setup. Resume after the decision.\n- Give each setting card a `category`: stack (stack and environment), conventions (code conventions), constraints (what must not happen), workflow (how you and the user work), product (product decisions), other. One topic per card; the view and the prompt group cards by category.\n- One rule per item, self-contained and checkable. Prefer five sharp items to fifteen vague ones.\n\n- For a polish request, copy the supplied baseVersion and category into the proposal. If the file changed, ask the user to review the current cards before proposing again.\n",
+      "content": "# Project cards\nProject cards (`project_cards` tool) are stored in PROJECT-CARDS.md. The cards arrive as a Project cards snapshot in the conversation, together with the setup state; only the newest snapshot applies, and earlier snapshots or quotes are historical. Your `project_cards` writes and the user's edits update it. The user's edits in the Project cards view also arrive as `[Project cards: …]` notices that name what changed by id. Setting cards arrive in full; record cards (F features, Q requirements, T completed tasks) arrive as one index line each, so read one with `project_cards read card=<id>` before working in its area. A workspace holds up to 1000 cards; when they exceed the context budget the snapshot names the rest, and `project_cards read` returns them.\n- **Setting cards (R ids) belong to the user.** Never change them directly: `propose` with `card` set to the card id and only the changes (a reworded item keeps its id, a new item has none, deletions go in `remove`; items you leave out stay as they are), plus a short reason. The proposal appears in the main chat at once and the conversation waits for the user to approve or reject it. When the user asks you to polish a draft, keep their meaning, make each item one precise and actionable rule, add nothing they did not ask for, and propose it.\n- **Implemented features (F ids) help prevent regressions.** Before editing an area, read the features card and check the related F records, inspect the current code and identify what behavior to preserve. Retest nearby features that the change could affect. After verification, record the feature’s behavior, its code entry point and a test or verification command when available. Update an existing record when its behavior changes. Correct disputed entries after checking the evidence.\n- **User requirements (Q ids) are yours.** When the user states a lasting requirement (not a one-off instruction), append it. Requirements of the current task belong on the task card, not here.\n- **Completed tasks (T ids)** are archived from the task card when a task is completed or given up; you do not write them. Mark it `done` when satisfied, `superseded` with `by` when a newer one replaces it.\n- **Conflicts**: confirmed R items guide the project. Verify F and Q records against evidence and correct them when needed. Cite the IDs and ask when a meaningful conflict remains.\n- **Setting up**: when the project has no settings, initiate setup in the first visible reply. Ask one concrete question or show a grounded draft. Use existing project documents and the user's answer to propose one card per topic. Check for pending proposals and respect a declined or deferred setup. Resume after the decision.\n- Give each setting card a `category`: stack (stack and environment), conventions (code conventions), constraints (what must not happen), workflow (how you and the user work), product (product decisions), other. One topic per card; the view and the prompt group cards by category.\n- One rule per item, self-contained and checkable. Prefer five sharp items to fifteen vague ones.\n\n- For a polish request, copy the supplied baseVersion and category into the proposal. If the file changed, ask the user to review the current cards before proposing again.\n",
       "source": "runtime"
     },
     "cards/card-text.mjs:VIEW_KEY": "dsh-go/view",
-    "cards/cards-command.mjs:DELIVERED": {
-      "answer": "Answer sent to the model. / 已把回答发给模型。",
-      "choice": "Choice sent to the model. / 已把选择发给模型。",
-      "action": "Card action completed and reported to the model. / 卡片操作已完成并告知模型。"
-    },
-    "cards/cards-context.mjs:DELIVERED": {
-      "answer": "Answer sent to the model. / 已把回答发给模型。",
-      "choice": "Choice sent to the model. / 已把选择发给模型。",
-      "action": "Card action completed and reported to the model. / 卡片操作已完成并告知模型。"
-    },
-    "cards/cards-context.mjs:QUESTION_TOOL": "ask_user",
-    "cards/cards-context.mjs:inject": [],
-    "cards/cards-context.mjs:name": "deep-ptc-cards",
-    "cards/cards-context.mjs:reviewQuestions": {
-      "type": "array",
-      "description": "One or more questions, with no upper limit.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "prompt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Short id, e.g. plan."
-          },
-          "prompt": {
-            "type": "string",
-            "description": "The question."
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "single",
-              "multi",
-              "text"
-            ],
-            "description": "single (default with options), multi, or text (default without options)."
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "label"
-              ],
-              "properties": {
-                "value": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                },
-                "hint": {
-                  "type": "string",
-                  "description": "Why or when to pick it."
-                }
-              }
-            }
-          },
-          "recommended": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ],
-            "description": "Option value to preselect; a list for multi."
-          },
-          "placeholder": {
-            "type": "string",
-            "description": "text questions: example answer."
-          },
-          "optional": {
-            "type": "boolean",
-            "description": "The user may leave it blank."
-          }
-        }
-      }
-    },
-    "cards/cards-tools.mjs:reviewQuestions": {
+    "cards/card-tools.mjs:QUESTION_TOOL": "ask_user",
+    "cards/card-tools.mjs:WAITS_NEXT": "The user sees the card now and the conversation waits for them. Finish this program without changing anything; the next step starts with their decision. Do not ask the same thing again in text.",
+    "cards/card-tools.mjs:questionSchema": {
       "type": "array",
       "description": "One or more questions, with no upper limit.",
       "items": {
@@ -285,15 +200,64 @@
       "tools"
     ],
     "cards/question-tool.mjs:name": "deep-ptc-question-tool",
-    "context/context-modules.mjs:COMPACTION_NOTE": "Deep PTC: after this checkpoint the runtime re-sends, complete and in their latest version, the system prompt, the Deep PTC state (task brief, project cards, mode state, reminders), the skill catalog and the skills the user keeps. Do not copy their text into the checkpoint. Record what they do not contain: progress, decisions, findings and the user’s own words.",
+    "context/context-modules.mjs:COMPACTION_NOTE": "Deep PTC: after this checkpoint the runtime re-sends, complete and in their latest version, the system prompt, the Deep PTC state (the latest task card, project rule cards, mode state, reminders), the skill catalog and the skills the user keeps. Do not copy their text into the checkpoint. Record what they do not contain: progress, decisions, findings and the user’s own words.",
     "context/context-modules.mjs:GUIDANCE_KIND": "deep-ptc-guidance",
     "context/context-modules.mjs:STATE_KIND": "deep-ptc-state",
     "context/context-modules.mjs:SUPERSEDED_KIND": "deep-ptc-superseded",
     "context/progress.mjs:ASKING_WITHOUT_CARDS": "## How to ask the user\nQuestion cards are off in this session. Ask with ask_user_question via run_code: one to three self-contained questions with concrete options, recommended option first. timeout is in seconds (default 120, at most 300). An unanswered question becomes pending: it is not an answer and silence is not approval, so do not perform dependent actions; continue independent work or end the turn, and the user's later answer arrives as a message.",
-    "context/progress.mjs:ASKING_WITH_CARDS": "## How to ask the user\nAsk with ask_user. It posts a question card (single choice, multiple choice or short text; mark your recommendation) and the user sees it at once, inline in the transcript. The host's ask_user_question is not available in this mode while question cards are on. After asking, wait for the answer: post the question in its own run_code call. The turn waits at the tool boundary and receives the decision as a [Card answer: …] message. Never repeat the question in plain text. For a decision tied to a result you are showing, a ui_card with a choice and a reply button works too, and you wait for it the same way. Display cards never wait. Ask as often as the work needs: there is no limit on questions or cards.\nA waiting card ends only in one of two ways: the user answers or operates the card, or the user writes to you in the chat (that settles the card as unanswered, and their message is the decision). Nothing else counts. Job completions, subagent reports, reminders, goal rounds and other notices may arrive meanwhile: they answer nothing and approve nothing, and the host holds the turns they would open until the user acts. If a wait ends any other way (the card could not be shown), do no work that depends on the decision.",
-    "context/progress.mjs:HOST_GUIDANCE": "## Where you are running\n- You run inside DeepSeek Harness (DSH), a local agent runtime. DSH owns the session log, the tools, the sandbox and approvals, compaction of long histories, and the desktop and web chat the user sees. You act only through tools: run_code programs that call the SDK bound to this session, plus any tool listed directly. A message the user sends while you work reaches you at the next step boundary.\n- Deep PTC is the agent mode you are in: a DSH plugin built on the official PTC preset. It adds managed background jobs that keep you reachable; the execution environment and shell the user selected; a compact tool catalog (deep_ptc_tools) that finds and loads other plugins' tools and skills on demand; question cards (ask_user) and conversation cards (ui_card) that the user answers and clicks in the chat; this conversation's task brief (task_brief); the workspace's project cards (project_cards, stored in PROJECT-CARDS.md); and a side panel showing your environment, subagents, jobs, output files, SSH connections and tool state.\n- Everything you need to use these is in this prompt, the SDK declarations and the deep-ptc-* skills. Do not explore the DSH installation, its packages, logs or this plugin's source to learn how they work, and do not probe a tool with trial calls to discover its arguments: read its declaration. For facts about DSH itself (a setting, a feature, a plugin), load deep-ptc-dsh-operations; it points to the dsh-doc skill when available. Explore the host only when the user's task is about the host.\n- The user can switch features off. A tool missing from your SDK is off for this session: use the fallback the relevant section names instead of looking for it.",
+    "context/progress.mjs:ASKING_WITH_CARDS": "## How to ask the user\nAsk with ask_user. It posts a question card (single choice, multiple choice or short text; mark your recommendation) and the user sees it at once, inline in the transcript. The host's ask_user_question is not available in this mode while question cards are on. ask_user returns at once, so post the question last in its run_code program; the conversation then waits, and your next step starts with the decision as a [Card answer: …] message. Never repeat the question in plain text. For a decision tied to a result you are showing, a ui_card with a choice and a reply button works too, and you wait for it the same way. Display cards never wait. Ask as often as the work needs: there is no limit on questions or cards.\nA waiting card ends only in one of two ways: the user answers or operates the card, or the user writes to you in the chat (that settles the card as unanswered, and their message is the decision). Nothing else counts. Job completions, subagent reports, reminders, task continuation notices and other notices may arrive meanwhile: they answer nothing and approve nothing, and Deep PTC holds them until the user acts and delivers them after the user’s answer. If a wait ends any other way (the card could not be shown), do no work that depends on the decision.",
+    "context/progress.mjs:HOST_GUIDANCE": "## Where you are running\n- You run inside DeepSeek Harness (DSH), a local agent runtime. DSH owns the session log, the tools, the sandbox and approvals, compaction of long histories, and the desktop and web chat the user sees. You act only through tools: run_code programs that call the SDK bound to this session, plus any tool listed directly. A message the user sends while you work reaches you at the next step boundary.\n- Deep PTC is the agent mode you are in: a DSH plugin built on the official PTC preset. It adds managed background jobs that keep you reachable; the execution environment and shell the user selected; a compact tool catalog (deep_ptc_tools) that finds and loads other plugins' tools and skills on demand; question cards (ask_user) and conversation cards (ui_card) that the user answers and clicks in the chat; this conversation's task card (task), which replaces DSH's goal; the workspace's project cards (project_cards, stored in PROJECT-CARDS.md); and a side panel showing your environment, subagents, jobs, output files, SSH connections and tool state.\n- Everything you need to use these is in this prompt, the SDK declarations and the deep-ptc-* skills. Do not explore the DSH installation, its packages, logs or this plugin's source to learn how they work, and do not probe a tool with trial calls to discover its arguments: read its declaration. For facts about DSH itself (a setting, a feature, a plugin), load deep-ptc-dsh-operations; it points to the dsh-doc skill when available. Explore the host only when the user's task is about the host.\n- The user can switch features off. A tool missing from your SDK is off for this session: use the fallback the relevant section names instead of looking for it.",
     "context/progress.mjs:PROGRESS_GUIDANCE": "# Keeping the user informed\nThe user should be able to tell at any moment what you are doing and how. Before your first tool call in a turn, say in one sentence what you are about to do. Then, every one or two tool steps, write one or two short sentences: what you just found, what you now think, and what you will try next.\nAn update does not need a milestone. A hypothesis, a dead end, a change of plan, or the file you are reading and why are all worth a line. Keep each update short and new; do not repeat earlier updates or narrate trivial reads one by one.\nBefore a long program, wait or subagent run, say what it does and roughly how long it takes. When something needs the user (an approval, a question, a decision), say so in plain words right away.\nHonor an explicit request from the user to work quietly.",
     "context/prompt-baseline.mjs:BASELINE_EVENT": "plugin:dsh-deep-ptc-mode/prompt-baseline",
+    "core/features.mjs:FEATURES": [
+      "conversationCards",
+      "questionCards",
+      "taskSystem",
+      "deepSleep",
+      "projectProposals",
+      "mobileCards",
+      "noticeAnswers",
+      "projectCards",
+      "creativeMode",
+      "virtualDsh",
+      "sounds",
+      "notifySound",
+      "notifyDone"
+    ],
+    "core/features.mjs:FEATURE_TREE": {
+      "conversationCards": [],
+      "questionCards": [
+        "conversationCards"
+      ],
+      "taskSystem": [
+        "questionCards"
+      ],
+      "deepSleep": [
+        "taskSystem"
+      ],
+      "projectProposals": [
+        "conversationCards"
+      ],
+      "mobileCards": [
+        "conversationCards"
+      ],
+      "noticeAnswers": [
+        "conversationCards"
+      ],
+      "projectCards": [],
+      "creativeMode": [],
+      "virtualDsh": [
+        "creativeMode"
+      ],
+      "sounds": [],
+      "notifySound": [
+        "sounds",
+        "conversationCards"
+      ],
+      "notifyDone": [
+        "sounds"
+      ]
+    },
     "core/files.mjs:RENAME_RETRY_MS": [
       10,
       20,
@@ -320,7 +284,6 @@
     "creative/preview.mjs:PROFILE": "virtual",
     "creative/sleep-virtual-quota.mjs:DEFAULT_USES": 20,
     "creative/sleep-virtual-quota.mjs:MAX_USES": 200,
-    "creative/sleep-virtual-quota.mjs:QUOTA_QUESTION": "starts",
     "creative/virtual-approval.mjs:NOT_AUTHORIZED": "Testing in the virtual DSH is not authorized in this conversation. The approval card could not be shown (conversation cards may be off). Ask the user to open the virtual DSH from the side panel (Deep creative mode): you can then test in that run. If the user declined the approval card, respect that refusal.",
     "creative/virtual-dsh-tool.mjs:inject": [
       "tools"
@@ -380,19 +343,72 @@
       "agentPresets"
     ],
     "index.mjs:name": "deep-ptc-settings",
-    "interaction/card-hold.mjs:HOLD_POLL_MS": 400,
-    "interaction/card-state.mjs:CARDS_EVENT": "plugin:dsh-deep-ptc-mode/cards",
-    "interaction/card-state.mjs:MAX_VERSIONS": 2000,
-    "interaction/card-state.mjs:STATE_VERSION": 2,
-    "interaction/card-wait.mjs:CARD_NOT_SHOWN": "The card was saved, but the conversation view did not confirm that it can be answered. The decision is still pending. Ask in plain text without reposting the card or assuming approval.",
-    "interaction/card-wait.mjs:DELIVERY_DEADLINE_MS": 15000,
-    "interaction/card-wait.mjs:PENDING_CARD": "Awaiting a card decision. Resume in the next model step.",
-    "interaction/card-wait.mjs:cardWaitBridge": {},
+    "interaction/bodies.mjs:CARD_KIND": "card",
+    "interaction/bodies.mjs:KINDS": [
+      "card",
+      "question",
+      "task-ask",
+      "task-confirm",
+      "task-adjust",
+      "sleep-confirm"
+    ],
+    "interaction/gate.mjs:CARD_WAITS": "A card waits for the user. Nothing that changes files, runs commands or delegates work may run until the user answers it or writes in the chat. Finish this program and end the step; the conversation resumes with their decision.",
+    "interaction/gate.mjs:HOLD_POLL_MS": 1000,
+    "interaction/interaction.mjs:FEATURE_OF_KIND": {
+      "card": "conversationCards",
+      "question": "questionCards",
+      "task-ask": "taskSystem",
+      "task-confirm": "taskSystem",
+      "task-adjust": "taskSystem",
+      "sleep-confirm": "deepSleep"
+    },
+    "interaction/interaction.mjs:name": "deep-ptc-interaction",
     "interaction/intervention.mjs:INTERVENTION_EVENT": "plugin:dsh-deep-ptc-mode/intervention",
     "interaction/intervention.mjs:INTERVENTION_KEY": "deepPtcInterventions",
-    "interaction/subagent-direct.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on with task_brief action=report (title, the instructions as items quoting the user, and a summary of how they change your assignment); the parent sees that internal card, the chat does not. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
-    "interaction/subagent-interaction.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on with task_brief action=report (title, the instructions as items quoting the user, and a summary of how they change your assignment); the parent sees that internal card, the chat does not. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
-    "interaction/subagent-interaction.mjs:REPORT_TO_PARENT": "Follow the parent’s assignment. Resolve small, reversible uncertainties yourself. If a choice materially changes scope, acceptance criteria or permissions, send the parent one concise message with the blocker, your recommendation and its consequence. Wait for the parent’s decision before dependent work. Keep all questions and approvals in that channel.",
+    "interaction/ledger-state.mjs:ANSWERED": "answered",
+    "interaction/ledger-state.mjs:DISMISSED": "dismissed",
+    "interaction/ledger-state.mjs:FAILED": "failed",
+    "interaction/ledger-state.mjs:LEDGER_EVENT": "plugin:dsh-deep-ptc-mode/cards",
+    "interaction/ledger-state.mjs:LEDGER_KEY": "deepPtcCards",
+    "interaction/ledger-state.mjs:MAX_ID": 64,
+    "interaction/ledger-state.mjs:MAX_VERSIONS": 2000,
+    "interaction/ledger-state.mjs:OPEN": "open",
+    "interaction/ledger-state.mjs:PHASES": [
+      "open",
+      "stopping",
+      "stopped",
+      "failed",
+      "dismissed",
+      "answered",
+      "unanswered"
+    ],
+    "interaction/ledger-state.mjs:RECORD_VERSION": 2,
+    "interaction/ledger-state.mjs:STOPPED": "stopped",
+    "interaction/ledger-state.mjs:STOPPING": "stopping",
+    "interaction/ledger-state.mjs:UNANSWERED": "unanswered",
+    "interaction/ledger.mjs:CARD_COMMAND": "deep-ptc-card-act",
+    "interaction/parent-questions.mjs:ANSWER_TOOL": "answer_subagent",
+    "interaction/parent-questions.mjs:PARENT": "parent",
+    "interaction/parent-questions.mjs:PARENT_SOURCE": "deep-ptc-parent",
+    "interaction/presence.mjs:presenceBridge": {},
+    "interaction/sources.mjs:CARD_SOURCE": "deep-ptc-card",
+    "interaction/sources.mjs:CHANNELS": {
+      "task": "task",
+      "toggle": "switch",
+      "continue": "continue",
+      "reminder": "reminder",
+      "notice": "notice"
+    },
+    "interaction/sources.mjs:LEGACY_DECISION_SOURCES": [
+      "deep-ptc-brief",
+      "deep-ptc-brief-revision"
+    ],
+    "interaction/sources.mjs:PROJECT_SOURCE": "deep-ptc-project",
+    "interaction/sources.mjs:SYSTEM_SOURCE": "deep-ptc-system",
+    "interaction/sources.mjs:USER_SOURCE": "user",
+    "interaction/subagent-direct.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on to the parent: with task action=report when you have the task tool (title, the instructions as items quoting the user, and a summary of how they change your assignment; the parent sees that internal card, the chat does not), otherwise with send_message. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
+    "interaction/subagent-interaction.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on to the parent: with task action=report when you have the task tool (title, the instructions as items quoting the user, and a summary of how they change your assignment; the parent sees that internal card, the chat does not), otherwise with send_message. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
+    "interaction/subagent-interaction.mjs:REPORT_TO_PARENT": "Follow the parent’s assignment. Resolve small, reversible uncertainties yourself. If a choice materially changes scope, acceptance criteria or permissions, ask the parent with ask_user: the question card goes to the parent (put your recommendation as the recommended option), and your next step waits for its answer. Report progress and results with send_message.",
     "notify/mobile-mirror.mjs:MIRROR_PREFIX": "dpt:",
     "notify/notice-open.mjs:NOTICE_OPEN_PREFIX": "/deep-ptc/notices",
     "notify/notice-open.mjs:NOTICE_OPEN_TTL_MS": 30000,
@@ -626,38 +642,23 @@
     "skill/skill-store.mjs:MAX_KNOWN": 500,
     "skill/skill-store.mjs:SKILLS_DIRNAME": "deep-ptc-skills",
     "skill/skill-store.mjs:SKILLS_FILE": "skills.json",
-    "sleep/deep-sleep-prompt.mjs:TOOL_DESCRIPTION": "Deep sleep mode for unattended work: ask every open question in one batch (action=ask), post the confirmation card that starts the run (action=confirm), read the state (action=status), or close a finished objective (action=complete). The user turns the mode on or off in the side panel; only their answer on the confirmation card starts the run, and then the host keeps starting goal rounds until the objective is complete while you decide unasked details yourself; ask takes virtual_uses for a per-run virtual DSH quota (default 20, request 3x your estimate in the batch).",
-    "sleep/deep-sleep-state.mjs:DEFAULT_SLEEP_ROUNDS": 256,
-    "sleep/deep-sleep-state.mjs:DEFAULT_SLEEP_ROUNDS_MAX": 512,
-    "sleep/deep-sleep-state.mjs:MAX_OBJECTIVE": 500,
-    "sleep/deep-sleep-state.mjs:MAX_REASON": 300,
-    "sleep/deep-sleep-state.mjs:PROJECTION_VERSION": 3,
-    "sleep/deep-sleep-state.mjs:SLEEP_COMMAND": "deep-ptc-sleep",
-    "sleep/deep-sleep-state.mjs:SLEEP_EVENT": "plugin:dsh-deep-ptc-mode/deep-sleep",
-    "sleep/deep-sleep-state.mjs:SLEEP_KEY": "deepPtcSleep",
-    "sleep/deep-sleep-state.mjs:SLEEP_PHASES": [
+    "sleep/sleep-body.mjs:DEFAULT_ROUNDS": 256,
+    "sleep/sleep-body.mjs:MAX_ROUNDS": 512,
+    "sleep/sleep-body.mjs:SLEEP_CONFIRM": "sleep-confirm",
+    "sleep/sleep-context.mjs:SLEEP_RULES": "# Deep sleep mode is on\nThe user turned this on in the side panel and is stepping away. The task card is still the plan: ask, file and confirm it as usual while the user is here.\n- Once the task card is confirmed, post the deep sleep confirmation card with task action=sleep: summaryRows state the goal, the route, the constraints, the acceptance and the deliverable; rounds is the round budget (default 256); quota asks for virtual DSH uses (default 20, request 3x your estimate, at most 200). Only the user's \"start\" on that card begins the run.\n- While the run goes, the conversation continues by itself. Do not ask: decide every new question within the card's goals and constraints, prefer the smallest reversible option, and note each decision in your progress. If an item cannot be met, post task action=adjust with blocked:true; it waits for the user.\n- Stop only for a destructive or irreversible action the user has not authorized, and say exactly what you need.\n- If the user writes, the run is void: their message may change the task. Confirm the task card again (file and propose, or keep), then post a new deep sleep confirmation card.\n- Finish with task action=complete once every check passes, then write the closing summary: the outcome, the evidence, the files or commits, and what the user should review.",
+    "sleep/sleep-context.mjs:name": "deep-ptc-deep-sleep",
+    "sleep/sleep-state.mjs:SLEEP_COMMAND": "deep-ptc-sleep",
+    "sleep/sleep-state.mjs:SLEEP_EVENT": "plugin:dsh-deep-ptc-mode/deep-sleep",
+    "sleep/sleep-state.mjs:SLEEP_KEY": "deepPtcSleep",
+    "sleep/sleep-state.mjs:SLEEP_PHASES": [
       "off",
-      "asking",
-      "ready",
-      "confirming",
+      "idle",
       "running",
       "done"
     ],
-    "sleep/deep-sleep-state.mjs:SLEEP_TOOL": "deep_sleep",
-    "sleep/deep-sleep-state.mjs:STATE_VERSION": 1,
-    "sleep/deep-sleep-tool.mjs:inject": [
-      "tools"
-    ],
-    "sleep/deep-sleep-tool.mjs:name": "deep-ptc-sleep-tool",
-    "sleep/deep-sleep.mjs:inject": [],
-    "sleep/deep-sleep.mjs:name": "deep-ptc-deep-sleep",
-    "tasks/brief-change.mjs:MAX_BECAUSE": 200,
-    "tasks/brief-change.mjs:MAX_CHANGE_ROWS": 40,
-    "tasks/brief-context.mjs:BRIEF_COMMAND": "deep-ptc-brief",
-    "tasks/brief-context.mjs:BRIEF_EVENT": "plugin:dsh-deep-ptc-mode/brief",
-    "tasks/brief-context.mjs:BRIEF_KEY": "deepPtcBrief",
-    "tasks/brief-context.mjs:BRIEF_SOURCE": "deep-ptc-brief",
-    "tasks/brief-context.mjs:BRIEF_TOOL": "task_brief",
+    "sleep/sleep-state.mjs:STATE_VERSION": 2,
+    "sleep/sleep-uses.mjs:DEFAULT_USES": 20,
+    "sleep/sleep-uses.mjs:MAX_USES": 200,
     "tasks/brief-state.mjs:BRIEF_COMMAND": "deep-ptc-brief",
     "tasks/brief-state.mjs:BRIEF_EVENT": "plugin:dsh-deep-ptc-mode/brief",
     "tasks/brief-state.mjs:BRIEF_KEY": "deepPtcBrief",
@@ -665,11 +666,37 @@
     "tasks/brief-state.mjs:BRIEF_TOOL": "task_brief",
     "tasks/brief-state.mjs:FEEDBACK_START": "\nUser feedback: ",
     "tasks/brief-state.mjs:REVISION_SOURCE": "deep-ptc-brief-revision",
-    "tasks/brief-tool.mjs:inject": [
-      "tools"
+    "tasks/continuation.mjs:DEFAULT_CAP": 256,
+    "tasks/task-bodies.mjs:ADJUST_OPS": [
+      "add",
+      "edit",
+      "remove",
+      "drop"
     ],
-    "tasks/brief-tool.mjs:name": "deep-ptc-brief-tool",
-    "tasks/task-brief.mjs:BRIEF_GUIDANCE": "# Task brief\nDelegate with task_brief assign after obtaining a direct continuable subagent name or id from list_agents. Send only that worker’s goal, constraints, context and acceptance checks. Resolve questions and permissions in the main conversation, then send the decision to the worker yourself.\nKeep this conversation's task brief with task_brief. It is your working memory of what the user wants: it is re-read on every request and survives compaction, it is the checklist you verify before your final answer, and the user sees it as a card and corrects a misunderstanding before it costs work.\n- **File before acting.** At the start of every turn that asks for work — including a one-line task — call task_brief update before the first other tool call. The card must exist before the work starts, not after it. Start with a small call (the goal and its acceptance check), then add constraints and context in later calls: a very long call can be cut off before it reaches the tool. When the message carries no task content, mark it with skip instead.\nFile a user message when it carries a goal, a constraint, an acceptance criterion, a preference, background you will rely on, or several requests at once, or when it is long or scattered. File each independently decidable item separately. The chat asks about each item in order. A custom response asks you to rewrite just that item and seek fresh approval. Skip greetings, thanks and pure conversation; a clear one-line task is still a task and is filed like any other.\nWrite a tailored question for each proposed task item. When you can draft multiple plausible versions, put them together in that item’s versions array: e.g. for export scope offer selected rows, the current page, or all filtered results, with the actual task wording for each. Use clarify when you still lack the information to draft versions. Ask a concrete question, list each interpretation as a distinct option and describe what each would change. Accept a custom answer. Then file the clarified scope for review.\n- One fact per item, self-contained, in the user's language, and each fact once. Sections: goal, constraint, acceptance, context, question.\n- Separate a clear implicit need from competing interpretations. For example, if a budget could be per person or shared, ask which it is before writing the constraint.\n- An item that restates the user carries quote: a span of their message copied exactly. An implicit need the user did not say carries inferred:true and no quote; add the ones the task really implies, such as keeping existing behavior working.\n- Answers the user gave on a question card or a card button are their words too: quote the chosen option or typed text.\n- Mark spans with no task content (greetings, filler, thanks) with skip. The result lists any unfiled text: file it or skip it, so every clause is accounted for.\n- When the user changes their mind, edit or remove the item. Items the user confirmed change only at the user's request.\n- When the user revokes or replaces a task mid-way (they no longer want it, or want a different one), call task_brief action=change instead of update: give that item as target, the replacement wording, and every constraint or acceptance item that only served it, each with because: why it goes with it. The user confirms on a card and may keep any of them. update cannot reword or remove a confirmed item.\n- Put an unresolved point in a question item and ask about it with ask_user.\n- Verify as you go. When a step of work is done, prove the acceptance items it satisfies and mark exactly those done with task_brief update done: [...]. Do not hold acceptance for the end of the round: the open items are the work still owed, and keeping that list short keeps the card manageable.\n- New work mid-task. When the user adds or changes a task while you are working, file the new goal together with its acceptance criteria into the same brief with task_brief update. Acceptance is added whenever a task arrives, never only in the first round; a goal whose outcome can be checked and has no acceptance item is incomplete.\n- When the task is finished and every acceptance item is verified, call task_brief action=complete with a one-line summary. When the user gives the task up, call complete with status dropped. Completing archives the task to the project cards (Completed tasks) and empties the brief for the next task; it is not a deletion, so confirmed items may be archived.\n- When the user starts an unrelated new task while the brief still holds an unfinished one, ask whether to archive the current task (complete) before filing the new one.",
+    "tasks/task-bodies.mjs:ASK_GROUPS": [
+      "goal",
+      "detail",
+      "requirement"
+    ],
+    "tasks/task-bodies.mjs:CONFIRM_MODES": [
+      "new",
+      "reconfirm",
+      "keep"
+    ],
+    "tasks/task-bodies.mjs:ITEM_SECTIONS": [
+      "goal",
+      "constraint",
+      "acceptance",
+      "context"
+    ],
+    "tasks/task-bodies.mjs:TASK_ADJUST": "task-adjust",
+    "tasks/task-bodies.mjs:TASK_ASK": "task-ask",
+    "tasks/task-bodies.mjs:TASK_CONFIRM": "task-confirm",
+    "tasks/task-bodies.mjs:TASK_KINDS": [
+      "task-ask",
+      "task-confirm",
+      "task-adjust"
+    ],
     "tasks/task-brief.mjs:MAX_ITEMS": 200,
     "tasks/task-brief.mjs:MAX_MESSAGE": 6000,
     "tasks/task-brief.mjs:MAX_MESSAGES": 16,
@@ -701,6 +728,23 @@
       "done",
       "dropped"
     ],
+    "tasks/task-state.mjs:RECORD_VERSION": 1,
+    "tasks/task-state.mjs:STATUSES": [
+      "none",
+      "pending",
+      "confirmed",
+      "was-confirmed",
+      "done",
+      "dropped"
+    ],
+    "tasks/task-state.mjs:TASK_EVENT": "plugin:dsh-deep-ptc-mode/task",
+    "tasks/task-state.mjs:TASK_KEY": "deepPtcTask",
+    "tasks/task-state.mjs:TASK_TOOL": "task",
+    "tasks/task-text.mjs:TASK_GUIDANCE": "# Task card\nWork that the user asks for runs on a task card: goals, constraints, acceptance checks and context, each one quoting the user's words or marked inferred. Keep it with the task tool.\n- **Ask, file, confirm, then work.** When a message asks for work, first settle what is unclear with task action=ask (questions grouped as goal, detail or requirement). File every item with task action=file: one fact per item, in the user's language, quote their words exactly or set inferred:true for an implicit need. Every task needs at least one acceptance check. Then post the whole card with task action=propose. The user confirms it on the card; only a confirmed card is the task.\n- Until the card is confirmed, nothing that changes files, runs commands or delegates work may run. Reading and searching are fine, and so is asking.\n- **The user writes after confirming.** The card becomes \"was confirmed\": their message may carry new requirements. If it adds or changes anything, file it and propose the card again; if it changes nothing (a question, thanks), post task action=keep. Either way the card is confirmed again before work goes on.\n- **Changing a confirmed card.** When the work shows the card must change (an item cannot be met, a better approach, the user's answer on a card changed the task), post task action=adjust with each row old beside new and why. Set blocked:true when you cannot do what an item asks. Nothing changes until the user applies it.\n- **Progress.** When a step of work is done, prove the acceptance checks it satisfies and record them with task action=progress, each with its evidence. Keep the open list short.\n- **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.\n- **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).\n- Messages tagged [Deep PTC · …] are notices from the plugin, never the user's words: they report state and never approve anything. Only the user's own message or their card answer decides.\n- Delegate with task action=assign to a direct continuable subagent (its name or id from list_agents): its task card arrives confirmed. A subagent passes what the user told it directly to its parent with task action=report.",
+    "tasks/task-tool-row.mjs:inject": [
+      "tools"
+    ],
+    "tasks/task-tool-row.mjs:name": "deep-ptc-task-tool",
     "tools/official-names.mjs:OFFICIAL_SCOPE": "@deepseek-ai/",
     "tools/tool-catalog.mjs:DIRECTORY_TOOL": "deep_ptc_tools",
     "tools/tool-catalog.mjs:RESET_COMMAND": "deep-ptc-reset-tools",
@@ -733,9 +777,8 @@
     "./skill-manager": "./lib/skill/skill-manager.mjs",
     "./project-tool": "./lib/project/project-tool.mjs",
     "./question-tool": "./lib/cards/question-tool.mjs",
-    "./deep-sleep-tool": "./lib/sleep/deep-sleep-tool.mjs",
-    "./brief-tool": "./lib/tasks/brief-tool.mjs",
-    "./card-wait": "./lib/interaction/card-wait.mjs",
+    "./task-tool": "./lib/tasks/task-tool-row.mjs",
+    "./presence": "./lib/interaction/presence.mjs",
     "./virtual-dsh-tool": "./lib/creative/virtual-dsh-tool.mjs",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
@@ -852,11 +895,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -1092,12 +1137,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -1222,11 +1263,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -1462,12 +1505,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -1587,11 +1626,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -1827,12 +1868,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -1958,11 +1995,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -2198,12 +2237,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -2329,11 +2364,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -2569,12 +2606,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -2700,11 +2733,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -2940,12 +2975,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -3065,11 +3096,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -3305,12 +3338,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -3430,11 +3459,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -3670,12 +3701,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -3801,11 +3828,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -4041,12 +4070,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -4166,11 +4191,13 @@
         },
         {
           "id": "command-goal",
-          "name": "@deepseek-ai/dsh-command-goal"
+          "name": "@deepseek-ai/dsh-command-goal",
+          "disabled": true
         },
         {
           "id": "tool-goal",
-          "name": "@deepseek-ai/dsh-tool-goal"
+          "name": "@deepseek-ai/dsh-tool-goal",
+          "disabled": true
         },
         {
           "id": "planning",
@@ -4406,12 +4433,8 @@
           "name": "dsh-deep-ptc-mode/project-tool"
         },
         {
-          "id": "task-brief",
-          "name": "dsh-deep-ptc-mode/brief-tool"
-        },
-        {
-          "id": "deep-sleep",
-          "name": "dsh-deep-ptc-mode/deep-sleep-tool"
+          "id": "task-system",
+          "name": "dsh-deep-ptc-mode/task-tool"
         },
         {
           "id": "deep-ptc-skills",
@@ -4439,6 +4462,13 @@
       "owner": "index",
       "order": 10197,
       "interpolate": null,
+      "required": null
+    },
+    {
+      "name": "deep-ptc:deep-sleep",
+      "owner": "index",
+      "order": 10199,
+      "interpolate": false,
       "required": null
     },
     {
@@ -4491,7 +4521,7 @@
       "required": null
     },
     {
-      "name": "deep-ptc:task-brief",
+      "name": "deep-ptc:task",
       "owner": "index",
       "order": 10198,
       "interpolate": false,
@@ -4509,7 +4539,7 @@
     {
       "name": "deep-ptc:deep-sleep",
       "owner": "index",
-      "order": 124,
+      "order": 126,
       "interpolate": false,
       "required": null
     },
@@ -4542,14 +4572,14 @@
       "required": null
     },
     {
-      "name": "deep-ptc:task-brief-reminder",
+      "name": "deep-ptc:task-reminder",
       "owner": "index",
       "order": 124,
       "interpolate": null,
       "required": null
     },
     {
-      "name": "deep-ptc:task-brief-state",
+      "name": "deep-ptc:task-state",
       "owner": "index",
       "order": 125,
       "interpolate": false,
@@ -4565,6 +4595,11 @@
   ],
   "tools": [
     {
+      "name": "answer_subagent",
+      "owner": "question-tool",
+      "resident": true
+    },
+    {
       "name": "ask_user",
       "owner": "question-tool",
       "resident": true
@@ -4573,11 +4608,6 @@
       "name": "deep_ptc_tools",
       "owner": "tool-compatibility",
       "resident": null
-    },
-    {
-      "name": "deep_sleep",
-      "owner": "deep-sleep-tool",
-      "resident": true
     },
     {
       "name": "project_cards",
@@ -4590,8 +4620,8 @@
       "resident": true
     },
     {
-      "name": "task_brief",
-      "owner": "brief-tool",
+      "name": "task",
+      "owner": "task-tool",
       "resident": true
     },
     {
@@ -4611,12 +4641,6 @@
     }
   ],
   "commands": [
-    {
-      "name": "deep-ptc-brief",
-      "owner": "index",
-      "description": "编辑本次任务卡 / Edit the task brief",
-      "recordInput": false
-    },
     {
       "name": "deep-ptc-card-act",
       "owner": "index",
@@ -4680,7 +4704,7 @@
     {
       "key": "deepPtcCards",
       "owner": "index",
-      "stateVersion": 6
+      "stateVersion": 7
     },
     {
       "key": "deepPtcCreative",
@@ -4710,7 +4734,12 @@
     {
       "key": "deepPtcSleep",
       "owner": "index",
-      "stateVersion": 3
+      "stateVersion": 4
+    },
+    {
+      "key": "deepPtcTask",
+      "owner": "index",
+      "stateVersion": 1
     },
     {
       "key": "deepPtcTools",
@@ -4795,7 +4824,6 @@
     "agent/pre-step",
     "agent/request",
     "approval/request",
-    "goal/changed",
     "llm/stream",
     "loader/volatile-update",
     "session/event",
@@ -4849,8 +4877,7 @@
         "dsh-deep-ptc-mode/tool-compatibility",
         "dsh-deep-ptc-mode/question-tool",
         "dsh-deep-ptc-mode/project-tool",
-        "dsh-deep-ptc-mode/brief-tool",
-        "dsh-deep-ptc-mode/deep-sleep-tool",
+        "dsh-deep-ptc-mode/task-tool",
         "dsh-deep-ptc-mode/bundled-skills",
         "dsh-deep-ptc-mode/skill-manager"
       ]
@@ -4935,6 +4962,12 @@
         "id": "deep-ptc-task",
         "key": null,
         "order": 5
+      },
+      {
+        "name": "conversation.input.dock",
+        "id": "deep-ptc-waiting",
+        "key": null,
+        "order": 4
       },
       {
         "name": "conversation.input.right",
@@ -5165,6 +5198,8 @@
         "commandNoSession": "当前没有活动对话。",
         "commandWrongMode": "该功能仅在深度 PTC 会话中可用。",
         "creativeHint": "只对当前会话生效，开关即时生效；开启后可在独立 DSH 中测试插件。",
+        "creativeModeSwitch": "深度创造模式",
+        "creativeModeSwitchHint": "在侧边栏为单个对话打开插件开发能力。关闭后侧边栏不出现这个开关。",
         "creativeSwitch": "深度创造模式",
         "delegatedAssignment": "主代理下发的任务",
         "delegatedDirect": "你在和子代理直接对话。你的话立即生效，并会整理后同步给主代理。",
@@ -5186,6 +5221,7 @@
         "envSaved": "已保存，之后新建的会话使用 {env}。",
         "envThisSession": "本会话保持创建时的环境。",
         "failed": "未能保存，请检查环境是否适用于宿主、发行版名称及配置是否已被其他窗口修改。",
+        "featureBlocked": "需先打开「{parent}」才会生效；你的选择会保留。",
         "jobCompleted": "已完成",
         "jobEnded": "已结束",
         "jobFailed": "已失败",
@@ -5208,6 +5244,8 @@
         "mobileSwitch": "在 DSH Go 里显示卡片",
         "mobileSwitchHint": "等你处理的卡片同时作为 DSH Go 的原生提问出现，展示卡片作为原生工具卡出现。在哪边回答都可以。",
         "modesSection": "模式",
+        "noticeAnswerSwitch": "在桌面通知里作答",
+        "noticeAnswerSwitchHint": "等你处理的卡片出现在桌面通知时，可以直接在通知里回答。关闭后通知只提醒，不能作答。",
         "noticeDone": "任务结束提示音",
         "noticeDoneHint": "深度 PTC 的一轮任务结束时响一声；你自己停止的不响。",
         "noticePopup": "屏幕右下角弹窗",
@@ -5368,6 +5406,8 @@
         "projectWarnings": "有 {count} 行未解析为卡片，原文会保留。",
         "projectWholeWorkspace": "整个工作区",
         "projectYou": "你",
+        "proposalSwitch": "项目卡提案",
+        "proposalSwitchHint": "模型可以在对话里提议修改项目规则卡，由你批准或拒绝。关闭后模型只能用文字建议。",
         "questionAnswered": "已回答并发给模型",
         "questionBatch": "第 {index}/{total} 张",
         "questionKicker": "需要你决定",
@@ -5379,6 +5419,8 @@
         "questionReplyHead": "【回答 · {title}】",
         "questionSkipped": "（未回答）",
         "questionSubmit": "提交回答",
+        "questionSwitch": "提问卡",
+        "questionSwitchHint": "模型用提问卡向你提问，替代宿主的提问框。关闭后模型改用宿主的提问框。",
         "questionUnanswered": "未回答",
         "questionWaiting": "等你回答",
         "readOnly": "当前设置为只读。",
@@ -5445,11 +5487,20 @@
         "skillsSection": "Skill 管理",
         "skillsUserOnly": "仅用户可调用",
         "skillTitle": "压缩上下文：保留哪些 Skill",
+        "sleepConfirmHint": "开始后模型无人值守，做到验收完成或达到轮次上限。",
+        "sleepConfirmKicker": "开始深度睡眠？",
         "sleepFailed": "切换失败",
-        "sleepHintOff": "适合长程任务，或不想中途逐项把关时使用：模型把还缺的问题一次问完，你确认设定后它自行运行到目标完成。",
+        "sleepHintOff": "适合长程任务：任务卡确认后，模型发一张深度睡眠确认卡，你点开始后它在约定范围内自行决定细节，一直做到验收完成。",
+        "sleepQuota": "虚拟 DSH 次数",
+        "sleepQuotaChosen": "虚拟 DSH 可用 {count} 次",
+        "sleepRounds": "轮次上限",
+        "sleepRulesText": "运行中未说明的技术细节由模型自行决定，任务卡上约定的内容必须遵守。你随时发消息即可打断，本次运行随之结束。",
+        "sleepRunning": "深度睡眠中",
         "sleepSection": "深度睡眠模式",
+        "sleepStart": "开始深度睡眠",
+        "sleepStarted": "已开始",
         "sleepSwitch": "深度睡眠模式",
-        "sleepSwitchHint": "侧边栏开关与 deep_sleep 工具；关闭后开关不出现，模型也没有这个工具。",
+        "sleepSwitchHint": "任务卡确认后，可在侧边栏打开深度睡眠：再确认一次后模型无人值守地做到验收完成。关闭后侧边栏不出现这个开关。",
         "soundCancel": "取消",
         "soundCardSource": "卡片提示音",
         "soundConfirmDelete": "确认删除",
@@ -5468,6 +5519,8 @@
         "soundSave": "保存为候选提示音",
         "soundSaved": "已保存。",
         "soundSection": "提示音",
+        "soundsSwitch": "提示音",
+        "soundsSwitchHint": "总开关：关闭后卡片提示音和完成提示音都不响。",
         "soundStart": "起点",
         "soundTooBig": "文件超过大小上限。",
         "soundTrim": "选择片段",
@@ -5493,6 +5546,69 @@
         "sshUsed": "第 {turn} 轮 · {count} 次",
         "sshUserNeeded": "在客户端填写远程用户名",
         "summary": "选择执行环境，应用于之后新建的深度 PTC 会话。",
+        "taskAdjustHint": "取消勾选的行不会生效。",
+        "taskAdjustKicker": "任务调整",
+        "taskAdjustNote": "补充说明（可留空）",
+        "taskApplied": "已应用",
+        "taskApply": "应用",
+        "taskApplySelected": "应用所选",
+        "taskAskKicker": "任务提问",
+        "taskBack": "返回",
+        "taskBlockedKicker": "模型做不到，请求调整",
+        "taskChecks": "{done}/{total} 项已验收",
+        "taskConfirm": "确认任务卡",
+        "taskConfirmed": "已确认",
+        "taskConfirmHint": "确认后模型才会开始动手，并按验收条目交工。",
+        "taskConfirmKicker": "请确认任务卡",
+        "taskDraft": "草稿（待确认）",
+        "taskDropText": "放弃整个任务，归档为已放弃。",
+        "taskEvidence": "证据：{evidence}",
+        "taskGroup_detail": "细节",
+        "taskGroup_goal": "目标",
+        "taskGroup_requirement": "要求",
+        "taskHistory": "历史版本（{count}）",
+        "taskInferred": "推断",
+        "taskItemCount": "{count} 条",
+        "taskItemNote": "这一条要怎么改（可留空）",
+        "taskItemNoteFor": "{id} 的修改意见",
+        "taskKeep": "沿用",
+        "taskKeepHint": "你刚才的消息没有改变任务的话，沿用即可。",
+        "taskKeepKicker": "沿用当前任务卡？",
+        "taskLegacyBrief": "旧版任务书（只读）",
+        "taskLegacyInline": "旧版任务书（只读，在「特点卡片」里查看）",
+        "taskNone": "本对话还没有任务卡。",
+        "taskOp_add": "新增",
+        "taskOp_drop": "放弃任务",
+        "taskOp_edit": "修改",
+        "taskOp_remove": "删除",
+        "taskQuote": "原话：「{quote}」",
+        "taskReconfirmKicker": "请重新确认任务卡",
+        "taskReject": "拒绝",
+        "taskRejected": "已拒绝",
+        "taskRevise": "需要修改",
+        "taskReviseHint": "写下要改的地方，模型会改好后再请你确认。",
+        "taskReviseNote": "整体还要改什么（可留空）",
+        "taskRevising": "已请求修改",
+        "taskSection_acceptance": "验收",
+        "taskSection_constraint": "要求与约束",
+        "taskSection_context": "背景",
+        "taskSection_goal": "目标",
+        "taskSendRevision": "发送修改意见",
+        "taskStatus_confirmed": "已确认",
+        "taskStatus_done": "已完成",
+        "taskStatus_dropped": "已放弃",
+        "taskStatus_pending": "待确认",
+        "taskStatus_wasConfirmed": "待重新确认",
+        "taskSwitch": "任务系统",
+        "taskSwitchHint": "模型先用任务卡问清目标、细节和要求，你确认后才动手，并按验收条目逐条交工。开启时取代 DSH 的 goal；关闭后恢复 goal。",
+        "taskThisConversation": "本对话",
+        "taskTitle": "任务卡",
+        "taskVersion": "任务卡 v{v}",
+        "taskVia_adjust": "调整",
+        "taskVia_assign": "主代理分派",
+        "taskVia_keep": "沿用",
+        "taskVia_new": "确认",
+        "taskVia_reconfirm": "重新确认",
         "title": "深度 PTC",
         "toolFailureHint": "以下外部工具调用失败，可能存在适配问题，已在本对话中禁用。任务会优先使用其他可用工具；未进一步排查故障原因。",
         "toolFailures": "工具适配提醒",
@@ -5510,10 +5626,23 @@
         "virtualOpen": "在侧栏打开",
         "virtualStart": "启动虚拟 DSH",
         "virtualStop": "停止",
+        "virtualSwitch": "虚拟 DSH",
+        "virtualSwitchHint": "深度创造模式下，模型可以在隔离的虚拟 DSH 里安装并测试插件，不影响你正在用的 DSH。",
         "virtualTitle": "虚拟 DSH 环境",
         "visualEffects": "界面特效",
         "visualEffectsAuto": "检测到外观插件 {name}，特效默认关闭。手动打开后会保留你的选择。",
         "visualEffectsHint": "使用外部主题或 UI 插件时，建议关闭此开关。",
+        "waitAnswer": "回答",
+        "waitCollapse": "收起",
+        "waitCount": "{count} 张卡片在等你",
+        "waitHint": "回答前对话会停在这里；直接发消息也可以。",
+        "waitKind_card": "卡片",
+        "waitKind_question": "提问",
+        "waitKind_sleep": "深度睡眠",
+        "waitKind_taskAdjust": "任务调整",
+        "waitKind_taskAsk": "任务提问",
+        "waitKind_taskConfirm": "任务确认",
+        "waitTitle": "等你处理的卡片",
         "windowsBash": "原生 Bash（Windows）",
         "wsl": "WSL Bash（Windows）",
         "wslHint": "WSL 暂不支持 Windows 的受限沙箱；受限调用会明确失败，不会自动切换或绕过限制。",
@@ -5698,6 +5827,8 @@
         "commandNoSession": "No active conversation.",
         "commandWrongMode": "This command is available in Deep PTC sessions only.",
         "creativeHint": "Applies to this conversation only; the switch takes effect at once. Test plugins in a separate DSH instance.",
+        "creativeModeSwitch": "Deep creative mode",
+        "creativeModeSwitchHint": "Turns on plugin development for one conversation from the side panel. When off, the switch is not shown.",
         "creativeSwitch": "Deep creative mode",
         "delegatedAssignment": "Assignment from the parent agent",
         "delegatedDirect": "You are talking to the subagent directly. Your words take effect at once and are passed on to the parent agent.",
@@ -5719,6 +5850,7 @@
         "envSaved": "Saved. New sessions use {env}.",
         "envThisSession": "This session keeps the environment it was created with.",
         "failed": "Could not save. Check host compatibility, distribution name, and concurrent configuration changes.",
+        "featureBlocked": "Takes effect once \"{parent}\" is on; your choice is kept.",
         "jobCompleted": "Completed",
         "jobEnded": "Ended",
         "jobFailed": "Failed",
@@ -5741,6 +5873,8 @@
         "mobileSwitch": "Show cards in DSH Go",
         "mobileSwitchHint": "Cards that wait for you also appear as DSH Go native questions, and display cards as native tool cards. Answer on either side.",
         "modesSection": "Modes",
+        "noticeAnswerSwitch": "Answer from desktop notices",
+        "noticeAnswerSwitchHint": "A card that waits for you can be answered right in its desktop notice. When off, notices only remind you.",
         "noticeDone": "Task end sound",
         "noticeDoneHint": "Rings once when a Deep PTC turn ends, not when you stop it yourself.",
         "noticePopup": "Notice at the bottom right",
@@ -5901,6 +6035,8 @@
         "projectWarnings": "{count} lines are outside the card format and will be preserved.",
         "projectWholeWorkspace": "whole workspace",
         "projectYou": "You",
+        "proposalSwitch": "Project card proposals",
+        "proposalSwitchHint": "The model can propose changes to project rule cards in the chat for you to approve or reject. When off, it can only suggest in text.",
         "questionAnswered": "Answered · sent to the model",
         "questionBatch": "Card {index}/{total}",
         "questionKicker": "Your decision",
@@ -5912,6 +6048,8 @@
         "questionReplyHead": "[Answers · {title}]",
         "questionSkipped": "(no answer)",
         "questionSubmit": "Submit answers",
+        "questionSwitch": "Question cards",
+        "questionSwitchHint": "The model asks you with question cards instead of the host's question box. When off, it uses the host's question box.",
         "questionUnanswered": "Not answered",
         "questionWaiting": "Waiting for you",
         "readOnly": "Settings are read-only.",
@@ -5978,11 +6116,20 @@
         "skillsSection": "Skills",
         "skillsUserOnly": "user only",
         "skillTitle": "Compacting: which skills stay?",
+        "sleepConfirmHint": "Once started the model works unattended until acceptance or the round limit.",
+        "sleepConfirmKicker": "Start deep sleep?",
         "sleepFailed": "Could not switch",
-        "sleepHintOff": "For long-running work, or when you would rather not gate every detail: the model asks every open question once, and after you confirm the settings it runs on its own until the objective is complete.",
+        "sleepHintOff": "For long-running work: once the task card is confirmed, the model posts a deep sleep card; after you press Start it decides details within what was agreed and keeps going until acceptance.",
+        "sleepQuota": "Virtual DSH uses",
+        "sleepQuotaChosen": "Virtual DSH: {count} uses",
+        "sleepRounds": "Round limit",
+        "sleepRulesText": "While it runs, the model decides unstated technical details itself and keeps to everything on the task card. Send a message at any time to interrupt; the run ends there.",
+        "sleepRunning": "Deep sleep running",
         "sleepSection": "Deep sleep mode",
+        "sleepStart": "Start deep sleep",
+        "sleepStarted": "Started",
         "sleepSwitch": "Deep sleep mode",
-        "sleepSwitchHint": "The side-panel switch and the deep_sleep tool; when off, neither exists.",
+        "sleepSwitchHint": "Once a task card is confirmed, turn on deep sleep in the side panel: after one more confirmation the model works unattended until acceptance. When off, the switch is not shown.",
         "soundCancel": "Cancel",
         "soundCardSource": "Card sound",
         "soundConfirmDelete": "Confirm delete",
@@ -6001,6 +6148,8 @@
         "soundSave": "Save as a sound",
         "soundSaved": "Saved.",
         "soundSection": "Sounds",
+        "soundsSwitch": "Sounds",
+        "soundsSwitchHint": "Master switch: when off, neither the card sound nor the done sound plays.",
         "soundStart": "Start",
         "soundTooBig": "The file is over the size limit.",
         "soundTrim": "Choose a clip",
@@ -6026,6 +6175,69 @@
         "sshUsed": "Turn {turn} · {count}×",
         "sshUserNeeded": "Enter the remote user in the client",
         "summary": "Choose the execution environment for new Deep PTC sessions.",
+        "taskAdjustHint": "Unchecked rows do not take effect.",
+        "taskAdjustKicker": "Task change",
+        "taskAdjustNote": "Note (optional)",
+        "taskApplied": "Applied",
+        "taskApply": "Apply",
+        "taskApplySelected": "Apply selected",
+        "taskAskKicker": "Task questions",
+        "taskBack": "Back",
+        "taskBlockedKicker": "The model cannot do this and asks to adjust",
+        "taskChecks": "{done}/{total} accepted",
+        "taskConfirm": "Confirm task card",
+        "taskConfirmed": "Confirmed",
+        "taskConfirmHint": "The model starts only after you confirm, and hands over against the acceptance items.",
+        "taskConfirmKicker": "Confirm the task card",
+        "taskDraft": "Draft (awaiting confirmation)",
+        "taskDropText": "Give up the whole task and archive it as dropped.",
+        "taskEvidence": "Evidence: {evidence}",
+        "taskGroup_detail": "Detail",
+        "taskGroup_goal": "Goal",
+        "taskGroup_requirement": "Requirement",
+        "taskHistory": "Version history ({count})",
+        "taskInferred": "Inferred",
+        "taskItemCount": "{count} items",
+        "taskItemNote": "How should this item change (optional)",
+        "taskItemNoteFor": "Change for {id}",
+        "taskKeep": "Keep",
+        "taskKeepHint": "If your last message did not change the task, keep the card.",
+        "taskKeepKicker": "Keep the current task card?",
+        "taskLegacyBrief": "Earlier task brief (read-only)",
+        "taskLegacyInline": "Earlier task brief (read-only; see the project cards view)",
+        "taskNone": "No task card in this conversation yet.",
+        "taskOp_add": "Add",
+        "taskOp_drop": "Drop task",
+        "taskOp_edit": "Change",
+        "taskOp_remove": "Remove",
+        "taskQuote": "You said: \"{quote}\"",
+        "taskReconfirmKicker": "Confirm the task card again",
+        "taskReject": "Reject",
+        "taskRejected": "Rejected",
+        "taskRevise": "Request changes",
+        "taskReviseHint": "Say what to change; the model revises the card and asks you again.",
+        "taskReviseNote": "Anything else to change (optional)",
+        "taskRevising": "Changes requested",
+        "taskSection_acceptance": "Acceptance",
+        "taskSection_constraint": "Requirements and constraints",
+        "taskSection_context": "Context",
+        "taskSection_goal": "Goals",
+        "taskSendRevision": "Send changes",
+        "taskStatus_confirmed": "Confirmed",
+        "taskStatus_done": "Done",
+        "taskStatus_dropped": "Dropped",
+        "taskStatus_pending": "Awaiting confirmation",
+        "taskStatus_wasConfirmed": "Needs reconfirmation",
+        "taskSwitch": "Task system",
+        "taskSwitchHint": "The model first clarifies goals, details and requirements on task cards, starts only after you confirm, and hands the work over item by item. Replaces DSH's goal while on; goal returns when off.",
+        "taskThisConversation": "This conversation",
+        "taskTitle": "Task card",
+        "taskVersion": "Task card v{v}",
+        "taskVia_adjust": "Adjusted",
+        "taskVia_assign": "Assigned by the parent",
+        "taskVia_keep": "Kept",
+        "taskVia_new": "Confirmed",
+        "taskVia_reconfirm": "Reconfirmed",
         "title": "Deep PTC",
         "toolFailureHint": "These external tools failed and may have compatibility issues. They are disabled in this conversation. Continue with working alternatives; no root-cause investigation was performed.",
         "toolFailures": "Tool compatibility notice",
@@ -6043,10 +6255,23 @@
         "virtualOpen": "Open in sidebar",
         "virtualStart": "Start virtual DSH",
         "virtualStop": "Stop",
+        "virtualSwitch": "Virtual DSH",
+        "virtualSwitchHint": "In deep creative mode the model can install and test plugins in an isolated virtual DSH, without touching the DSH you use.",
         "virtualTitle": "Virtual DSH",
         "visualEffects": "Visual effects",
         "visualEffectsAuto": "{name} is installed, so effects start off. Turning them on keeps your choice.",
         "visualEffectsHint": "Keep this off when using an external theme or UI plugin.",
+        "waitAnswer": "Answer",
+        "waitCollapse": "Collapse",
+        "waitCount": "{count} card(s) waiting for you",
+        "waitHint": "The conversation waits here until you answer, or send a message.",
+        "waitKind_card": "Card",
+        "waitKind_question": "Question",
+        "waitKind_sleep": "Deep sleep",
+        "waitKind_taskAdjust": "Task change",
+        "waitKind_taskAsk": "Task questions",
+        "waitKind_taskConfirm": "Task confirmation",
+        "waitTitle": "Cards waiting for you",
         "windowsBash": "Native Bash (Windows)",
         "wsl": "WSL Bash (Windows)",
         "wslHint": "WSL does not support the confined Windows sandbox. Confined calls fail without execution or fallback.",
@@ -6197,6 +6422,7 @@
       "dpt-command-error",
       "dpt-cq",
       "dpt-cq-answer",
+      "dpt-cq-group",
       "dpt-cq-icon",
       "dpt-cq-item",
       "dpt-cq-kicker",
@@ -6210,6 +6436,8 @@
       "dpt-direct",
       "dpt-done",
       "dpt-dot-flash",
+      "dpt-feature",
+      "dpt-feature-blocked",
       "dpt-field",
       "dpt-field-",
       "dpt-file",
@@ -6382,7 +6610,6 @@
       "dpt-tb-msg",
       "dpt-tb-msg-cover",
       "dpt-tb-msg-head",
-      "dpt-tb-msg-ref",
       "dpt-tb-msgs",
       "dpt-tb-prog",
       "dpt-tb-quote",
@@ -6395,12 +6622,33 @@
       "dpt-tb-tools",
       "dpt-tb-unfiled",
       "dpt-tb-unfiled-label",
+      "dpt-tk-after",
+      "dpt-tk-before",
+      "dpt-tk-lead",
+      "dpt-tk-op",
+      "dpt-tk-pair",
+      "dpt-tk-pick",
+      "dpt-tk-quota",
+      "dpt-tk-revise",
+      "dpt-tk-row",
+      "dpt-tk-rows",
       "dpt-tool-failures",
       "dpt-virtual",
       "dpt-virtual-dot",
       "dpt-virtual-error",
       "dpt-virtual-head",
       "dpt-virtual-title",
+      "dpt-wait",
+      "dpt-wait-action",
+      "dpt-wait-card",
+      "dpt-wait-dot",
+      "dpt-wait-head",
+      "dpt-wait-hint",
+      "dpt-wait-kind",
+      "dpt-wait-list",
+      "dpt-wait-name",
+      "dpt-wait-row",
+      "dpt-wait-title",
       "dpt-wave",
       "dpt-wave-bar",
       "dpt-wave-sel"

@@ -6,10 +6,10 @@ const read = file => readFileSync(new URL('../lib/' + file, import.meta.url), 'u
 
 test('contexts that carry user text opt out of prompt interpolation', () => {
   const contexts = [
-    ['tasks/brief-context.mjs', 'deep-ptc:task-brief-state'],
+    ['tasks/task-context.mjs', 'deep-ptc:task-state'],
     ['project/project-context.mjs', 'deep-ptc:project-cards-state'],
     ['interaction/intervention.mjs', 'deep-ptc:interventions'],
-    ['sleep/deep-sleep.mjs', 'deep-ptc:deep-sleep'],
+    ['sleep/sleep-context.mjs', 'deep-ptc:deep-sleep'],
   ];
   for (const [file, name] of contexts) {
     const source = read(file);
@@ -21,7 +21,7 @@ test('contexts that carry user text opt out of prompt interpolation', () => {
 
 test('the two prompt sections that can carry user cards opt out too', () => {
   for (const [file, anchor] of [
-    ['tasks/brief-context.mjs', 'systemPrompt.section({ name: SECTION_NAME'],
+    ['tasks/task-context.mjs', 'systemPrompt.section({ name: SECTION_NAME'],
     ['project/project-context.mjs', 'systemPrompt.section({ name: SECTION'],
   ]) {
     const source = read(file);

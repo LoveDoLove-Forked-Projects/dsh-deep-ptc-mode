@@ -4,13 +4,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CARD_COMMAND } from '../lib/cards/cards.mjs';
-import { CARDS_EVENT } from '../lib/interaction/card-state.mjs';
-import { BRIEF_COMMAND, BRIEF_EVENT } from '../lib/tasks/brief-context.mjs';
+import { CARD_COMMAND } from '../lib/interaction/ledger.mjs';
+import { LEDGER_EVENT as CARDS_EVENT } from '../lib/interaction/ledger-state.mjs';
+import { BRIEF_COMMAND, BRIEF_EVENT } from '../lib/tasks/brief-state.mjs';
 import { PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT } from '../lib/project/project-context.mjs';
 import { SKILL_COMMAND } from '../lib/skill/skill-card.mjs';
 import { RESET_COMMAND } from '../lib/tools/tool-catalog.mjs';
-import { SLEEP_COMMAND } from '../lib/sleep/deep-sleep-state.mjs';
+import { SLEEP_COMMAND } from '../lib/sleep/sleep-state.mjs';
 import { CREATIVE_COMMAND } from '../lib/creative/creative-state.mjs';
 import { VIRTUAL_COMMAND } from '../lib/creative/virtual-dsh.mjs';
 import { availableEnvironments } from '../lib/preset/model.mjs';
