@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import snapshot from '../lib/preset.json' with { type: 'json' };
-import { deriveDeepPtc, personaFrom, PRESET_META, walkRows } from '../lib/model.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
+import { deriveDeepPtc, personaFrom, PRESET_META, walkRows } from '../lib/preset/model.mjs';
 import { join } from 'node:path';
-import { loadCreativePreset, loadOfficialPreset, OFFICIAL_PRESET_SPECIFIER, parseCreativeDocument, parseOfficialExecutors, parseOfficialPreset, PRESET_PATH_ENV } from '../lib/upstream.mjs';
+import { loadCreativePreset, loadOfficialPreset, OFFICIAL_PRESET_SPECIFIER, parseCreativeDocument, parseOfficialExecutors, parseOfficialPreset, PRESET_PATH_ENV } from '../lib/preset/upstream.mjs';
 import { assertDerivation, assertPeerCoverage, requiredPeerPackages } from '../scripts/check.mjs';
 
 const fixtureUrl = name => new URL(`fixtures/${name}`, import.meta.url);
@@ -254,7 +254,7 @@ test('every host package the plugin imports is peer-declared', () => {
 });
 
 test('running-host registry compositions override filesystem assumptions and are reread',async()=>{
- const {loadCurrentPreset}=await import('../lib/upstream.mjs');
+ const {loadCurrentPreset}=await import('../lib/preset/upstream.mjs');
  const saved=process.env.DSH_DEEP_PTC_PRESET;delete process.env.DSH_DEEP_PTC_PRESET;
  try {
   let name='runtime_a';const registry={readDocument:async id=>({agentPreset:id,name:'Host PTC',content:`- id: dynamic\n  name: ${name}\n`})};

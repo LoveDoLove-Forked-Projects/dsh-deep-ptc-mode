@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.8.2 — 2026-12-09
+
+卡片、任务、深睡、项目卡和来源标记这几块核心从零重写；Skill、运行环境、深度创造与虚拟 DSH、工具重载、特效与提示音只搬家整理，行为不变。设计与全部决定见 [docs/design-2.8.2.md](docs/design-2.8.2.md)。
+
+- **所有卡片共用一本交互账本**：对话卡片、提问卡、任务卡和深睡确认都记在同一本账上，等待、未回答、通知、DSH Go 统一处理，不再三套状态各管各的。项目提案仍存在工作区里，通过同一个等待入口接入。
+- **等待只用一种机制：步前闸门**。卡片在等你时，下一步在调用模型之前停住，不结束本轮。去掉了 run_code 里的 15 秒送达期限和根调用登记（#69 卡片没画出来整轮挂死、#84 登记没清掉后卡片工具全被拒）。放行时你的回答排在最前面，模型不会再多走一步「没看到回答」的步骤。卡片没画出来时，发任何消息即可解除（该卡记为未回答）；输入框上方的等待栏不依赖卡片渲染，直接列出在等的卡并可作答。
+- **Deep 任务系统取代任务书和官方 goal**：模型先用提问卡问清目标、细节和要求，再发确认卡，每条带编号（目标 G、要求与约束 C、验收 A）和你的原话；你确认后记为任务卡 v1。要放弃、删改或追加时发调整卡，新旧并排，你勾选后写成新版本，旧版保留。交工时逐条给出「通过 + 证据」，全部通过才算完成，完成后归档进项目记录卡（T）。标进度、读任务卡不弹卡、不等待（#84 问题 1）。
+- **任务卡三种状态**：待确认、被确认、曾被确认（确认后你又发了消息）。只有被确认时才续跑、才允许模型在约束内自己拿主意；其余两种状态下，写文件、编辑、shell、委派子代理、定时、虚拟 DSH 等改动类工具被代码拒绝，模型只能读、查、提问、发确认卡。普通模式和深睡模式都会续跑，区别只在遇到新问题时：普通模式发卡问你，深睡模式自己决定。
+- **子代理**：主代理可以直接给子代理派任务卡（task assign），子代理收到即为已确认版本。子代理有问题时发内部问题卡给主代理，在自己的闸门上等主代理用 answer_subagent 作答；主代理收到的提醒写明子代理名字。你直接跟子代理说话时立即生效，自动记进子代理的任务卡并上报主代理。深睡、Skill 管理、项目卡写入、深度创造和虚拟 DSH 仍只在主代理。
+- **来源标记**：每条进入上下文的消息标明是谁发的、有没有决定权；只有你的消息和你在卡片上的操作算有效互动，后台通知、子代理报告和主代理作答都只是信息。
+- **上下文压缩**：硬性提示词和最新任务卡不参与压缩，压缩后由「压缩摘要 + 它们的最新版」组成；平时只在末尾追加变化，保住缓存。
+- **设置按功能树开关**：卡片功能 → 提问卡 → 任务系统 → 深度睡眠；项目提案、DSH Go 作答、桌面通知作答挂在卡片功能下；深度创造 → 虚拟 DSH；提示音下分卡片等待提示音与完成提示音。上层关闭时下层变灰且不生效，但保留你的选择。原来关掉任务书的 profile 仍保持关闭；旧的 pluginLab 不再读取。
+- **内置提示词与 skill 跟着改**：卡片 skill、项目卡 skill、内置 skill 中提到旧工具的部分、预设人设、进度提醒、可达性规则，以及任务和深睡的提示词，按新系统重写；无关的提示词不动。
+- **插件兼容声明**：不适配改变上下文顺序的插件（如 billion-context）和 dsh-claude-style；dsh-context 支持。在 rc.5 隔离实例里与手机、作图、办公、金融、搜索与浏览器类 13 个插件同装验证不冲突，详见 [COMPATIBILITY.md](COMPATIBILITY.md)。
+- **升级须知**：这一版接受一次性断代。更新前已打开的 Deep PTC 对话需要重新打开或重启 DSH 一次；旧对话里的任务书和卡片照常显示但只读，从下一条消息起由新任务系统接管。
+- **TUI 同步发 2.8.2-tui**：卡片改用新账本，调整卡用全屏场景逐项勾选；去掉任务书审阅（r 键与 /ptc-review）；按键为 a / c / p，命令为 /ptc、/ptc-card、/ptc-change、/ptc-project。
+- **验证**：Windows 上 494 项测试全部通过（被替换模块的旧测试随模块移除，新增交互账本、闸门、任务流程、子代理等测试）；npm run check 通过；TUI 10 项测试与 manifest 检查通过；隔离的 DSH 0.2.2-rc.5 里用脚本模型走通任务流程和子代理流程，并与 13 个插件同装验证。
+
+Rewrites the core (cards, tasks, deep sleep, project cards and provenance) from scratch. Skills, environments, deep creative mode with the virtual DSH, tool reload, effects and sounds were only moved and tidied; their behaviour is unchanged. The design and every decision are in [docs/design-2.8.2.md](docs/design-2.8.2.md).
+
+- **One interaction ledger for every card**: conversation cards, question cards, task cards and the deep-sleep confirmation share one ledger, so waiting, unanswered cards, notices and DSH Go are handled in one place. Project proposals still live in the workspace and join through the same waiting entry.
+- **One way to wait: the pre-step gate**. While a card waits, the next step stops before the model is called; the turn does not end. The 15-second delivery deadline and root-call registration inside run_code are gone (#69, a card that never rendered hung the turn; #84, a stale registration refused every card tool). On release your answer comes first, so the model no longer takes one step without it. If a card never renders, any message releases it (the card is marked unanswered); the waiting dock above the composer lists waiting cards without depending on their rendering and can answer them.
+- **The Deep task system replaces the task brief and the official goal**: the model asks about goals, details and requirements on question cards, then sends a confirmation card whose items carry ids (goal G, requirement or constraint C, acceptance A) and your own words; your confirmation makes it task card v1. Dropping, changing or adding work goes through an adjustment card with old and new side by side; your choices become a new version and the old one is kept. At completion every G and A needs "pass + evidence", and only a full pass completes the task, which is then archived as a project record card (T). Recording progress and reading the card never post a card or wait (#84, item 1).
+- **Three task states**: pending, confirmed, and was-confirmed (you wrote again after confirming). Only a confirmed task continues on its own and lets the model decide within its constraints. In the other two states, code refuses mutating tools (writes, edits, shell, delegating to subagents, schedules, the virtual DSH); the model can only read, search, ask and send a confirmation card. Normal and deep-sleep modes both continue; they differ only when a new question comes up: normal mode asks you on a card, deep sleep decides.
+- **Subagents**: the main agent can give a subagent its task card directly (task assign), which the subagent receives as confirmed. A subagent with a question sends an internal question card to the main agent and waits at its own gate until the main agent answers with answer_subagent; the main agent's notice names the subagent. What you tell a subagent directly takes effect at once, is filed on its task card and is reported to the main agent. Deep sleep, skill management, project card writes, deep creative mode and the virtual DSH stay with the main agent.
+- **Provenance**: every message entering the context says who sent it and whether it carries a decision. Only your messages and your card operations are valid interactions; job notices, subagent reports and the main agent's answers are information.
+- **Compaction**: the fixed prompts and the latest task card are not compacted; after a compaction the context is the summary plus their latest versions. Otherwise changes are only appended, keeping the cache.
+- **Settings as a feature tree**: cards → question cards → task system → deep sleep; project proposals, DSH Go answers and desktop-notice answers sit under cards; deep creative mode → virtual DSH; sounds → card-waiting sound and done sound. A child of a switched-off feature is greyed out and inactive but keeps your choice. A profile that turned the task brief off keeps the task system off; the old pluginLab setting is no longer read.
+- **Built-in prompts and skills follow**: the card skill, project card skill, the parts of built-in skills that named old tools, the preset persona, progress reminders, reachability rules, and the task and deep-sleep prompts were rewritten for the new system; unrelated prompts are untouched.
+- **Plugin compatibility**: plugins that change context order (such as billion-context) and dsh-claude-style are not supported; dsh-context is. Thirteen mobile, drawing, office, finance, search and browser plugins were installed beside Deep PTC on an isolated rc.5 and did not conflict; see [COMPATIBILITY.md](COMPATIBILITY.md).
+- **Upgrade note**: this release breaks live update once. Deep PTC conversations open before the update need to be reopened, or DSH restarted, once. Task briefs and cards in older conversations still show, read-only; the new task system takes over from the next message.
+- **TUI 2.8.2-tui ships alongside**: cards use the new ledger, and the adjustment card is a full-screen scene with one checkbox per row. The task brief review (r and /ptc-review) is gone; keys are a / c / p, commands /ptc, /ptc-card, /ptc-change and /ptc-project.
+- **Verification**: all 494 tests passed on Windows (tests of replaced modules went with them; new tests cover the ledger, the gate, the task flow and subagents); npm run check passed; 10 TUI tests and the manifest check passed; on an isolated DSH 0.2.2-rc.5 a scripted model completed the task and subagent flows, also with 13 other plugins installed.
+
 ## 2.8.1 — 2026-12-07
 
 收紧「提问卡片未互动就等待有效操作」，提示词与代码双重约束：

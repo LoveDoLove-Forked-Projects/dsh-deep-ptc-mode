@@ -4,7 +4,7 @@ import {
   applySkillCommand, blankSkillState, catalogDescriptions, foldSkillState, parseSkillCardView,
   parseSkillState, removeResults, replacementData, skillCardView, skillNameOfResult, skillsToUnload,
   SKILL_DISABLED_MARK,
-} from '../lib/skill-card.mjs';
+} from '../lib/skill/skill-card.mjs';
 
 const catalog = { seq: 1, type: 'user/message', data: { content: [{ type: 'text', text: [
   '<system-reminder>',

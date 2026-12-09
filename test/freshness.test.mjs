@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBeforeResolve } from '../lib/freshness.mjs';
+import { checkBeforeResolve } from '../lib/preset/freshness.mjs';
 
 function registry(defaultId = 'ptc') {
   const calls = [];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { staysResident } from '../lib/resident.mjs';
+import { staysResident } from '../lib/tools/resident.mjs';
 
 test('ordinary external tools stay on demand', () => {
   assert.equal(staysResident(null), false);

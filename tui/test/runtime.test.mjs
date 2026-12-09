@@ -32,7 +32,7 @@ test('the runtime snapshot is referentially stable between refreshes', () => {
 test('the runtime reports receipts and toasts without host services', () => {
   const runtime = createRuntime(fakeContext());
   try {
-    assert.equal(runtime.receipt('brief:1'), false);
+    assert.equal(runtime.receipt('card:q1:1'), false);
     assert.equal(runtime.toast('hello'), false);
     assert.equal(runtime.openScene('deep-ptc-change'), false);
     runtime.setActive('s');

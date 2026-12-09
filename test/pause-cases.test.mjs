@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { programPauseIssue as P, shellPauseSeconds as S } from '../lib/sleep-lint.mjs';
+import { programPauseIssue as P, shellPauseSeconds as S } from '../lib/environment/sleep-lint.mjs';
 const shell = [
  // expect 0: mention only
  ['echo "文档里写了 sleep 10 秒"',0],["git commit -m 'fix sleep 10 bug'",0],["echo 'Start-Sleep -Seconds 60'",0],["Select-String -Pattern 'sleep 30'",0,'powershell'],

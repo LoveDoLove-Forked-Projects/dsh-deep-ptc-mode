@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { installCardRoutes, CARDS_RECEIVED_PATH, BRIEF_VIEW_PATH } from '../lib/card-routes.mjs';
+import { installCardRoutes, CARDS_RECEIVED_PATH, TASK_VIEW_PATH } from '../lib/cards/card-routes.mjs';
 
 // A stand-in web server: the routes the plugin registers, by path.
 function harness() {
@@ -13,7 +13,7 @@ function harness() {
   const dispose = installCardRoutes(ctx, {
     received: (sessionId, key) => { received.push([sessionId, key]); },
     viewing: sessionId => views.push(sessionId),
-    viewBrief: sessionId => sessionId === 'known' ? { rev: 3, versions: [] } : undefined,
+    viewTask: sessionId => sessionId === 'known' ? { rev: 3, versions: [] } : undefined,
   });
   return { routes, received, views, dispose };
 }
@@ -78,18 +78,18 @@ test('a receipt without a session is refused', async () => {
   assert.equal(res.status, 400);
 });
 
-test('a view whose projection stopped advancing can read the current brief', async () => {
+test('a view whose projection stopped advancing can read the current task card', async () => {
   const h = harness();
   const res = response();
-  h.routes.get(BRIEF_VIEW_PATH)(request('GET', BRIEF_VIEW_PATH + '?sessionId=known'), res);
+  h.routes.get(TASK_VIEW_PATH)(request('GET', TASK_VIEW_PATH + '?sessionId=known'), res);
   assert.equal(res.status, 200);
   assert.match(res.body, /"rev":3/u);
 });
 
-test('an unknown session has no brief to read', async () => {
+test('an unknown session has no task card to read', async () => {
   const h = harness();
   const res = response();
-  h.routes.get(BRIEF_VIEW_PATH)(request('GET', BRIEF_VIEW_PATH + '?sessionId=other'), res);
+  h.routes.get(TASK_VIEW_PATH)(request('GET', TASK_VIEW_PATH + '?sessionId=other'), res);
   assert.equal(res.status, 404);
 });
 
@@ -99,11 +99,11 @@ test('another method on either route is refused', async () => {
   h.routes.get(CARDS_RECEIVED_PATH)(request('GET', CARDS_RECEIVED_PATH), post);
   assert.equal(post.status, 405);
   const get = response();
-  h.routes.get(BRIEF_VIEW_PATH)(request('POST', BRIEF_VIEW_PATH), get);
+  h.routes.get(TASK_VIEW_PATH)(request('POST', TASK_VIEW_PATH), get);
   assert.equal(get.status, 405);
 });
 
 test('a web host without the server keeps the plugin working', () => {
   const ctx = { get: () => undefined, logger: { warn() {} } };
-  assert.equal(typeof installCardRoutes(ctx, { received() {}, viewBrief() {} }), 'function');
+  assert.equal(typeof installCardRoutes(ctx, { received() {}, viewTask() {} }), 'function');
 });

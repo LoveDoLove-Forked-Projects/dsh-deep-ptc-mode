@@ -3,14 +3,15 @@ import test from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PREFIX, cliCommand, mirrorHome, mirrorProfile, parseArgs, removeTree, sourceProfile, sweep } from '../lib/preview.mjs';
-import { VIRTUAL_COMMAND, VIRTUAL_TOOL, command, createApi, createOperations, hostPath, readStatus, stagePackage, virtualToolDefinition } from '../lib/virtual-dsh.mjs';
-import { describePending, outcomeFor } from '../lib/virtual-client.mjs';
-import { findBrowser } from '../lib/virtual-ui.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
-import { blankCards, CARDS_EVENT, foldCardsState, latestOf, records } from '../lib/card-state.mjs';
-import { STOPPED } from '../lib/cards.mjs';
-import { PROFILE } from '../lib/preview.mjs';
+import { PREFIX, cliCommand, mirrorHome, mirrorProfile, parseArgs, removeTree, sourceProfile, sweep } from '../lib/creative/preview.mjs';
+import { VIRTUAL_COMMAND, VIRTUAL_TOOL, command, createApi, createOperations, hostPath, readStatus, stagePackage, virtualToolDefinition } from '../lib/creative/virtual-dsh.mjs';
+import { describePending, outcomeFor } from '../lib/creative/virtual-client.mjs';
+import { findBrowser } from '../lib/creative/virtual-ui.mjs';
+import { ledgerRuntime as cardsRuntime } from '../lib/interaction/ledger.mjs';
+import { blankLedger as blankCards, LEDGER_EVENT as CARDS_EVENT, foldLedger as foldCardsState, latestOf, records } from '../lib/interaction/ledger-state.mjs';
+import { STOPPED } from '../lib/cards/cards.mjs';
+import { PROFILE } from '../lib/creative/preview.mjs';
+import { isBusy } from '../lib/interaction/busy.mjs';
 
 const slash = path => path.replaceAll('\\', '/');
 
@@ -213,7 +214,10 @@ function approvalCards(answers = [{ action: 'approve', starts: '3' }]) {
         state = foldCardsState(state, { type: CARDS_EVENT, seq, data: records.phase(live, STOPPED, result) });
       }, 5);
     },
-    waits: { add() {} },
+    async post(session, id, body) {
+      await store.append(session, records.show(state, id, body));
+      return { state, version: latestOf(state, id) };
+    },
     enabled: () => true,
   };
   return { store, shown };
@@ -312,7 +316,7 @@ test('the side panel of every subscribed conversation gets status changes pushed
 });
 
 test('a turn in the virtual DSH is summarized for the tester: words, tool calls, results, errors', async () => {
-  const { summarize } = await import('../lib/virtual-client.mjs');
+  const { summarize } = await import('../lib/creative/virtual-client.mjs');
   const lines = summarize([
     { type: 'event', event: { type: 'user/message', seq: 5, surfaceOp: 'append', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] } } },
     { type: 'event', event: { type: 'user/message', seq: 6, surfaceOp: 'append', data: { source: { kind: 'runtime-context' }, content: [{ type: 'text', text: 'cwd' }] } } },
@@ -345,12 +349,11 @@ function bench({ answers, cards = true } = {}) {
   api.stop = () => { log.push('close'); state = 'stopped'; owner = 'user'; return { state: 'stopping' }; };
   api.report = status => ({ state: status.state });
   const sent = [];
-  const waits = { added: [], add(_exec, pending) { this.added.push(pending); }, changed() {} };
-  const operations = createOperations({ waits, send: async (_agent, message) => { sent.push(message); }, inlineMs: 50 });
+  const operations = createOperations({ send: async (_agent, message) => { sent.push(message); }, inlineMs: 50 });
   const tool = virtualToolDefinition({ api, operations }, { stage: async spec => 'staged:' + spec });
   const exec = { agent: { session: { id: 's' } }, callId: 'c' };
-  return { api, ui, log, sent, waits, operations, exec, user: () => { state = 'running'; owner = 'user'; api.share('s'); },
-    run: args => tool.execute(args, exec), restore: () => { Object.assign(cardsRuntime, prior); void start; } };
+  return { api, ui, log, sent, operations, exec, user: () => { state = 'running'; owner = 'user'; api.share('s'); },
+    run: args => tool.execute(args, exec), restore: () => { Object.assign(cardsRuntime, prior); operations.dispose?.(); void start; } };
 }
 
 test('one card grants several uses; a use runs from start to stop and restarts are free', async () => {
@@ -358,10 +361,10 @@ test('one card grants several uses; a use runs from start to stop and restarts a
   try {
     const first = await b.run({ action: 'start', starts: 3 });
     assert.match(first.next, /End this program now/u, 'the program never waits for the user');
-    assert.equal(b.waits.added[0](), true, 'the turn does');
+    assert.equal(isBusy(b.exec.agent.session), true, 'the next step waits at the gate');
     assert.equal(b.ui.shown[0].blocks.find(block => block.type === 'field').value, '3');
     await pause(400);
-    assert.equal(b.waits.added[0](), false);
+    assert.equal(isBusy(b.exec.agent.session), false);
     assert.match(b.sent[0].text, /^\[Virtual DSH: start\]\n\{"state":"running","uses_left":1\}/u, 'the user allowed two instead of three');
     await b.run({ action: 'restart' });
     await b.run({ action: 'start', package: 'D:/plugin' });

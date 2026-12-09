@@ -6,9 +6,10 @@
 
 import { SECTION_LABEL } from './views.js';
 
-const PANEL_ICON = { brief: '◆', project: '▤', skills: '✦', status: '●' };
-const PANEL_TITLE = { brief: 'Deep PTC', project: '项目卡', skills: '技能', status: 'PTC 状态' };
-const SECTION_ORDER = ['goal', 'constraint', 'acceptance', 'context', 'question'];
+const PANEL_ICON = { task: '◆', project: '▤', skills: '✦', status: '●' };
+const PANEL_TITLE = { task: 'Deep PTC', project: '项目卡', skills: '技能', status: 'PTC 状态' };
+const SECTION_ORDER = ['goal', 'constraint', 'acceptance', 'context'];
+const KIND_LABEL = { question: '提问', 'task-ask': '任务提问', 'task-confirm': '任务确认', 'task-adjust': '任务调整', 'sleep-confirm': '深睡确认', card: '卡片' };
 
 const truncate = (text, max) => text.length > max ? text.slice(0, max - 1) + '…' : text;
 const oneLine = text => String(text ?? '').replace(/\s+/gu, ' ').trim();
@@ -21,38 +22,42 @@ function fit(text, height) {
   return [...lines.slice(0, Math.max(1, budget - 1)), '…（终端太矮，放大侧栏或按 Ctrl+B 全屏）'].join('\n');
 }
 
-export function briefMarkdown(view) {
-  if (!view || !view.brief?.available) return '**Deep PTC**\n\n没有进行中的任务卡。\n\n在 Deep PTC 会话里发一条任务，模型会先建任务卡。';
-  const brief = view.brief;
-  const lines = [];
-  lines.push('**' + (brief.title || '本次任务') + '**');
-  lines.push('验收 ' + brief.acceptance.done + '/' + brief.acceptance.total + ' · rev ' + brief.rev + (brief.revising ? ' · 修订中' : ''));
-  if (brief.reviewSettled) {
-    lines.push('');
-    lines.push('**未回答** 你在聊天里补充了信息；这张卡不可再操作，模型会据此重新提问。');
-  } else if (brief.pending) {
-    lines.push('');
-    lines.push('**待确认** ' + brief.pending.id + '：' + truncate(oneLine(brief.pending.text), 80));
-    if (brief.pending.question) lines.push('> ' + truncate(oneLine(brief.pending.question), 120));
-    lines.push('按 **r** 逐条审阅');
+/** The cards that wait, as the web waiting dock lists them. */
+function waitingLines(view) {
+  const waiting = view?.cards?.waiting ?? [];
+  if (waiting.length === 0) return [];
+  const lines = ['', '### 等待中'];
+  for (const card of waiting) {
+    lines.push('- ' + (card.toParent ? '问主代理' : KIND_LABEL[card.kind] ?? '卡片') + ' · ' + truncate(oneLine(card.title), 60));
   }
-  if (brief.proposal) {
-    lines.push('');
-    lines.push('**变更待确认** ' + (brief.proposal.kind === 'replace' ? '更换' : '撤销') + ' ' + brief.proposal.target
-      + '：' + truncate(oneLine(brief.proposal.title), 60));
-    lines.push('按 **c** 打开更换/撤销卡');
+  if (waiting.some(card => !card.toParent)) lines.push('按 **a** 逐张处理' + (waiting.some(card => card.kind === 'task-adjust') ? '，**c** 逐条选择调整' : ''));
+  return lines;
+}
+
+export function taskMarkdown(view) {
+  const task = view?.task;
+  if (!task || !task.available || task.status === 'none') {
+    return ['**Deep PTC**', '', '没有任务卡。', '', '在 Deep PTC 会话里发一条任务，模型会先提问、整理任务卡，你确认后才开始改动。', ...waitingLines(view)].join('\n');
+  }
+  const lines = ['**' + (task.title || '本次任务') + '**'];
+  lines.push(task.label + (task.version ? ' · v' + task.version : '') + (task.delegated ? ' · 主代理分配' : '')
+    + (task.checks.total ? ' · 验收 ' + task.checks.done + '/' + task.checks.total : ''));
+  if (task.status === 'pending') lines.push('', task.draft ? '模型正在整理任务卡，确认后才开始改动。' : '等你确认任务卡。');
+  if (task.status === 'was-confirmed') lines.push('', '你在确认之后又发了消息：任务卡需要重新确认。');
+  if (task.closed) {
+    lines.push('', task.closed.status === 'dropped' ? '任务已放弃。' : '任务已完成。');
+    if (task.closed.summary) lines.push('> ' + truncate(task.closed.summary, 160));
   }
   for (const section of SECTION_ORDER) {
-    const group = brief.groups.find(row => row.section === section);
+    const group = task.groups.find(row => row.section === section);
     if (group === undefined) continue;
-    lines.push('');
-    lines.push('### ' + (SECTION_LABEL[section] ?? section));
+    lines.push('', '### ' + (SECTION_LABEL[section] ?? section));
     for (const item of group.items) {
-      const mark = item.status === 'done' ? '✓' : item.status === 'open' ? '·' : '×';
-      lines.push(mark + ' **' + item.id + '** ' + truncate(oneLine(item.text), 120));
+      const mark = item.done ? '✓' : '·';
+      lines.push(mark + ' **' + item.id + '** ' + truncate(oneLine(item.text), 120) + (item.inferred ? '（推断）' : ''));
     }
   }
-  if (brief.finished) lines.push('', '验收已全部完成，可以之后让模型归档。');
+  lines.push(...waitingLines(view));
   return lines.join('\n');
 }
 
@@ -90,17 +95,19 @@ export function statusMarkdown(view) {
   lines.push('');
   lines.push('### 深度睡眠');
   if (view.sleep?.available) {
-    lines.push((view.sleep.on ? '已开启' : '关闭') + ' · ' + (view.sleep.phase || 'idle'));
-    if (view.sleep.objective) lines.push('> ' + truncate(oneLine(view.sleep.objective), 120));
+    const phase = { off: '关闭', idle: '已开启，等任务卡确认后启动', running: '运行中', done: '本轮已完成' }[view.sleep.phase] ?? view.sleep.phase;
+    lines.push(phase + (view.sleep.phase === 'running' ? ' · 最多 ' + view.sleep.rounds + ' 轮' : ''));
+    if (view.sleep.ended === 'void') lines.push('你发了消息，上次运行已结束；重新确认任务卡后可再次开始。');
   } else lines.push('不可用（Deep PTC 未启用）');
   lines.push('', '### 余额');
   lines.push(view.balance?.note ?? '余额查询在 2.7.4 起已下线');
   lines.push('', '### 等待项');
-  lines.push(view.waiting > 0 ? view.waiting + ' 项待处理（面板上按 r/c/p）' : '没有等待项');
+  lines.push(view.waiting > 0 ? view.waiting + ' 项待处理（面板上按 a/c/p，或输入 /ptc）' : '没有等待项');
+  if (view.forParent > 0) lines.push(view.forParent + ' 个问题在等主代理回答');
   return lines.join('\n');
 }
 
-const MARKDOWN = { brief: briefMarkdown, project: projectMarkdown, skills: skillsMarkdown, status: statusMarkdown };
+const MARKDOWN = { task: taskMarkdown, project: projectMarkdown, skills: skillsMarkdown, status: statusMarkdown };
 
 /**
  * Register the four side panels.
@@ -117,9 +124,10 @@ export function createPanels(ctx, config, runtime) {
     return () => {};
   }
   const disposers = [];
-  const order = { brief: 40, project: 41, skills: 42, status: 43 };
-  for (const id of ['brief', 'project', 'skills', 'status']) {
-    if (config.panels?.[id] === false) continue;
+  const order = { task: 40, project: 41, skills: 42, status: 43 };
+  for (const id of ['task', 'project', 'skills', 'status']) {
+    // `brief` was this panel's switch before 2.8.2.
+    if (config.panels?.[id] === false || (id === 'task' && config.panels?.brief === false)) continue;
     try {
       const dispose = panels.register({
         apiVersion: 1, id, title: PANEL_TITLE[id], icon: PANEL_ICON[id], order: order[id],
@@ -146,11 +154,10 @@ function makePanel(id, runtime) {
       if (!focused || !visible) return undefined;
       return host.onKey(event => {
         const input = event.input;
-        if (input === 'r') { event.preventDefault(); runtime.hooks.review?.(); return; }
         if (input === 'c') { event.preventDefault(); runtime.hooks.change?.(); return; }
         if (input === 'p') { event.preventDefault(); runtime.hooks.project?.(); return; }
         if (input === 'a') { event.preventDefault(); runtime.hooks.card?.(); return; }
-        if (input === '?') { event.preventDefault(); runtime.toast('Deep PTC：r 审阅 · c 更换卡 · p 项目卡 · a 通用卡'); return; }
+        if (input === '?') { event.preventDefault(); runtime.toast('Deep PTC：a 处理等待的卡 · c 逐条选择调整 · p 项目卡提案'); return; }
       });
     }, [focused, visible, host, sessionId]);
 

@@ -1,7 +1,7 @@
 // The shared layer pieces (lib/layer.mjs) keep the behaviour each layer had when it wrote them itself.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bindRuntime, registerProjection, startLayer } from '../lib/layer.mjs';
+import { bindRuntime, registerProjection, startLayer } from '../lib/core/layer.mjs';
 
 function host({ refusals = 0, failApply } = {}) {
   const disposers = [];

@@ -167,9 +167,9 @@ async function collect() {
   }
 
   // Derived presets from the pinned official declaration, for every platform and environment.
-  const { availableEnvironments, BASE_SNAPSHOT, deriveDeepPtc, personaFrom } = await import(new URL('model.mjs', libUrl));
-  const { parseOfficialPreset } = await import(new URL('upstream.mjs', libUrl));
-  const { sshGuidance } = await import(new URL('ssh.mjs', libUrl));
+  const { availableEnvironments, BASE_SNAPSHOT, deriveDeepPtc, personaFrom } = await import(new URL('preset/model.mjs', libUrl));
+  const { parseOfficialPreset } = await import(new URL('preset/upstream.mjs', libUrl));
+  const { sshGuidance } = await import(new URL('environment/ssh.mjs', libUrl));
   const provenance = JSON.parse(readFileSync(new URL('compatibility.json', root), 'utf8'));
   const upstream = parseOfficialPreset(readFileSync(new URL(`test/fixtures/ptc-${provenance.verifiedUpstream}.patch.yml`, root), 'utf8'));
   const settingsFor = (environment, platform) => ({ environment, wslDistribution: '', shellExecutable: platform === 'win32' && environment === 'bash' ? 'C:/niubash/bash.exe' : '',

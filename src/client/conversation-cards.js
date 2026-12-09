@@ -1,4 +1,4 @@
-export function createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, useCardReceipts }) {
+export function createConversationCards({ React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in
@@ -239,7 +239,6 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
   const commandBound = (actions, name) => (actions ?? []).some(action =>
     typeof action.run?.command === 'string' && action.run.command.includes('{' + name + '}'));
   const present = value => value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0);
-  const flat = value => Array.isArray(value) ? value.join(' ') : String(value);
 
   // Names a button needs before it can be pressed: every {name} its command or reply uses.
   function missingFor(action, values) {
@@ -248,49 +247,16 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
       .filter(name => !present(values[name]));
   }
 
-  // The message a reply button sends: the card's template, or a readable summary of the choice.
-  function replyText(card, action, values) {
-    if (typeof action.reply === 'string') return action.reply.replace(PLACEHOLDERS, (whole, name) => present(values[name]) ? flat(values[name]) : whole);
-    const parts = [];
-    for (const block of card.blocks ?? []) {
-      if (!INTERACTIVE.has(block?.type) || !present(values[block.name])) continue;
-      const shown = block.type === 'choice'
-        ? (Array.isArray(values[block.name]) ? values[block.name] : [values[block.name]])
-          .map(value => block.options.find(option => option.value === value)?.label ?? value).join('、')
-        : flat(values[block.name]);
-      parts.push(`${block.label ?? block.name}：${shown}`);
-    }
-    return `【${card.title}】${action.label ?? ''}${parts.length > 0 ? `（${parts.join('；')}）` : ''}`;
-  }
-
-  // The server delivers the model's view of an answer or reply itself (lib/model-view.mjs) and says
-  // so with the original 2.1.0 receipt or a coded receipt; otherwise the client sends its text reply.
-  const legacyReceipts = new Set([
-    'Answer sent to the model. / 已把回答发给模型。',
-    'Choice sent to the model. / 已把选择发给模型。',
-    'Card action completed and reported to the model. / 卡片操作已完成并告知模型。',
-  ]);
-  function deliveredByServer(result) {
-    const outcome = result?.value?.result ?? result?.value;
-    return outcome?.kind === 'success' && (legacyReceipts.has(outcome.text) || commandCode(outcome.text)?.startsWith('delivered:') === true);
-  }
-
-  // The host command's outcome, reduced to an error text or nothing.
-  function commandError(result, t) {
-    if (result?.ok === false) return result.error?.message ?? 'failed';
-    const outcome = result?.value?.result ?? result?.value;
-    return outcome?.kind === 'error' ? commandText(outcome.text, t) : undefined;
-  }
-
-  const needsDecision = card => card.phase === 'open' && !card.result &&
-    (card.kind === 'question' || !!card.actions?.length);
-
-  // Why a version cannot take clicks, mirroring archivedReason() in lib/card-state.mjs.
+  // Whether a version waits for the user, and why one cannot take clicks: isWaiting() and
+  // archivedReason() in lib/interaction/ledger-state.mjs.
+  const waitsFor = card => (card.kind ?? 'card') === 'card' ? !!card.actions?.length : true;
+  const needsDecision = card => (card.phase === 'open' && !card.result && waitsFor(card)) || card.phase === 'stopping';
   function archivedReason(state, version, latest) {
     if (latest.get(version.id)?.rev !== version.rev) return 'superseded';
     if (version.phase === 'dismissed') return 'dismissed';
     if (version.phase === 'unanswered') return 'unanswered';
     if (version.turn !== state.turn && !needsDecision(version)) return 'earlier-turn';
+    if (version.phase === 'stopping') return 'running';
     if (version.phase !== 'open') return 'settled';
     return undefined;
   }
@@ -317,7 +283,7 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
     return h('button', { type: 'button', className: 'dpt-cc-stub', 'aria-expanded': false, onClick: () => setOpen(true) }, tf(t, 'cardClosedStub', { title: card.title }));
   }
 
-  function CardView({ card, size = card.size, archived, run, reply, pending, t }) {
+  function CardView({ card, size = card.size, archived, run, pending, t }) {
     const blocks = Array.isArray(card.blocks) ? card.blocks
       : Array.isArray(card.lines) && card.lines.length > 0 ? [{ type: 'rows', items: card.lines }] : [];
     const actions = Array.isArray(card.actions) ? card.actions : [];
@@ -330,11 +296,7 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
       setMessage(undefined);
       const result = await run('act', { key: action.id, values });
       const error = commandError(result, t);
-      if (error !== undefined) { setMessage(error); return; }
-      if (action.reply && !deliveredByServer(result)) {
-        const sent = await reply(replyText(card, action, values));
-        if (sent === false) setMessage(t('cardReplyFailed'));
-      }
+      if (error !== undefined) setMessage(error);
     }
     // Settled or archived: say what happened, quietly, in the corner.
     const badge = card.phase === 'stopping' ? { phase: 'stopping', text: t('cardStopping') }
@@ -373,18 +335,6 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
     return answers;
   }
 
-  // The message an answer sends: every question with the answer, the same shape answerMessage() builds.
-  function answerText(card, answers, t) {
-    const lines = (card.questions ?? []).map((question, index) => {
-      const answer = answers[question.id];
-      const shown = answer === undefined || answer === '' || (Array.isArray(answer) && answer.length === 0) ? t('questionSkipped')
-        : answer?.custom ?? (question.type === 'text' ? answer
-          : (Array.isArray(answer) ? answer : [answer]).map(value => question.options.find(option => option.value === value)?.label ?? value).join('、'));
-      return `${index + 1}. ${question.prompt}\n   → ${shown}`;
-    });
-    return `${tf(t, 'questionReplyHead', { title: card.title })}\n${lines.join('\n')}`;
-  }
-
   const CUSTOM = Symbol('custom answer');
   function QuestionField({ question, value, setValue, disabled, answered, review, t }) {
     if (question.type === 'text') {
@@ -415,7 +365,7 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
         onChange: e => setValue({ custom: e.target.value }) }) : null);
   }
 
-  function QuestionCard({ card, archived, run, reply, pending, t, onAnswer, kicker, children }) {
+  function QuestionCard({ card, archived, run, pending, t, onAnswer, kicker, children }) {
     const [draft, setAnswers] = React.useState(() => initialAnswers(card));
     const answers = card.result?.answers ?? draft;
     const [message, setMessage] = React.useState();
@@ -431,12 +381,8 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
         try { setMessage(await onAnswer(answers.decision)); } catch (error) { setMessage(String(error?.message ?? error)); }
         return;
       }
-      const result = await run('answer', { answers });
-      const error = commandError(result, t);
-      if (error !== undefined) { setMessage(error); return; }
-      if (deliveredByServer(result)) return;
-      const sent = await reply(answerText(card, answers, t));
-      if (sent === false) setMessage(t('cardReplyFailed'));
+      const error = commandError(await run('answer', { answers }), t);
+      if (error !== undefined) setMessage(error);
     }
     // A briefing card's answer is recorded at once but reaches the model only when the whole batch is
     // answered, so it says "recorded" rather than "sent".
@@ -445,14 +391,14 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
     // A briefing card names the batch and its place in it, so the user knows how many are still open.
     const heading = card.briefing && Number.isSafeInteger(card.seriesIndex) && Number.isSafeInteger(card.seriesTotal)
       ? tf(t, 'questionBatch', { index: card.seriesIndex, total: card.seriesTotal })
-      : t(kicker ?? (card.review === 'brief' ? 'briefClarify' : card.review === 'project' ? 'projectClarify' : 'questionKicker'));
+      : t(kicker ?? (card.kind === 'task-ask' ? 'taskAskKicker' : card.review === 'brief' ? 'briefClarify' : card.review === 'project' ? 'projectClarify' : 'questionKicker'));
     // The confirmation card of an unattended run shows the settings it will follow as a short table.
     const summary = Array.isArray(card.summary) && card.summary.length > 0
       ? h('dl', { className: 'dpt-cc-rows dpt-cq-summary' }, ...card.summary.flatMap((row, index) => [
         h('dt', { key: `k${index}` }, row.label), h('dd', { key: `v${index}` }, row.value ?? '')]))
       : null;
     return h('form', { className: 'dpt-cc dpt-cq', 'data-answered': answered ? '' : undefined, 'data-archived': live ? undefined : archived,
-      'data-family': card.review === 'project' ? 'project' : card.review === 'brief' ? 'task' : undefined,
+      'data-family': card.review === 'project' ? 'project' : card.review === 'brief' || card.kind === 'task-ask' ? 'task' : undefined,
       'aria-label': card.title, onSubmit: event => { void submit(event); } },
       h('header', { className: 'dpt-cc-head' },
         h('span', { className: 'dpt-cc-icon dpt-cq-icon' }, h(QuestionIcon)),
@@ -464,6 +410,7 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
       summary,
       h('ol', { className: 'dpt-cq-list' }, ...questions.map((question, index) => h('li', { key: question.id, className: 'dpt-cq-item' },
         card.title === question.prompt && onAnswer ? null : h('p', { className: 'dpt-cq-prompt' }, h('span', { className: 'dpt-cq-num' }, index + 1), question.prompt,
+          question.group ? h('span', { className: 'dpt-cq-group' }, t('taskGroup_' + question.group)) : null,
           question.optional ? h('span', { className: 'dpt-cq-optional' }, t('questionOptional')) : null),
         children,
         h(QuestionField, { question, value: answers[question.id], answered, disabled: pending || !live, review: card.review, t,
@@ -501,7 +448,7 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
   // How much room a card's content needs: 'wide' content keeps the full width, 'compact' content
   // can share a row with one neighbour, 'tiny' content with two.
   function cardFootprint(card) {
-    if (card.kind === 'question') return 'wide';
+    if ((card.kind ?? 'card') !== 'card') return 'wide';
     const blocks = Array.isArray(card.blocks) ? card.blocks : [];
     const count = block => Array.isArray(block.items) ? block.items.length : 0;
     const wide = blocks.some(block => block.type === 'table' || (block.type === 'line' && (block.points?.length ?? 0) > 12)
@@ -545,16 +492,23 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
   // Each turn draws the card versions posted in it; only the newest version in the latest turn is live.
   // Every pending card shows where it was posted, at once: no card waits hidden behind another, so a
   // decision left open further up (or by an interrupted turn) never holds the next one back.
-  function ConversationCards({ anchor, sessionId, useProjection, run, reply, form, t }) {
+  const KIND_VIEWS = { question: QuestionCard, 'task-ask': QuestionCard, 'task-confirm': TaskConfirmCard, 'task-adjust': TaskAdjustCard, 'sleep-confirm': SleepConfirmCard };
+  const viewOf = version => KIND_VIEWS[version.kind] ?? CardView;
+
+  /** Whether a version shows now: its feature takes effect. Question cards from older releases name their review. */
+  function shown(features, version) {
+    if (version.review === 'project') return features.effective('projectCards');
+    if (version.review === 'brief') return true;
+    return features.effective(FEATURE_OF_KIND[version.kind ?? 'card'] ?? 'conversationCards');
+  }
+
+  function ConversationCards({ anchor, sessionId, useProjection, run, form, t }) {
     const state = useProjection('deepPtcCards');
-    const cardsOn = useFormValue(form, 'conversationCards') !== false;
-    const briefOn = useFormValue(form, 'taskBrief') !== false;
-    const projectOn = useFormValue(form, 'projectCards') !== false;
+    const features = useFeatures(form);
     const [busy, setBusy] = React.useState();
     const versions = state?.versions ?? [];
     const latest = new Map(versions.map(version => [version.id, version]));
-    const here = versions.filter(version => String(version.anchor ?? version.rev) === anchor &&
-      (version.review === 'brief' ? briefOn : version.review === 'project' ? projectOn : cardsOn));
+    const here = versions.filter(version => String(version.anchor ?? version.rev) === anchor && shown(features, version));
     // A card shown again in the same group keeps its place in the grid with its newest state.
     const newest = new Map(here.map(version => [version.id, version]));
     const mine = here.filter(version => newest.get(version.id) === version);
@@ -568,15 +522,28 @@ export function createConversationCards({ React, h, tf, commandText, commandCode
       setBusy(versionKey(version));
       try { return await run(version.id, action, { rev: version.rev, ...extra }); } catch (error) { return { ok: false, error }; } finally { setBusy(undefined); }
     };
-    const send = async text => typeof reply === 'function' ? reply(text) : false;
     const sizes = layoutSizes(mine.filter(version => version.phase !== 'dismissed'));
     return h('section', { ref, className: 'dpt-cards', 'aria-label': t('cardLabel') },
       ...mine.map(version => {
         const archived = archivedFor(version);
         if (version.phase === 'dismissed') return h(ClosedStub, { key: versionKey(version), card: version, t });
-        const props = { key: versionKey(version), card: version, size: sizes.get(version), archived, pending: busy === versionKey(version), t, run: guarded(version), reply: send };
-        return h(version.kind === 'question' ? QuestionCard : CardView, props);
+        const props = { key: versionKey(version), card: version, size: sizes.get(version), archived, pending: busy === versionKey(version), t, run: guarded(version) };
+        return h(viewOf(version), props);
       }));
   }
-  return { ConversationCards, DecisionCard, commandError, layoutSizes };
+
+  /** The cards that wait for the user now, newest versions only, oldest first (waiting() on the server). */
+  function waitingVersions(state, features) {
+    const versions = state?.versions ?? [];
+    const latest = new Map(versions.map(version => [version.id, version]));
+    return [...latest.values()].filter(version => needsDecision(version) && shown(features, version)
+      && !(state.delegated && !(version.posted >= (state.own ?? Infinity)))).sort((a, b) => a.rev - b.rev);
+  }
+
+  /** One version, live, outside its place in the chat (the waiting dock). */
+  function CardVersion({ version, run, pending, t }) {
+    return h(viewOf(version), { card: version, size: 'full', archived: undefined, pending, t, run });
+  }
+
+  return { ConversationCards, DecisionCard, layoutSizes, waitingVersions, CardVersion };
 }

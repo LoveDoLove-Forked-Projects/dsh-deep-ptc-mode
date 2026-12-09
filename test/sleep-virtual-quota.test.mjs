@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { virtualRuntime } from '../lib/virtual-dsh.mjs';
-import * as quota from '../lib/sleep-virtual-quota.mjs';
+import { virtualRuntime } from '../lib/creative/virtual-dsh.mjs';
+import * as quota from '../lib/creative/sleep-virtual-quota.mjs';
 
-test('deep sleep virtual DSH quota seeds 20 per run and accepts a larger approved total', () => {
+test('deep sleep virtual DSH quota seeds 20 per run and accepts a larger total from the sleep confirmation card', () => {
   const calls = [];
   const prior = virtualRuntime.api;
   virtualRuntime.api = { setQuota(id, total) { calls.push([id, total]); } };
@@ -29,11 +29,4 @@ test('deep sleep virtual DSH quota seeds 20 per run and accepts a larger approve
   assert.equal(quota.parseUses('5'), 20);
   assert.equal(quota.parseUses('300'), 200);
   assert.equal(quota.parseUses(''), undefined);
-  assert.equal(quota.requested(20), undefined);
-  assert.equal(quota.requested(60), 60);
-  const card = quota.quotaCard(60);
-  assert.equal(card.virtualQuota, true);
-  assert.equal(card.questions[0].id, 'starts');
-  assert.equal(card.questions[0].optional, true);
-  assert.match(card.questions[0].prompt, /60/u);
 });

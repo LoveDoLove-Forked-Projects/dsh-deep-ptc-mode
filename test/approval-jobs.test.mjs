@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApprovalJobs, isEscalation } from '../lib/approval-jobs.mjs';
+import { createApprovalJobs, isEscalation } from '../lib/environment/approval-jobs.mjs';
 
 // A host stand-in: the pipeline asks for approval through session events, then runs (or not).
 function harness() {

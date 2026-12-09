@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeNote, changesBetween, describeChange, escapeClose, lineDiff } from '../lib/context-diff.mjs';
-import { isManaged, liveParts, partTitle, registerPart, setManaged } from '../lib/context-parts.mjs';
-import { catalogChanges, catalogChangesText } from '../lib/skill-catalog-changes.mjs';
+import { changeNote, changesBetween, describeChange, escapeClose, lineDiff } from '../lib/context/context-diff.mjs';
+import { isManaged, liveParts, partTitle, registerPart, setManaged } from '../lib/context/context-parts.mjs';
+import { catalogChanges, catalogChangesText } from '../lib/skill/skill-catalog-changes.mjs';
 
 test('a line diff keeps one line of context and marks gaps between hunks', () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].join('\n');
@@ -72,4 +72,14 @@ test('catalog changes name additions, removals and new descriptions', () => {
   assert.match(text, /Removed; do not call these:\n- `a`/u);
   assert.match(text, /New descriptions:\n- `b`: B2/u);
   assert.match(text, /could not be checked/u);
+});
+
+test('#80: a capped change longer than the cap names its size instead of repeating the text', () => {
+  const big = 'x\n'.repeat(5000);
+  assert.deepEqual(describeChange('', big, 8000), { kind: 'deferred', body: `0 → ${big.length} characters.` });
+  assert.deepEqual(describeChange('a', 'b', 8000), { kind: 'replaced', body: 'b' }, 'small changes are unaffected');
+  assert.equal(describeChange('', big).kind, 'added', 'no cap by default (state parts)');
+  const [change] = changesBetween({ s: 'old' }, { s: big }, ['s'], { cap: 8000 });
+  assert.equal(change.kind, 'deferred');
+  assert.match(changeNote('intro', [change]), /too long to repeat here[\s\S]*3 → 10000 characters/u);
 });

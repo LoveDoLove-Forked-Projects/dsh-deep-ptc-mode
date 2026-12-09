@@ -2,7 +2,7 @@
 // changes. A stand-in base class with the official surface shows which official path each call takes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extensible, mappedExecutor } from '../lib/mapped-shell.mjs';
+import { extensible, mappedExecutor } from '../lib/environment/mapped-shell.mjs';
 
 const FULL = { mode: 'danger-full-access', workspaceRoot: '/work' };
 const CONFINED = { mode: 'workspace-write', workspaceRoot: '/work' };

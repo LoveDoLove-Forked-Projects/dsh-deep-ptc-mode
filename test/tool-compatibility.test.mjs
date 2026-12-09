@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCompatibilityState, classifyToolOutcome, failOpen, markOfficialTool, isOfficialTool, installToolCompatibility, normalizePreferences, QUARANTINE_STRIKES } from '../lib/tool-policy.mjs';
-import { toolDirectory, toolNamesInSource } from '../lib/official-names.mjs';
-import { blankState, foldToolState, STATE_EVENT, searchCatalog } from '../lib/tool-catalog.mjs';
-import { deriveDeepPtc } from '../lib/model.mjs';
-import snapshot from '../lib/preset.json' with { type: 'json' };
+import { createCompatibilityState, classifyToolOutcome, failOpen, markOfficialTool, isOfficialTool, installToolCompatibility, normalizePreferences, QUARANTINE_STRIKES } from '../lib/tools/tool-policy.mjs';
+import { toolDirectory, toolNamesInSource } from '../lib/tools/official-names.mjs';
+import { blankState, foldToolState, STATE_EVENT, searchCatalog } from '../lib/tools/tool-catalog.mjs';
+import { deriveDeepPtc } from '../lib/preset/model.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
 // A failure that clearly says the provider itself is unavailable.
 const broken = { isError: true, error: { code: 'WORKER_UNAVAILABLE' } };
 const def = (name, description = name) => ({ name, description, deepPtc: {provider:'test-plugin'}, parameters: { type: 'object' }, output: { schema: {} } });
@@ -349,6 +349,7 @@ test('official rows stay exactly as declared; only the feature rows are wrapped'
   const original = new Map(snapshot.plugins.map(row => [row.id, row]));
   for (const row of preset.plugins) {
     if (row.id === 'tool-skill') { assert.equal(row.disabled, true, 'the official skill row is disabled for the skill manager'); continue; }
+    if (row.id === 'command-goal' || row.id === 'tool-goal') { assert.deepEqual(row, { ...original.get(row.id), disabled: true }, 'the task system replaces goal'); continue; }
     if (!original.has(row.id) || ['persona', 'tool-bash', 'tool-pwsh', 'tool-jobs', 'tool-ask-user'].includes(row.id)) continue;
     assert.deepEqual(row, original.get(row.id));
   }

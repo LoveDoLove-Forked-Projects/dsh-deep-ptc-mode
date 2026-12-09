@@ -98,8 +98,8 @@ const view = async id => {
 };
 const official = await view('ptc');
 const globalPluginTools = new Set(['ui_card']);
-const {toolDirectory}=await import('../lib/official-names.mjs');
-const {parseOfficialPreset}=await import('../lib/upstream.mjs');
+const {toolDirectory}=await import('../lib/tools/official-names.mjs');
+const {parseOfficialPreset}=await import('../lib/preset/upstream.mjs');
 const officialRows=[];
 const collect=rows=>{for(const row of rows){if(row.group===true)collect(row.config);else officialRows.push({name:row.name,toolName:row.config?.toolName});}};
 collect(parseOfficialPreset(readFileSync(path.join(modules,'@deepseek-ai/dsh-web-app/presets/ptc.patch.yml'),'utf8')).plugins);
@@ -165,8 +165,8 @@ if (scenario === 'tool-overrides') {
 }
 
 if (scenario === 'cards' || scenario === 'guide' || useWsl) {
-  const { CARD_COMMAND, CARD_TOOL } = await import('../lib/cards.mjs');
-  const { PROJECT_COMMAND, PROJECT_TOOL } = await import('../lib/project-context.mjs');
+  const { CARD_COMMAND, CARD_TOOL } = await import('../lib/cards/cards.mjs');
+  const { PROJECT_COMMAND, PROJECT_TOOL } = await import('../lib/project/project-context.mjs');
   const { setSandboxMode } = await load('@deepseek-ai/dsh-sandbox-policy');
   if (scenario === 'guide') {
     const { LlmAdapter } = await load('@deepseek-ai/dsh-llm');

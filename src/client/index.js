@@ -165,10 +165,11 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     return execute(sessionId, '/deep-ptc-virtual-dsh ' + JSON.stringify(payload), []);
   }
 
-  function runCardCommand(child, sessionId, payload) {
+  // `via` names the surface the user acted on (the chat or the waiting bar): the ledger records it.
+  function runCardCommand(child, sessionId, payload, via = 'chat') {
     const execute = child.remote?.commands?.execute;
     if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
-    return execute(sessionId, `/${CARD_COMMAND_NAME} ` + JSON.stringify({ ...payload, sessionId, via: 'chat', codedReceipt: true }), []);
+    return execute(sessionId, `/${CARD_COMMAND_NAME} ` + JSON.stringify({ ...payload, sessionId, via, codedReceipt: true }), []);
   }
 
   // @client notices
@@ -180,8 +181,25 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client sound-settings
   const { SoundSettings } = createSoundSettings({ React, h, tf, useFormValue });
 
+  // @client features
+  const { FEATURE_OF_KIND, featureTree, useFeatures } = createFeatures({ React });
+
+  // The host command's outcome, reduced to an error text or nothing.
+  function commandError(result, t) {
+    if (result?.ok === false) return result.error?.message ?? 'failed';
+    const outcome = result?.value?.result ?? result?.value;
+    return outcome?.kind === 'error' ? commandText(outcome.text, t) : undefined;
+  }
+
+  // @client task-cards
+  const { TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, ItemGroups } = createTaskCards({ React, h, tf, commandError });
+
   // @client conversation-cards
-  const { ConversationCards, DecisionCard, commandError } = createConversationCards({ React, h, tf, commandText, commandCode, useFormValue, Boundary, useCardReceipts });
+  const { ConversationCards, DecisionCard, waitingVersions, CardVersion } = createConversationCards({ React, h, tf, commandError, Boundary, useCardReceipts,
+    useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard });
+
+  // @client waiting-dock
+  const { WaitingDock } = createWaitingDock({ React, h, tf, projectionValue, useFeatures, waitingVersions, CardVersion });
 
   // ---------------------------------------------------------------------------------------------
   // Settings switches for the two card features, and the 特点卡片 (project cards) view.
@@ -196,10 +214,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   }
 
   // @client project-cards
-  const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, useCardReceipts, openTab: openConversationTab, TaskSection: props => h(BriefProjectSection, props) });
+  const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, useCardReceipts, openTab: openConversationTab, TaskSection: props => h(TaskProjectSection, props) });
 
-  // @client task-brief
-  const { BRIEF_COMMAND_NAME, runBriefCommand, BriefInline, BriefProjectSection, TaskDock, briefNodePayload } = createTaskBrief({ React, h, tf, commandError, projectionValue, useFormValue, useCardReceipts, openTab: openConversationTab });
+  // @client task-panel
+  const { TaskDock, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups });
+  // The task brief's command (2.8.1 and earlier) leaves rows in older logs; they stay hidden.
+  const BRIEF_COMMAND_NAME = 'deep-ptc-brief';
 
   // The execution environment for Deep PTC sessions created from now on. It writes the same host
   // settings form as the plugin settings page; a session keeps the environment it was created with.
@@ -265,12 +285,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch { /* kept in memory */ } };
   // @client side-panel
-  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored });
+  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored });
   // @client panel-host
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
   // @client settings-page
-  const { Card, SettingsPage, SettingsIcon } = createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, SoundSettings, useFormValue, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement });
+  const { Card, SettingsPage, SettingsIcon } = createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement });
 
   // When this conversation's model starts the virtual DSH, the user gets to see it: it opens in the right
   // sidebar once, when it runs, if the conversation is on screen.
@@ -436,7 +456,6 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           return r?.op === 'show' ? start(r.group ?? r.rev) : r?.v === 1 ? start(event.seq) : null;
         } }, ConversationCards, sessionId => ({
           sessionId, run: (id, action, extra) => runCardCommand(child, sessionId, { id, action, ...extra }),
-          reply: text => sendReply(child, sessionId, text),
         }));
         const assignment = event => {
           const message = event.data?.message ?? event.data;
@@ -449,17 +468,21 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         };
         inline('deep-ptc-assignment', { 'user/message': event => assignment(event) ? start(event.seq) : null },
           AssignmentCard, undefined, assignment);
+        // A task brief from 2.8.1 or earlier: a read-only marker where it was; the task view shows its items.
         inline('deep-ptc-task-brief', { [prefix + 'brief']: event => event.data?.rev ? start(event.data.anchor ?? event.data.rev) : null },
-          BriefInline, sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }),
-          (first, matches) => briefNodePayload((matches?.at(-1)?.event ?? first).data));
+          LegacyBriefInline, undefined);
         inline('deep-ptc-project-proposals', {
           [prefix + 'project']: event => event.data?.inlineNew !== false && event.data?.proposals?.length ? start(event.seq) : null,
           [prefix + 'project-proposal']: event => start(event.data?.anchor ?? event.seq),
         }, ProjectInline, sessionId => ({ sessionId, run: payload => runProjectCommand(child, sessionId, payload), reply: text => sendReply(child, sessionId, text) }));
-        // The confirmed task sits in the composer dock beside the host's plan (todo order 0, goal 10).
+        // Cards that wait for the user, answerable here even when the chat did not draw them (#69).
+        child.slots.inject('conversation.input.dock', () => child.slots.register({
+          name: 'conversation.input.dock', id: 'deep-ptc-waiting', order: 4, locale: 'deep-ptc',
+          inject: sessionId => ({ sessionId, run: (id, action, extra) => runCardCommand(child, sessionId, { id, action, ...extra }, 'dock') }),
+        }, props => h(LocalizedSlot, { ...props, form, component: WaitingDock })));
+        // The confirmed task sits in the composer dock beside the host's plan (todo order 0).
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-task', order: 5, locale: 'deep-ptc',
-          inject: sessionId => ({ sessionId, run: payload => runBriefCommand(child, sessionId, payload) }),
         }, props => h(LocalizedSlot, { ...props, form, component: TaskDock })));
         // A compaction asks which loaded skills stay; the question sits in the dock while the turn waits.
         child.slots.inject('conversation.input.dock', () => child.slots.register({
@@ -494,8 +517,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
             if (wanted && dispose === undefined) {
               dispose = child.slots.inject('conversation.view', () => child.slots.register({
                 name: 'conversation.view', id: 'deep-ptc-project', order: 50, locale: 'deep-ptc', label: () => t('projectTab'),
-                inject: sessionId => ({ sessionId, run: payload => runProjectCommand(child, sessionId, payload), reply: text => sendReply(child, sessionId, text),
-                  runBrief: formValue(form, 'taskBrief') !== false ? payload => runBriefCommand(child, sessionId, payload) : undefined }),
+                inject: sessionId => ({ sessionId, run: payload => runProjectCommand(child, sessionId, payload), reply: text => sendReply(child, sessionId, text) }),
               }, props => h(LocalizedSlot, { ...props, component: ProjectView })));
             } else if (!wanted && dispose !== undefined) { const stop = dispose; dispose = undefined; stop?.(); }
           };

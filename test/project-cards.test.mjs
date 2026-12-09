@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installCardWait } from '../lib/card-wait.mjs';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_PROMPT, PROJECT_FILE, blankDoc, mergeProposal, ordered, diffItems, parseDoc, promptCards, promptText, removeCard, serializeDoc, writeCard } from '../lib/project-cards.mjs';
-import { createProjectStore } from '../lib/project-store.mjs';
-import { blankProject, cardsContextText, command, foldProject, install, projectToolDefinition, sectionText, PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT, PROJECT_TOOL } from '../lib/project-context.mjs';
-import { apply as applyProjectTool } from '../lib/project-tool.mjs';
-import { deriveDeepPtc } from '../lib/model.mjs';
-import snapshot from '../lib/preset.json' with { type: 'json' };
-import { foldGuide } from '../lib/project-guide.mjs';
+import { MAX_PROMPT, PROJECT_FILE, blankDoc, mergeProposal, ordered, diffItems, parseDoc, promptCards, promptText, removeCard, serializeDoc, writeCard } from '../lib/project/project-cards.mjs';
+import { createProjectStore } from '../lib/project/project-store.mjs';
+import { blankProject, cardsContextText, command, foldProject, install, projectToolDefinition, sectionText, PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT, PROJECT_TOOL } from '../lib/project/project-context.mjs';
+import { apply as applyProjectTool } from '../lib/project/project-tool.mjs';
+import { deriveDeepPtc } from '../lib/preset/model.mjs';
+import snapshot from '../lib/preset/preset.json' with { type: 'json' };
+import { foldGuide } from '../lib/project/project-guide.mjs';
 
 const at = '2026-11-17T12:00:00.000Z';
 
@@ -474,7 +473,9 @@ test('the server tells the model about the user\'s edits in a structured form; t
   const tool = projectToolDefinition();
   await tool.execute({ action: 'write', card: 'features', items: [{ text: '特点卡片视图' }] }, { agent });
   assert.equal(sectionText(host.ctx, store, context), rules, 'a model write leaves the system prompt unchanged');
-  assert.match(cardsContextText(host.ctx, store, context), /^# Project cards \(.*\) — current version[\s\S]*- \*\*F1\*\* 特点卡片视图/mu);
+  // Record cards are not injected: the snapshot lists them by index, and the model reads one on demand.
+  assert.match(cardsContextText(host.ctx, store, context), /^# Project cards \(.*\) — current version[\s\S]*Records kept by Deep PTC \(index only\)\n- .*\(features, features, rev 1\): 1 item\(s\); read with project_cards read card=features/mu);
+  assert.doesNotMatch(cardsContextText(host.ctx, store, context), /特点卡片视图/u);
 
   const asked = await run({ op: 'question', card: 'features', item: 'F1', question: '这个视图真的实现了吗？' });
   assert.match(asked.text, /^\[dpt:notified\]/u);
@@ -513,28 +514,21 @@ test('project cards and conversation cards are not capped at a small number', ()
 test('an approval from another project view wakes its author and archives the preview in the originating conversation', async () => {
   const { project, store } = workspace();
   const host = fakeHost();
-  const hooks = new Map();
-  host.ctx.on = (name, fn) => hooks.set(name, fn);
-  const waits = installCardWait(host.ctx, () => () => {});
   const messages = [];
   const author = { session: { id: 'author', header: { cwd: project } }, steer: m => messages.push(m) };
   const reviewer = { session: { id: 'reviewer', header: { cwd: project } }, steer() {} };
   const registry = { list: () => [author, reviewer], get: id => [author, reviewer].find(a => a.session.id === id) };
   const get = host.ctx.get;
   host.ctx.get = name => name === 'agents' ? registry : get(name);
-  await install(host.ctx, host.records, { waits, store });
+  await install(host.ctx, host.records, { store });
   host.state.set(author.session, { ...blankProject(), turn: 3 });
   host.state.set(reviewer.session, { ...blankProject(), turn: 8 });
   for (const op of ['reject', 'approve']) {
     const exec = { agent: author, callId: op, signal: AbortSignal.timeout(2000) };
     const { proposal } = await projectToolDefinition().execute({ action: 'propose', title: 'Runtime', items: ['Node'] }, exec);
-    let resumed = false;
-    const wait = hooks.get('tools/post-execute')(exec, {}, () => { resumed = true; });
-    await Promise.resolve();
-    assert.equal(resumed, false);
+    // The author's next step waits at its gate for the proposal (a waiting source), not inside a tool.
     const applied = await host.handlers.get(PROJECT_COMMAND)({ agent: reviewer, rawInput: JSON.stringify({ op, proposal, serverNotice: true }) });
     assert.equal(applied.kind, 'success');
-    await wait;
     const row = host.state.get(author.session).settled.at(-1);
     assert.deepEqual([row.turn, row.id, row.after[0].id], [3, proposal, 'R1']);
     assert.equal(host.state.get(reviewer.session).settled.length, 0);
@@ -586,7 +580,7 @@ test('each project version rebases from the same original card and only the revi
   assert.equal(receipt.selected, 'v2');
 });
 
-test('completed tasks are a model record with done or dropped states, and only the newest reach the prompt', () => {
+test('completed tasks are a model record with done or dropped states, and the prompt lists the record by index only', () => {
   const items = Array.from({ length: 110 }, (_, index) => ({ text: `Task ${index + 1} (11/21)`, status: index === 3 ? 'dropped' : 'done' }));
   const written = writeCard(blankDoc(), { kind: 'tasks', items }, '2026-11-21T00:00:00.000Z');
   assert.equal(written.card.id, 'tasks');
@@ -598,9 +592,8 @@ test('completed tasks are a model record with done or dropped states, and only t
   assert.deepEqual(back.warnings, []);
   assert.deepEqual(back.doc.cards[0].items.map(item => item.status).filter(state => state === 'dropped'), ['dropped']);
   const prompt = promptCards(back.doc, { deep: true });
-  assert.match(prompt, /10 older tasks not shown/u);
-  assert.doesNotMatch(prompt, /Task 10 /u);
-  assert.match(prompt, /Task 110/u);
+  assert.match(prompt, /\(tasks, tasks, rev 1\): 110 item\(s\); read with project_cards read card=tasks/u);
+  assert.doesNotMatch(prompt, /Task 110/u, 'a record card is listed, never injected');
 });
 
 test('the tasks card keeps the newest thousand entries and still accepts the next one', async () => {

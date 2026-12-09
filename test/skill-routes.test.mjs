@@ -4,8 +4,8 @@ import { Readable } from 'node:stream';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { builtinSkills, installSkillRoutes, SKILL_ROUTE_PREFIX } from '../lib/skill-routes.mjs';
-import { createSkillStore } from '../lib/skill-store.mjs';
+import { builtinSkills, installSkillRoutes, SKILL_ROUTE_PREFIX } from '../lib/skill/skill-routes.mjs';
+import { createSkillStore } from '../lib/skill/skill-store.mjs';
 
 function setup({ agents = [], skills = [], store = createSkillStore({ directory: mkdtempSync(join(tmpdir(), 'dpt-skill-routes-')) }) } = {}) {
   let registered;

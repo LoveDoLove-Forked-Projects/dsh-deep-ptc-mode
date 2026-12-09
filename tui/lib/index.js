@@ -1,8 +1,8 @@
 // dsh-deep-ptc-tui — the terminal parallel of dsh-deep-ptc-mode.
 //
 // Same kernel, different surface: the core row (dsh-deep-ptc-mode with surface: tui) provides the
-// tools, projections, commands and the task brief/project/card state; this plugin draws that state in
-// dsh-TUI with four side panels, managed dialogs, a full-screen change card and a status line.
+// tools, projections, commands and the task/project/card state; this plugin draws that state in
+// dsh-TUI with four side panels, managed dialogs, a full-screen adjustment card and a status line.
 //
 // The terminal seams (tuiPanels, tuiDialogs, tuiScenes, tuiStatus, tuiToast) mount after the kernel
 // rows, so every registration waits for them with ctx.inject instead of probing once at apply time.
@@ -51,7 +51,6 @@ export function apply(ctx, config = {}) {
     const dialogs = createDialogs(child, resolved, runtime);
     runtime.bindDialogs({
       pump: () => { void dialogs.pump(); },
-      review: dialogs.review,
       change: dialogs.change,
       project: dialogs.proposal,
       card: dialogs.card,

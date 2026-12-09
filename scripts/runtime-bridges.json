@@ -1,9 +1,13 @@
 {
-  "briefRuntime": "brief-context.mjs",
-  "cardsRuntime": "cards-context.mjs",
-  "directRuntime": "subagent-direct.mjs",
-  "interventionRuntime": "intervention.mjs",
-  "projectRuntime": "project-context.mjs",
-  "sleepRuntime": "deep-sleep.mjs",
-  "virtualRuntime": "virtual-dsh.mjs"
+  "busyRuntime": "interaction/busy.mjs",
+  "directRuntime": "interaction/subagent-direct.mjs",
+  "interventionRuntime": "interaction/intervention.mjs",
+  "ledgerRuntime": "interaction/ledger.mjs",
+  "outboxRuntime": "interaction/outbox.mjs",
+  "parentRuntime": "interaction/parent-questions.mjs",
+  "projectRuntime": "project/project-context.mjs",
+  "sdkFoldRuntime": "tools/sdk-fold.mjs",
+  "sleepRuntime": "sleep/sleep-context.mjs",
+  "taskRuntime": "tasks/task-tool.mjs",
+  "virtualRuntime": "creative/virtual-dsh.mjs"
 }

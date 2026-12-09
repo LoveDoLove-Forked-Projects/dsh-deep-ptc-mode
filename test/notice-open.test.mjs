@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
-import { createNoticeOpener, openFrame } from '../lib/notice-open.mjs';
-import { installNoticeRoutes } from '../lib/notice-routes.mjs';
+import { createNoticeOpener, openFrame } from '../lib/notify/notice-open.mjs';
+import { installNoticeRoutes } from '../lib/notify/notice-routes.mjs';
 import { createNoticeOpen } from '../src/client/notice-open.js';
 
 class FakeRes {

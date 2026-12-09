@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARD_COMMAND, CARD_TOOL, readCardInput } from '../lib/cards.mjs';
-import { blankCards } from '../lib/card-state.mjs';
-import { BLOCK_TYPES, MAX_BLOCKS, blockSchema, fillPlaceholders, readValues } from '../lib/card-blocks.mjs';
-import { CARD_EXAMPLES_REGISTRATION, CARD_SKILL_REGISTRATION } from '../lib/card-skill.mjs';
+import { CARD_COMMAND, CARD_TOOL, readCardInput } from '../lib/cards/cards.mjs';
+import { blankLedger as blankCards } from '../lib/interaction/ledger-state.mjs';
+import { BLOCK_TYPES, MAX_BLOCKS, blockSchema, fillPlaceholders, readValues } from '../lib/cards/card-blocks.mjs';
+import { CARD_EXAMPLES_REGISTRATION, CARD_SKILL_REGISTRATION } from '../lib/cards/card-skill.mjs';
 
 const card = body => {
   const parsed = readCardInput(body);

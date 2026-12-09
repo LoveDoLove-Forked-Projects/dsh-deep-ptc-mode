@@ -32,6 +32,6 @@ function render({ seconds, notes }) {
   return data;
 }
 
-const root = new URL('../lib/notify/', import.meta.url);
+const root = new URL('../lib/notify/assets/', import.meta.url);
 mkdirSync(root, { recursive: true });
 for (const [name, sound] of Object.entries(SOUNDS)) writeFileSync(new URL(`${name}.wav`, root), render(sound));

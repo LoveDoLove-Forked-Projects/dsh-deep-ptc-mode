@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityView, blankActivity, foldActivity, mutationPath, sshDestinations } from '../lib/session-activity.mjs';
-import { parseSshConfig, sshGuidance } from '../lib/ssh.mjs';
+import { activityView, blankActivity, foldActivity, mutationPath, sshDestinations } from '../lib/environment/session-activity.mjs';
+import { parseSshConfig, sshGuidance } from '../lib/environment/ssh.mjs';
 
 const fold = events => events.reduce((state, event, index) => foldActivity(state, { seq: index + 1, ...event }), blankActivity());
 const call = (callId, name, args) => ({ type: 'tool/call', data: { callId, name, arguments: JSON.stringify(args) } });

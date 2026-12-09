@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { blankDoc, serializeDoc, writeCard } from '../lib/project-cards.mjs';
+import { blankDoc, serializeDoc, writeCard } from '../lib/project/project-cards.mjs';
 
 export async function runBehaviorCases(ctx, presets, root, { createUserMessage }) {
   const cases = {

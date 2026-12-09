@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
-import { briefToolDefinition } from '../lib/brief-context.mjs';
-import { CARDS_EVENT, blankCards, foldCardsState, records } from '../lib/card-state.mjs';
-import { cardDecisions } from '../lib/decisions.mjs';
-import { foldInterventions, install, interventionText } from '../lib/intervention.mjs';
-import { readCardInput } from '../lib/cards.mjs';
-import { directRuntime, installSubagentInteraction } from '../lib/subagent-interaction.mjs';
+import { taskToolDefinition as briefToolDefinition } from '../lib/tasks/task-tool.mjs';
+import { blankTask } from '../lib/tasks/task-state.mjs';
+import { LEDGER_EVENT as CARDS_EVENT, blankLedger as blankCards, foldLedger as foldCardsState, records } from '../lib/interaction/ledger-state.mjs';
+import { cardDecisions } from '../lib/cards/decisions.mjs';
+import { foldInterventions, install, interventionText } from '../lib/interaction/intervention.mjs';
+import { readCardInput } from '../lib/cards/cards.mjs';
+import { directRuntime, installSubagentInteraction } from '../lib/interaction/subagent-interaction.mjs';
 
 const typed = (text, seq = 5) => ({ type: 'user/message', seq, data: { source: { kind: 'user', rpcId: 'r' }, content: [{ type: 'text', text }] } });
 const relay = seq => ({ type: 'user/message', seq, data: { source: { kind: 'agent-message' }, content: [{ type: 'text', text: 'go on' }] } });
@@ -40,7 +41,7 @@ test('the subagent files the user’s words and the parent reads them as an inte
   assert.equal(h.childTold(), '', 'the parent’s first prompt is not the user');
   h.emit(typed('只检查 CSV，别动数据库'));
   assert.match(h.childTold(), /action=report/u);
-  const tool = briefToolDefinition({ api: { enabled: () => true, read: () => assert.fail('the child has no brief of its own') } });
+  const tool = briefToolDefinition({ api: { enabled: () => true, read: () => blankTask(), append: async () => {} } });
   const result = await tool.execute({ action: 'report', title: '收窄范围', items: [{ section: 'constraint', text: '不动数据库' }], summary: '改为只读检查' }, { agent: { session: h.child } });
   assert.equal(result.reported, 1);
   assert.equal(h.childTold(), '');

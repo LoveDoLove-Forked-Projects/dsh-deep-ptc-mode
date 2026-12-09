@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createSoundStore, MAX_CLIP_SECONDS } from '../lib/sound-store.mjs';
-import { installSoundRoutes } from '../lib/sound-routes.mjs';
+import { createSoundStore, MAX_CLIP_SECONDS } from '../lib/notify/sound-store.mjs';
+import { installSoundRoutes } from '../lib/notify/sound-routes.mjs';
 
 const temp = () => mkdtempSync(join(tmpdir(), 'dpt-sounds-'));
 

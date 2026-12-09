@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import template from '../lib/preset.json' with { type: 'json' };
-import { configuredPreset, normalizeForegroundSeconds } from '../lib/model.mjs';
-import { programPauseIssue, shellPauseSeconds } from '../lib/sleep-lint.mjs';
-import { reachabilityGuard } from '../lib/rules.mjs';
-import { installProgressReminder } from '../lib/progress.mjs';
-import { finishPromoted, steerableJobs, steerableQuestions, steerableTool, steeringWatch } from '../lib/reachable.mjs';
+import template from '../lib/preset/preset.json' with { type: 'json' };
+import { configuredPreset, normalizeForegroundSeconds } from '../lib/preset/model.mjs';
+import { programPauseIssue, shellPauseSeconds } from '../lib/environment/sleep-lint.mjs';
+import { reachabilityGuard } from '../lib/environment/rules.mjs';
+import { installProgressReminder } from '../lib/context/progress.mjs';
+import { finishPromoted, steerableJobs, steerableQuestions, steerableTool, steeringWatch } from '../lib/environment/reachable.mjs';
 
 const config = { foregroundSeconds: 30, maxQuestionSeconds: 300, maxPollsPerProgram: 3 };
 

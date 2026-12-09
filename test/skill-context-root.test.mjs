@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apply } from '../lib/skill-context.mjs';
+import { apply } from '../lib/skill/skill-context.mjs';
 
 test('the root installer waits for the command and projection services', () => {
   let definition;

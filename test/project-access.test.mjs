@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
-import { MAX_LINKED_PROMPT, blankAccess, foldAccess, linkedPromptText, linkedRoots, parseAccess, readsPath, relationOf, workspaceFamily } from '../lib/project-access.mjs';
-import { blankDoc, writeCard } from '../lib/project-cards.mjs';
+import { MAX_LINKED_PROMPT, blankAccess, foldAccess, linkedPromptText, linkedRoots, parseAccess, readsPath, relationOf, workspaceFamily } from '../lib/project/project-access.mjs';
+import { blankDoc, writeCard } from '../lib/project/project-cards.mjs';
 
 const base = resolve('/dpt-family');
 const at = (...parts) => join(base, ...parts);

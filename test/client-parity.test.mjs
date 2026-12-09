@@ -4,16 +4,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CARD_COMMAND } from '../lib/cards.mjs';
-import { CARDS_EVENT } from '../lib/card-state.mjs';
-import { BRIEF_COMMAND, BRIEF_EVENT } from '../lib/brief-context.mjs';
-import { PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT } from '../lib/project-context.mjs';
-import { SKILL_COMMAND } from '../lib/skill-card.mjs';
-import { RESET_COMMAND } from '../lib/tool-catalog.mjs';
-import { SLEEP_COMMAND } from '../lib/deep-sleep-state.mjs';
-import { CREATIVE_COMMAND } from '../lib/creative-state.mjs';
-import { VIRTUAL_COMMAND } from '../lib/virtual-dsh.mjs';
-import { availableEnvironments } from '../lib/model.mjs';
+import { CARD_COMMAND } from '../lib/interaction/ledger.mjs';
+import { LEDGER_EVENT as CARDS_EVENT } from '../lib/interaction/ledger-state.mjs';
+import { BRIEF_COMMAND, BRIEF_EVENT } from '../lib/tasks/brief-state.mjs';
+import { PROJECT_COMMAND, PROJECT_EVENT, PROPOSAL_EVENT } from '../lib/project/project-context.mjs';
+import { SKILL_COMMAND } from '../lib/skill/skill-card.mjs';
+import { RESET_COMMAND } from '../lib/tools/tool-catalog.mjs';
+import { SLEEP_COMMAND } from '../lib/sleep/sleep-state.mjs';
+import { CREATIVE_COMMAND } from '../lib/creative/creative-state.mjs';
+import { VIRTUAL_COMMAND } from '../lib/creative/virtual-dsh.mjs';
+import { availableEnvironments } from '../lib/preset/model.mjs';
 
 const client = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
 const server = file => readFileSync(new URL(`../lib/${file}`, import.meta.url), 'utf8');
@@ -39,7 +39,7 @@ test('the chat nodes match the record events the server appends', () => {
 });
 
 test('the client calls the routes the server serves', () => {
-  for (const [file, route] of [['sound-routes.mjs', '/deep-ptc/sounds'], ['skill-routes.mjs', '/deep-ptc/skills']]) {
+  for (const [file, route] of [['notify/sound-routes.mjs', '/deep-ptc/sounds'], ['skill/skill-routes.mjs', '/deep-ptc/skills']]) {
     assert.ok(server(file).includes(`const PREFIX = '${route}';`), `${file} serves ${route}`);
     assert.ok(client.includes(`'${route}'`) || client.includes(`'${route}/`), `the client calls ${route}`);
   }

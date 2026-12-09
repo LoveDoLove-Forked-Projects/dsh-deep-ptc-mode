@@ -255,7 +255,7 @@ test('the settings page switches between the basic, skill and card modules', asy
     assert.ok(panels()[1].findAllByType('p').length > 0, 'the skill module keeps its own content mounted');
     await act(async () => tabs()[2].props.onClick());
     assert.deepEqual(panels().map(panel => panel.props.hidden), [true, true, false]);
-    assert.equal(panels()[2].findAllByProps({ role: 'switch' }).length, 4, 'the card module holds the four card switches');
+    assert.equal(panels()[2].findAllByProps({ role: 'switch' }).length, 8, 'the card module holds the feature tree: cards, questions, tasks, deep sleep, proposals, mobile, notice answers, project cards');
     await act(async () => tabs()[0].props.onKeyDown({ key: 'ArrowRight', preventDefault() {} }));
     assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [false, true, false]);
   } finally { await act(async () => view.unmount()); }

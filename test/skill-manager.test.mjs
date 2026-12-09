@@ -3,10 +3,10 @@ import test from 'node:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { catalogDigest, catalogEntries, catalogMessageOf, catalogSource, catalogText, readCatalogSource } from '../lib/skill-catalog.mjs';
-import { createSkillStore, normalizeSkillStore } from '../lib/skill-store.mjs';
-import { installSkillManager } from '../lib/skill-manager.mjs';
-import { isModelInvocable, isSkillName, renderSkillContent } from '../lib/skill-render.mjs';
+import { catalogDigest, catalogEntries, catalogMessageOf, catalogSource, catalogText, readCatalogSource } from '../lib/skill/skill-catalog.mjs';
+import { createSkillStore, normalizeSkillStore } from '../lib/skill/skill-store.mjs';
+import { installSkillManager } from '../lib/skill/skill-manager.mjs';
+import { isModelInvocable, isSkillName, renderSkillContent } from '../lib/skill/skill-render.mjs';
 
 const temporary = () => mkdtempSync(join(tmpdir(), 'dpt-skills-'));
 

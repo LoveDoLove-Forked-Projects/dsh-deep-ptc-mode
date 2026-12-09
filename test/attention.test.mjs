@@ -3,14 +3,14 @@ import test from 'node:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
-import { installAttention } from '../lib/attention.mjs';
-import { cardsRuntime } from '../lib/cards-context.mjs';
-import { CARDS_EVENT, blankCards, foldCardsState, records } from '../lib/card-state.mjs';
-import { readCardInput } from '../lib/cards.mjs';
-import { readQuestionInput } from '../lib/card-questions.mjs';
-import { briefDecisions, cardDecisions, commandFor, dismissLine, projectDecisions } from '../lib/decisions.mjs';
-import { installMobileMirror, mirrorRequest, MIRROR_PREFIX } from '../lib/mobile-mirror.mjs';
-import { createPopup, installNotices, nativeNotices, noticeBlocks, noticeFor } from '../lib/notify.mjs';
+import { installAttention } from '../lib/notify/attention.mjs';
+import { ledgerRuntime as cardsRuntime } from '../lib/interaction/ledger.mjs';
+import { LEDGER_EVENT as CARDS_EVENT, blankLedger as blankCards, foldLedger as foldCardsState, records } from '../lib/interaction/ledger-state.mjs';
+import { readCardInput } from '../lib/cards/cards.mjs';
+import { readQuestionInput } from '../lib/cards/card-questions.mjs';
+import { cardDecisions, commandFor, dismissLine, projectDecisions } from '../lib/cards/decisions.mjs';
+import { installMobileMirror, mirrorRequest, MIRROR_PREFIX } from '../lib/notify/mobile-mirror.mjs';
+import { createPopup, installNotices, nativeNotices, noticeBlocks, noticeFor } from '../lib/notify/notify.mjs';
 
 const question = readQuestionInput({ title: '选择部署方案', subtitle: '决定脚本', questions: [
   { id: 'plan', prompt: '部署到哪里？', options: [{ value: 'vps', label: 'VPS', hint: '自己维护' }, { value: 'fn', label: '云函数' }], recommended: 'vps' },
@@ -51,17 +51,7 @@ test('a written answer never stands in for a value a card command reads', () => 
   assert.deepEqual(payloadOf(commandFor(decision, 'set', { at: '08:00', why: { custom: '开会' } })).values, { at: '08:00', why: '开会' });
 });
 
-test('brief and project decisions map every choice to its host operation', () => {
-  const item = (id, extra = {}) => ({ id, section: 'goal', text: 'T' + id, status: 'open', basis: 'user', ...extra });
-  const brief = { rev: 4, items: [item('G1'), item('G2')], versions: [{ round: true, anchor: 3, askedSeq: 20 }] };
-  const [decision] = briefDecisions(brief, 'zh');
-  const op = (button, value) => payloadOf(commandFor(decision, button, value === undefined ? {} : { decision: value }));
-  assert.deepEqual(op('submit', 'yes'), { op: 'confirm', ids: ['G1'], rev: 4 });
-  assert.deepEqual(op('submit', 'no'), { op: 'remove', id: 'G1', rev: 4 });
-  assert.deepEqual(op('submit', { custom: '改一下' }), { op: 'rethink', id: 'G1', feedback: '改一下', rev: 4 });
-  assert.deepEqual(op('rest'), { op: 'confirm-rest', rev: 4 });
-  assert.deepEqual(op('submit', ':rest'), { op: 'confirm-rest', rev: 4 });
-  assert.deepEqual(briefDecisions({ ...brief, revising: { item: item('G1') } }), [], 'nothing waits while the model redrafts');
+test('project decisions map every choice to its host operation', () => {
   const project = { cards: [{ id: 'K1', title: '规范', items: [{ id: 'R1', text: '旧' }] }], proposals: [
     { id: 'P1', chat: 's', card: 'K1', title: '规范', preview: [{ id: 'R1', text: '新' }], anchor: 9 }, { id: 'P2', chat: 'other', title: 'x', items: [] }] };
   const rows = projectDecisions(project, 's', 'zh');

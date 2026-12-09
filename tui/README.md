@@ -1,29 +1,33 @@
 # dsh-deep-ptc-tui
 
-dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode** 是**两个平行版本**：同一份内核（任务卡、项目卡、对话卡片、深度睡眠、技能、工具与 preset），不同的界面。
+dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode** 是**两个平行版本**：同一份内核（任务系统、项目卡、对话卡片、深度睡眠、技能、工具与 preset），不同的界面。
 
 | 包 | 版本 | 面向 | 不含 |
 | --- | --- | --- | --- |
-| dsh-deep-ptc-mode | 2.7.8 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
-| dsh-deep-ptc-tui | 2.7.8-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
+| dsh-deep-ptc-mode | 2.8.2 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
+| dsh-deep-ptc-tui | 2.8.2-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
 
-两个版本每次同步发版：例如 2.7.8 与 2.7.8-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+两个版本每次同步发版：例如 2.8.2 与 2.8.2-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
 
 ## 终端里有什么
 
-- **侧栏四个面板**：Deep PTC（任务卡条目、验收进度、待确认）、项目卡（卡片与提案）、技能（本次上下文加载的技能）、PTC 状态（深睡、余额说明、等待项）。
-- **卡片交互**：任务卡逐条审阅用原生对话框；更换/撤销卡用全屏场景（逐项勾选、回车提交、Esc 关闭）；项目提案、ui_card 与 ask_user 用对话框处理。
-- **状态行**：提示框上方显示验收进度与等待项数量。
-- **命令**：/ptc、/ptc-review、/ptc-change、/ptc-project、/ptc-card。
-- **聚焦面板按键**：r 审阅、c 更换卡、p 项目卡、a 通用卡。
+- **侧栏四个面板**：Deep PTC（任务卡状态、版本、各条目与验收进度，以及等待中的卡片）、项目卡（卡片与提案）、技能（本次上下文加载的技能）、PTC 状态（深睡、余额说明、等待项）。子代理问主代理的卡片在等待列表里标「问主代理」，由主代理回答，不需要你处理。
+- **卡片交互**：提问卡、任务确认卡、深睡确认卡、项目提案和 ui_card 用原生对话框逐张处理；任务调整卡用全屏场景，新旧并排、逐项勾选、回车提交、Esc 关闭（关闭不算作答，卡片继续等你）。回答带会话 id 与来源 `via=tui`。
+- **状态行**：提示框上方显示任务状态、验收进度与等待项数量。
+- **命令**：/ptc（处理等待中的卡片）、/ptc-card（同上，逐张处理）、/ptc-change（逐条选择调整卡的更改）、/ptc-project（处理项目卡提案）。
+- **聚焦面板按键**：a 逐张处理等待中的卡片、c 逐条选择调整、p 项目卡提案。
+
+2.8.2 起不再有任务书审阅（原 r 键与 /ptc-review）：任务改由「提问 → 确认卡 → 调整卡 → 交工验收」完成，详见根目录 README。
 
 ## 安装
 
 先安装 dsh-TUI，再把 TUI 包装进 dsh-tui profile：
 
-    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@2.7.8-tui
+    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@2.8.2-tui
 
 TUI 版依赖同版本的 dsh-deep-ptc-mode（共享内核），装 TUI 包时会一并安装主包作为依赖。**不要**再把普通版 dsh-deep-ptc-mode 作为单独的 bundle 装进同一个 profile：TUI 包的 patch 已经插入内核行，重复会出现同一个行 id。普通版只用于普通 DeepSeek Harness profile。
+
+从 2.8.1-tui 升级后，更新前已打开的 Deep PTC 对话需要重新打开（或重启 dsh-TUI）一次。
 
 ## 余额
 
