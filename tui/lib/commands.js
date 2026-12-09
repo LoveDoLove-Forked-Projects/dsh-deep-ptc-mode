@@ -4,10 +4,9 @@
 
 const COMMANDS = [
   ['ptc', '处理 Deep PTC 等待中的卡片', runtime => runtime.hooks.pump?.()],
-  ['ptc-review', '审阅任务卡中的待确认条目', runtime => runtime.hooks.review?.()],
-  ['ptc-change', '打开任务撤销/更换确认卡', runtime => runtime.hooks.change?.()],
+  ['ptc-change', '逐条选择任务调整卡的更改', runtime => runtime.hooks.change?.()],
   ['ptc-project', '处理项目卡提案', runtime => runtime.hooks.project?.()],
-  ['ptc-card', '处理对话卡片/提问卡', runtime => runtime.hooks.card?.()],
+  ['ptc-card', '处理等待中的卡片（提问、任务确认/调整、深睡确认）', runtime => runtime.hooks.card?.()],
 ];
 
 export function installCommands(ctx, config, runtime) {

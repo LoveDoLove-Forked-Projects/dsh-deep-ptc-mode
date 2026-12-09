@@ -43,7 +43,7 @@ export function createRuntime(ctx, options = {}) {
   let viewingTimer;
   let disposed = false;
   const listeners = new Set();
-  const hooks = { pump: undefined, review: undefined, change: undefined, project: undefined, card: undefined };
+  const hooks = { pump: undefined, change: undefined, project: undefined, card: undefined };
 
   const notify = () => { for (const listener of listeners) { try { listener(); } catch { /* one panel's crash */ } } };
   const registry = () => { try { return ctx.get('sessionProjections', false); } catch { return undefined; } };
