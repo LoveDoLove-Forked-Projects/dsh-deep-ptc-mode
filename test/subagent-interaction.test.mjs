@@ -71,7 +71,8 @@ test('a subagent asks its parent on a question card; its step waits until the pa
   const agents = new Map([[parent.id, { ...parent, steer: message => inbox.main.push(message) }], [child.id, { ...child, steer: message => inbox.child.push(message) }]]);
   const notices = [];
   const prior = { ctx: parentRuntime.ctx, notify: outboxRuntime.notify };
-  parentRuntime.ctx = { get: name => name === 'agents' ? agents : name === 'subagents' ? { resolveName: async (_from, target) => target === 'importer' ? child.id : target } : undefined };
+  parentRuntime.ctx = { get: name => name === 'agents' ? agents : name === 'subagents' ? { resolveName: async (_from, target) => target === 'importer' ? child.id : target,
+    listDescendants: async root => root === parent.id ? [{ kind: 'child', id: child.id, name: 'importer', depth: 1 }] : [] } : undefined };
   outboxRuntime.notify = async (agent, channel, text, summary, options) => { notices.push({ to: agent.id, channel, text, options }); return 'sent'; };
   try {
     const asked = await questionToolDefinition(runtime).execute({ title: 'Which fixture?', questions: [
@@ -85,6 +86,7 @@ test('a subagent asks its parent on a question card; its step waits until the pa
     assert.equal(notices[0].to, parent.id, 'the notice goes to the parent, through the outbox');
     assert.match(notices[0].text, /dir \[single\]: Which fixture directory\? Options: small \(Small\), full \(Full\)\. Recommended: small\./u);
     assert.match(notices[0].text, /answer_subagent/u);
+    assert.match(notices[0].text, /^Your subagent «importer» \(/u, 'the notice names the child as the parent named it');
 
     const answer = answerToolDefinition(runtime);
     await assert.rejects(answer.execute({ agent: 'importer', answers: { dir: 'huge' } }, { agent: agents.get(parent.id) }), /not one of the options/u);

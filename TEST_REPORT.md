@@ -1,5 +1,29 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.2 · 2026-12-09
+
+- **单元测试**：Windows（Node 24）主包 494 项全部通过（0 跳过）。被替换模块（旧卡片状态、card-wait、card-hold、card-unanswered、旧深睡、任务书界面）的测试随模块一起删除；新增 interaction-core（账本的 show / phase / dismiss 与来源规则、闸门在卡片等待和任务忙时扣住、有效互动放行、用户消息排在最前、待发通知追加在用户消息之后、卡片等待时拒绝改动类工具、子代理闸门，13 项）、task-flow（提问 → 建条目 → 提案 → 确认 → 调整 → 进度 → 交工验收 → 归档的完整处理链、卡片作答不降级而用户消息降级、续跑及其停止条件、深睡、功能树，7 项）、task-ui（任务停靠栏、等待栏列出问主代理的卡、子代理收到的派任务只读显示）；subagent-interaction 6 项（子代理的提问交给主代理、主代理用 answer_subagent 作答放行且提醒写明子代理名字、用户直接对子代理说话结算问题卡、assign 派已确认任务卡、report 把用户的话记进子代理任务卡）；其余受影响文件按新目录和新接口更新。
+- **检查**：npm run check 通过（客户端构建、热更新导出、contract、预设）；check-live-update 记录 2.8.2 导出；`scripts/check-context-host.cjs` 用真实 rc.5 运行时检查通过：上下文变化只追加、压缩后每个模块只留一份重排后的副本、闸门让用户消息排在最前。
+- **TUI**：2.8.2-tui 的 10 项测试（以本地主包链接运行，测后移除链接）与 manifest 检查通过。
+- **隔离的 DSH 0.2.2-rc.5**（独立 DSH_HOME 与 HOME，不碰本机 DSH；脚本模型按固定剧本出招）：
+  - 任务流程：建条目（带原话）→ 确认卡在网页上等待、这一轮停在闸门上（input-required）、侧栏标「待回答」→ 在网页上点「确认任务卡」放行 → 进度与交工验收 → 归档为 T1。
+  - 子代理流程：task assign 派任务 → 子代理 ask_user 变成发给主代理的内部问题卡（`[Deep PTC · subagent]` 提醒）→ answer_subagent 作答 → 子代理收到 `[Deep PTC · parent answer]`、记进度并交工（「检查完成：全量目录齐全，没有缺文件。」）→ 主代理收到结束通知。子代理结束后再 answer_subagent 被拒（「Choose one of your direct subagents that is running」）。
+  - 插件共存：与 dsh-mobile-plugin、dsh-context、3 个作图、3 个办公文档、1 个金融、4 个搜索与浏览器插件同装，结果见 [COMPATIBILITY.md](COMPATIBILITY.md)。启动日志无错误；72 个工具无重名；任务流程与子代理流程照常；网页在桌面宽度和 375 像素宽度下卡片不变形、不错位。
+- **发现并修正**：主代理收到的子代理提问只写了会话 id，没写子代理名字；现在从宿主的子代理目录读出名字（读不到时退回子代理自己的标签），已加测试。
+- **未复现的一次异常**：装完插件后首次启动、dsh-mobile-plugin 正在后台自我更新时，有一个会话的程序里没有 `tools.task`；重启后没再出现，未复现。
+- **未做**：真实模型下的长流程；用户在网页上直接对子代理说话的实机操作（由单元测试覆盖）；dsh-tui 真终端实机；dsh-mobile-plugin 手机 App 真机；各插件自身功能。
+
+- **Unit tests**: all 494 main tests passed on Windows (Node 24, 0 skipped). Tests of replaced modules (old card state, card-wait, card-hold, card-unanswered, old deep sleep, the task brief UI) went with them. New: interaction-core (ledger show / phase / dismiss and surface rules; the gate holding while a card waits or work is busy; release on a valid interaction; the user's messages first; outbox notices after them; mutating tools refused while a card waits; the subagent gate; 13 tests), task-flow (the whole chain from asking, filing, proposing and confirming through adjusting, progress, verified completion and archiving; a card answer never demoting the task while the user's message does; continuation and what stops it; deep sleep; the feature tree; 7 tests) and task-ui (the task dock, the waiting dock naming a question for the parent, a read-only assignment in the subagent); subagent-interaction has 6 tests (a subagent's questions go to its parent; answer_subagent releases it and the notice names it; the user writing to the subagent settles the question; assign hands over a confirmed card; report files the user's words on the subagent's card). Other affected files were updated for the new layout and interfaces.
+- **Checks**: npm run check passed (client build, live-update exports, contract, preset); check-live-update recorded the 2.8.2 exports; `scripts/check-context-host.cjs` passed against the real rc.5 runtime: context changes are only appended, a compaction leaves one rebased copy of each module, and the gate puts the user's messages first.
+- **TUI**: the 10 tests of 2.8.2-tui (run against the local main package through a temporary link, removed afterwards) and the manifest check passed.
+- **Isolated DSH 0.2.2-rc.5** (own DSH_HOME and HOME, the local DSH untouched; a scripted model plays a fixed script):
+  - Task flow: items filed with quotes → the confirmation card waits in the web UI while the turn stops at the gate (input-required) and the sidebar shows 待回答 → clicking 确认任务卡 releases it → progress and verified completion → archived as T1.
+  - Subagent flow: task assign → the subagent's ask_user becomes an internal question card for its parent (a `[Deep PTC · subagent]` notice) → answer_subagent → the subagent receives `[Deep PTC · parent answer]`, records progress and completes → the parent receives the settled notice. A later answer_subagent to the finished subagent is refused.
+  - Plugin coexistence with dsh-mobile-plugin, dsh-context and 11 drawing, office, finance, search and browser plugins: see [COMPATIBILITY.md](COMPATIBILITY.md). No boot errors, 72 tools without name clashes, both flows unchanged, and cards intact at desktop width and at 375 px.
+- **Found and fixed**: the parent's notice of a subagent question named only the session id; it now reads the subagent's name from the host's catalog (falling back to the subagent's own label), with a test.
+- **One unreproduced failure**: on the first boot after installing the plugins, while dsh-mobile-plugin updated itself in the background, one session's program had no `tools.task`; it did not recur after a restart.
+- **Not done**: a long run under a real model; the user talking to a subagent directly in the web UI (covered by unit tests); dsh-tui in a real terminal; the dsh-mobile-plugin phone app on a device; the plugins' own features.
+
 ## 2.8.1 · 2026-12-07
 
 - 主包新增 8 项回归：哪些消息算用户操作；后台任务唤醒在卡片未答时被挂起且消息保留，由用户消息、卡片回答、中止或关闭放行；用户消息、后续步骤、子代理、其他预设、已答卡片不挂起；展示卡或关闭卡片功能时不挂起；不带来源的卡片命令被拒并记录。

@@ -1,16 +1,28 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.8.1** / TUI **2.8.1-tui**
+[中文](README.zh.md) · MIT · **2.8.2** / TUI **2.8.2-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.1) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.1-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.2) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.2-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
-Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task brief files the goals, constraints and acceptance criteria in your messages and, once you confirm, can take the raw messages out of the model's context. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. A task you revoke or replace mid-way is first proposed on a confirmation card that lists the constraints and acceptance items that only served it, and applies when you confirm. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
+Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task system first asks what is unclear, then files the goals, requirements and acceptance checks in your messages as numbered items with your own words, and the model starts changing things only after you confirm. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Dropping, changing or adding work mid-way goes through an adjustment card with old and new side by side, and applies when you confirm. While a card waits for you, the conversation waits too. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.8.2
+
+The core (cards, tasks, deep sleep, project cards, provenance) was rewritten from scratch; everything else behaves as before. See the [changelog](CHANGELOG.md) for the full list.
+
+- **A waiting card holds the conversation in place**: every card shares one ledger and there is one way to wait, checked before each model call. Your answer comes first once released. If a card never renders, any message releases it, and the waiting dock above the composer can answer it directly.
+- **The Deep task system replaces the task brief and the official goal**: questions first, then a confirmation card (G goals / C requirements and constraints / A acceptance, with your words); changes go through an adjustment card with old and new side by side; completion needs "pass + evidence" for every item and archives the task as a project record card. Mutating tools are refused by code until the task card is confirmed.
+- **Subagents**: the main agent can hand a subagent its task card directly; a subagent with a question asks the main agent on an internal question card and waits for its answer; what you tell a subagent directly takes effect at once and is reported to the main agent.
+- **Settings form a feature tree**: a child of a switched-off feature is greyed out but keeps your choice.
+- **Plugin compatibility**: plugins that change context order (such as billion-context) and dsh-claude-style are not supported; dsh-context is; 13 mobile, drawing, office, finance, search and browser plugins were installed alongside without conflict, see [plugin workflows and verification](COMPATIBILITY.md).
+- **Upgrade note**: Deep PTC conversations open before the update need to be reopened, or DSH restarted, once; task briefs in older conversations show read-only and the new task system takes over from the next message.
+- **Verification**: 494 tests passed on Windows, npm run check and the TUI tests passed, and the task and subagent flows ran end to end on an isolated DSH 0.2.2-rc.5.
 
 ## Changes in 2.8.1
 
@@ -376,29 +388,21 @@ The project's standing rules and records, kept in `PROJECT-CARDS.md` at the work
 - **Edit protection**. Submit, delete and rollback check the file version from when the edit began. On a conflict, the editor keeps the draft and offers to merge it with the current content. Writes preserve Markdown outside the managed lines. History and proposals live in `$DSH_HOME/storages/deep-ptc-project-cards.json`.
 - Under **Settings → Deep PTC → Cards** you can switch off conversation cards and project cards separately (both on by default).
 
-## Task brief (2.1.0, full life cycle since 2.4.0)
+## Task cards (the Deep task system since 2.8.2)
 
-People write the way they talk: goals, limits, background and pleasantries in one message, spread over several turns. The task brief files them into one conversation card: you see a clear card, the model reads clean, numbered context.
+People write the way they talk: goals, limits, background and pleasantries in one message, spread over several turns. The task system first asks about what is unclear, then files it into one conversation card: you see a clear card, the model reads clean, numbered context.
 
-- **Five sections**: goals G, constraints C, acceptance A, context K, open questions O. One fact per item, in your language, each fact once.
-- **Sources**: an item that restates you carries your words as a quote, checked against your message or card answer; a made-up quote is refused. Implicit needs the model infers are marked inferred and checked with you before it relies on them.
-- **Coverage**: each message is checked clause by clause. Text neither quoted by an item nor marked as carrying no task content shows on the card as unfiled text and goes back to the model to file.
-- **Item by item**: one filing is asked in a single chat card: set as written, leave out, or Other to send it back for a redraft. The next item appears in place, and "Set all the rest as written" confirms the remainder. The settled review folds to one line. The model cannot reword or drop items you confirmed.
-- **In progress**: the confirmed task sits above the composer beside the host plan, as one line with acceptance progress that opens the plan. Tick goals and acceptance items, edit, remove or add items there.
-- **Complete and archive**: the model calls `task_brief complete` after checking every acceptance item, or you press Complete and archive / Give up task. The task is recorded in the project cards as a completed task, a foldable receipt stays in the chat, and the brief empties for the next task. Archiving is not deleting: the items stay in the receipt and the session log.
-- **Condensing**: when a review closes, its filed messages are automatically replaced in the model's context with a stub listing their items and repeating unfiled text verbatim; nothing condenses while the review is still open. Cards created before this change still show Confirm and condense. The original event is kept and the chat is unchanged; Restore original undoes it. Condensing recomputes the prefix cache after that message once, so it pays most for long messages condensed early.
-- **The current task brief as the model sees it**
-
-  ```
-  # Task brief (rev 4) — this conversation's current brief; it replaces earlier task brief snapshots
-  Constraints
-  - C2 [user m8] 周日晚上必须回到上海
-  - C3 [inferred] 1500 按两人合计
-  Acceptance — check each before your final answer; mark finished ones done
-  - A1 [confirmed] 给一张按时间排好的表格
-  ```
-
-- Switch it off under Settings → Deep PTC → Cards.
+- **Question cards**: the model asks about goals, details and requirements, each question with options and a recommendation. Your answers reach the model as structured text (question ids, option values and the words you saw).
+- **Confirmation card**: the model drafts the card from your answers. Every item has an id (goal G, requirement or constraint C, acceptance A) and quotes your words, or is marked "inferred". The plugin checks that each quote really appears in your messages or card answers; text that no item cites and that is not marked as holding no task content goes back to the model. Your confirmation makes it task card v1.
+- **Three states**: pending, confirmed, and was-confirmed (you wrote again after confirming, even just to ask for progress). Only a confirmed task continues on its own and lets the model decide within its constraints; otherwise code refuses mutating tools (writes, edits, shell, delegating to subagents, schedules), and the model can only read, search, ask and send a confirmation card. With nothing new to add, it sends a light "keep the current task card" confirmation.
+- **Adjustment card**: to drop the task, remove or add a requirement, or add work, the model drafts an adjustment shown old beside new; your choices become a new version. Old versions are kept and the context only gains a note of the change.
+- **Verified completion**: the model must give "pass + evidence" for every G and A; only a full pass completes the task, which is then archived as a project record card (T). For an item it cannot meet, it sends you an adjustment card.
+- **Bookkeeping never interrupts**: recording progress and reading the card post no card and never wait.
+- **In progress**: the confirmed task docks above the composer as one line with its state and acceptance progress; expand it for every item.
+- **Continuation**: while the card is confirmed and no card waits for you, normal and deep-sleep modes both keep going; on a new question, normal mode asks you on a card and deep sleep decides within the constraints.
+- **Subagents**: the main agent can hand a subagent its task card with task assign, which the subagent receives as confirmed. A subagent's questions go to the main agent on an internal question card. What you tell a subagent directly takes effect at once, is filed on its card and is reported to the main agent.
+- **What the model sees**: the task card enters the context as one state part; later changes are appended as diffs, and after a compaction only the latest copy remains.
+- Turn it off in Settings → Deep PTC (the task system sits under question cards, which sit under conversation cards).
 
 ## Panel, settings page and visual effects
 
@@ -606,7 +610,7 @@ Settings persist through the active profile's Cordis patch:
     shellExecutable: ''      # blank keeps the official lookup
 ```
 
-`pluginLab` defaults to false and can be changed from the side panel.
+Feature switches form a tree (cards → question cards → task system → deep sleep, and so on) and all default to on; a child of a switched-off feature is inactive but keeps your choice. The old `pluginLab` setting is no longer read.
 
 Prefer the UI, which uses revisioned, atomic Host form writes.
 
@@ -615,6 +619,8 @@ Prefer the UI, which uses revisioned, atomic Host form writes.
 Runtime features serve sessions currently selected as `deep-ptc`. The preset mounts its tool directory, tool state and execution environment. The skill projection starts from the creation header and folds valid host `agent-preset/selected` events. Commands, `agent/pre-step` and the client panel check the current selection. Other modes keep empty skill state, and a missing creation header starts inactive.
 
 ## Compatibility and development
+
+**Plugin compatibility (2.8.2)**: plugins that change the context order (such as billion-context, or any compaction plugin that reorders, replaces or trims context) are not supported, and neither is dsh-claude-style. Plugins that only read or show the context, such as dsh-context, are supported. dsh-mobile-plugin, dsh-context and representative drawing, office, finance, search and browser plugins were installed alongside Deep PTC on an isolated instance without conflict; untested tool plugins are generally fine. See [plugin workflows and verification](COMPATIBILITY.md).
 
 Deep PTC is composed at load time from the PTC preset the installed Harness declares (`@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`). Every official row is inherited as-is; Deep PTC replaces only its persona text, swaps the two platform-switched shell tools for one isolated execution group, adds the reachability guard, and wraps the official job and question tools. The wrappers and the execution group never name an official module themselves: they load the module the official row names (and the shell executors the base deployment declares in `@deepseek-ai/dsh-base/cordis.patch.yml`), with the official options. An official PTC change therefore reaches this mode without a plugin release, and a removed or renamed upstream module cannot leave a stale row behind. When the chosen execution environment cannot be mapped onto the official rows, those rows are kept and the change is logged. If the declaration cannot be resolved, read or parsed, the bundled `lib/preset.json` snapshot is used as a fallback and the fallback is logged.
 

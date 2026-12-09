@@ -1,5 +1,51 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 2.8.2 · 2026-12-09
+
+### 不适配的插件
+
+- **改变上下文顺序的插件**（例如 billion-context、其他会重排、替换或删减上下文的压缩插件）：不适配。Deep PTC 的提示词、任务卡和卡片状态只在末尾追加变化，只在压缩后的第一次请求里重排；别的插件改动顺序会让模型读到过期或重复的状态。Deep PTC 不抵抗压缩：压缩生成什么上下文，就在它后面追加需要保留的部分（硬性提示词和最新任务卡）。只读取、展示上下文的插件（例如 dsh-context）不受影响，支持。
+- **dsh-claude-style**：不适配。早期版本为它做的胶囊位置处理还在，但不再维护，也不保证显示正确。
+
+### 测过的插件
+
+在隔离的 DSH 0.2.2-rc.5 实例里（独立 DSH_HOME 与 HOME，不碰本机 DSH），把下面 13 个插件和 Deep PTC 2.8.2 装进同一个 profile，用脚本模型跑完整流程：
+
+| 类别 | 插件与版本 |
+| --- | --- |
+| 手机与远程 | dsh-mobile-plugin 0.5.175 |
+| 上下文辅助 | dsh-context 0.91.1 |
+| 作图 | @tt-a1i/archify-dsh 1.2.0、@next-ai-drawio/dsh 0.1.1、dsh-image-gen 0.12.7 |
+| 办公文档 | dsh-univer-office 0.6.3、dsh-ppt 1.2.1、dsh-mineru 0.1.21 |
+| 金融 | @hithink-tech/dsh-finance 0.1.3 |
+| 搜索与浏览器 | dsh-free-search 1.0.2、dsh-union-search 0.41.3、@liustack/modsearch 5.10.17、@wxg-prc-cpg/browser-skill-dsh-plugin 0.6.0 |
+
+结果：
+
+- 启动日志没有错误；程序里能调用的 72 个工具没有重名，Deep PTC 自己的 task、ui_card、ask_user、answer_subagent、project_cards 都在。
+- 任务流程走通：提问并建任务卡 → 确认卡在网页上等你、这一轮停住 → 点「确认任务卡」后放行 → 交工验收 → 归档。
+- 子代理流程走通：主代理用 task assign 派任务 → 子代理的内部问题卡送到主代理 → 主代理用 answer_subagent 作答 → 子代理继续并完成 → 主代理收到结果。
+- 网页界面：桌面宽度和 375 像素手机宽度下，等待中的任务卡、两个按钮、输入框上方的等待栏、已确认卡都不变形、不错位。
+- 装完插件后第一次启动时，dsh-mobile-plugin 在后台自我更新（0.5.172 → 0.5.175）。那次启动里有一个会话的程序找不到 `tools.task`；重启后没有再出现，没能复现。如果遇到「tools.task is not a function」，重启 DSH 即可。
+
+没测：各插件自己的功能（没有实际作图、开文档、查行情、搜索或开浏览器）；dsh-mobile-plugin 的手机 App 没有连真机，只看了网页的手机宽度；@hithink-tech/dsh-finance 依赖的 CLI 安装脚本按 pnpm 默认没有运行；dsh-tui 没在真终端里跑，TUI 版由 10 项单元测试和 manifest 检查覆盖。
+
+### 没测过的插件
+
+Deep PTC 不改其他插件的工具注册和执行方式。只提供工具的插件（作图、办公、金融、搜索、浏览器、数据库、MCP 连接器等）一般不会有问题。会改预设、提示词或上下文顺序的插件，以及重做整个界面的插件，可能和 Deep PTC 冲突，请先在新会话里试用。
+
+### English
+
+**Not supported.** Plugins that reorder, replace or trim the context (for example billion-context and other compaction plugins that rearrange it) are not supported: Deep PTC changes its prompts, task card and card state only by appending, and rearranges them only in the first request after a compaction. Deep PTC does not resist compaction; whatever context a compaction produces, it appends what must stay (the fixed prompts and the latest task card) after it. Plugins that only read or show the context, such as dsh-context, are supported. dsh-claude-style is not supported either: the capsule placement made for it earlier remains but is no longer maintained.
+
+**Tested.** On an isolated DSH 0.2.2-rc.5 (own DSH_HOME and HOME), the 13 plugins in the table above shared one profile with Deep PTC 2.8.2 under a scripted model. The boot log had no errors; the 72 tools reachable from a program had no name clashes and included every Deep PTC tool. The task flow (questions, task card, a confirmation card that holds the turn, release on confirm, verified completion, archive) and the subagent flow (assign, the child's internal question reaching the parent, answer_subagent, the child finishing) both passed. The web cards and waiting dock kept their shape at desktop width and at 375 px. On the first boot after installing, dsh-mobile-plugin updated itself (0.5.172 → 0.5.175) and one session's program could not find `tools.task`; it did not recur after a restart. If you see "tools.task is not a function", restart DSH.
+
+Not tested: each plugin's own features, the dsh-mobile-plugin phone app (only the web layout at phone width), the finance CLI's install script (pnpm skipped it), and dsh-tui in a real terminal (the TUI package is covered by 10 unit tests and the manifest check).
+
+**Untested plugins.** Deep PTC does not change how other plugins register or run their tools, so tool-only plugins (drawing, office, finance, search, browser, databases, MCP connectors) are generally fine. Plugins that change presets, prompts or context order, or redraw the whole interface, may conflict; try them in a new conversation first.
+
+## 1.9.5 – 1.9.9
+
 Deep PTC **1.9.9** 的卡片、宿主执行和预设兼容回归见 [测试报告](TEST_REPORT.md)。下方界面插件和第三方工具协作结果保留当时的验证版本。
 
 For the **1.9.9** card, host execution and preset checks, see the [test report](TEST_REPORT.md). The UI plugin and third-party tool results below retain their original tested versions.
