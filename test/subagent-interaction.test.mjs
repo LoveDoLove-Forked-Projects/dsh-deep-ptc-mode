@@ -6,6 +6,8 @@ import { taskToolDefinition } from '../lib/tasks/task-tool.mjs';
 import { projectToolDefinition } from '../lib/project/project-context.mjs';
 import { LEDGER_EVENT, blankLedger, foldLedger, isWaiting, latestOf, records } from '../lib/interaction/ledger-state.mjs';
 import { answerToolDefinition, parentRuntime, PARENT_SOURCE } from '../lib/interaction/parent-questions.mjs';
+import { applyInteraction } from '../lib/interaction/interaction.mjs';
+import { apply as applyQuestionTool } from '../lib/cards/question-tool.mjs';
 import { outboxRuntime } from '../lib/interaction/outbox.mjs';
 import { isValidInteraction } from '../lib/interaction/sources.mjs';
 import { blankTask, currentVersion, foldTask, taskStatus } from '../lib/tasks/task-state.mjs';
@@ -178,4 +180,35 @@ test('task action=report files the user\'s words on the subagent\'s own card as 
     assert.deepEqual(version.items.map(item => `${item.id} ${item.text}`), ['G1 Import the CSV files', 'G2 Also import the TSV files', 'A1 TSV rows are counted']);
     assert.equal(taskStatus(state), 'confirmed', 'no confirmation card: the user\'s words take effect at once');
   } finally { interventionRuntime.report = prior; }
+});
+
+test('disposing a per-preset question-tool row never clears parentRuntime.ctx for other open conversations', () => {
+  const prior = parentRuntime.ctx;
+  const profileDisposers = [];
+  const profileCtx = {
+    on: () => () => {},
+    effect: fn => { const off = fn(); if (typeof off === 'function') profileDisposers.push(off); },
+    plugin: () => ({ await: async () => {} }),
+    logger: { warn() {}, debug() {} },
+  };
+  const features = { effective: () => true };
+  applyInteraction(profileCtx, { features, watch: () => () => {} });
+  assert.equal(parentRuntime.ctx, profileCtx, 'profile-level interaction binds parentRuntime.ctx');
+  const mountRow = () => {
+    const disposers = [];
+    const rowCtx = {
+      tools: { register: () => () => {} },
+      effect: fn => { const off = fn(); if (typeof off === 'function') disposers.push(off); },
+    };
+    applyQuestionTool(rowCtx);
+    return () => { for (const off of disposers) off(); };
+  };
+  const disposeA = mountRow();
+  const disposeB = mountRow();
+  disposeB();
+  assert.equal(parentRuntime.ctx, profileCtx, 'closing one conversation or preset lease leaves parentRuntime.ctx intact');
+  disposeA();
+  for (const off of profileDisposers) off();
+  assert.equal(parentRuntime.ctx, undefined);
+  parentRuntime.ctx = prior;
 });

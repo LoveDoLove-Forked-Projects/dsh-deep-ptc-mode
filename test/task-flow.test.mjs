@@ -11,6 +11,10 @@ import { registerTaskHandlers } from '../lib/tasks/task-handlers.mjs';
 import { taskRuntime } from '../lib/tasks/task-tool.mjs';
 import { installContinuation } from '../lib/tasks/continuation.mjs';
 import { SLEEP_EVENT, blankSleep, foldSleep, records as sleepRecords, runCap } from '../lib/sleep/sleep-state.mjs';
+import { SLEEP_CONFIRM } from '../lib/sleep/sleep-body.mjs';
+import { apply as applySleep, install as installSleep, sleepRuntime } from '../lib/sleep/sleep-context.mjs';
+import { unfiledText } from '../lib/tasks/task-text.mjs';
+import { settingsOf } from '../lib/core/settings.mjs';
 import { FEATURES, featureTree } from '../lib/core/features.mjs';
 
 const session = { id: 's1', header: { agentPreset: 'deep-ptc' } };
@@ -242,4 +246,89 @@ test('a feature takes effect only while every feature above it is on, and keeps 
   assert.equal(legacy.effective('taskSystem'), false, 'a profile that turned the task brief off keeps it off');
   const renamed = featureTree(name => ({ taskBrief: false, taskSystem: true })[name]);
   assert.equal(renamed.effective('taskSystem'), true, 'until the new switch is written');
+});
+
+test('adjusting a confirmed task skips retired quotes, rejects leaving no goals, and blocks while a sleep card waits', async () => {
+  const c = conversation();
+  const restore = installed(c);
+  try {
+    c.say('把导入器修好。另外生成一份 Word 报告。最后跑完所有单测。');
+    await c.call({ action: 'file', items: [
+      { section: 'goal', text: '修复导入器', quote: '把导入器修好' },
+      { section: 'goal', text: '生成 Word 报告', quote: '另外生成一份 Word 报告' },
+      { section: 'acceptance', text: '跑完所有单测', quote: '最后跑完所有单测' }] });
+    const proposed = await c.call({ action: 'propose' });
+    await c.answer(proposed.card, { decision: 'confirm' });
+
+    const adj = await c.call({ action: 'adjust', reason: '不再生成 Word', rows: [{ op: 'remove', id: 'G2', because: '用户取消' }] });
+    assert.equal((await c.answer(adj.card, { decision: 'apply' })).kind, 'success');
+    assert.deepEqual(unfiledText(c.task()), [], 'retired item quote is skipped and does not return as unfiled text');
+
+    const bad = await c.call({ action: 'adjust', reason: '删掉最后目标', rows: [{ op: 'remove', id: 'G1', because: '测试' }] });
+    const refused = await c.answer(bad.card, { decision: 'apply' });
+    assert.equal(refused.kind, 'error');
+    assert.match(refused.text, /no goals/u);
+    assert.equal(isWaiting(latestOf(c.cards(), bad.card)), true, 'a refused adjustment leaves the card open');
+    await c.store.append(session, ledgerRecords.dismiss(latestOf(c.cards(), bad.card)));
+
+    await c.store.post(session, 'sleep-1', { kind: SLEEP_CONFIRM, title: '开始深度睡眠？', task: 2, rows: [{ label: '目标', value: '修复导入器' }], rounds: 10 });
+    await assert.rejects(c.call({ action: 'file', items: [{ section: 'context', text: 'x', inferred: true }] }), /waits for the user/u,
+      'a waiting sleep confirmation card blocks task mutations too');
+  } finally { restore(); }
+});
+
+test('deep sleep aligns its task version on mid-run adjustment and respects the feature tree switch', async () => {
+  let state = blankSleep();
+  state = foldSleep(state, { type: SLEEP_EVENT, data: sleepRecords.toggle(true, 1) });
+  state = foldSleep(state, { type: SLEEP_EVENT, data: sleepRecords.start({ task: 1, rounds: 10, from: 4, at: 2 }) });
+  assert.equal(runCap(state), 14);
+  state = foldSleep(state, { type: TASK_EVENT, data: records.confirm([{ id: 'G1', section: 'goal', text: 'updated' }], 'adjust') });
+  assert.equal(state.task, 2);
+  assert.equal(runCap(state), 10, 'after task.rounds resets to 0, runCap tracks the budget without stale from');
+
+  let enabled = true;
+  const hooks = new Map();
+  const sections = [];
+  const contexts = [];
+  const priorRead = sleepRuntime.read;
+  const ctx = {
+    on: (name, fn) => { hooks.set(name, fn); return () => {}; },
+    effect: fn => fn(),
+    plugin: () => ({ await: async () => {} }),
+    commands: { register() {} },
+    sessionProjections: { async register() { return { stateOf: () => state, dispose() {} }; } },
+    systemPrompt: { section: row => { sections.push(row); return () => {}; }, context: row => { contexts.push(row); return () => {}; } },
+    logger: { warn() {} },
+  };
+  applySleep(ctx, { enabled: () => enabled });
+  await installSleep(ctx, async () => async () => {}, { enabled: () => enabled, main: () => true });
+  try {
+    const pre = hooks.get('tools/pre-execute');
+    const allow = () => ({ kind: 'allow' });
+    assert.equal(pre({ name: 'ask_user', agent: { session } }, allow).kind, 'deny');
+    assert.ok(sections[0].text({ agent: { session } }).length > 0);
+    assert.ok(contexts[0].text({ agent: { session } }).length > 0);
+    enabled = false;
+    assert.equal(pre({ name: 'ask_user', agent: { session } }, allow).kind, 'allow', 'disabling deepSleep immediately stops blocking questions');
+    assert.equal(sections[0].text({ agent: { session } }), '', 'disabling deepSleep hides SLEEP_RULES');
+    assert.equal(contexts[0].text({ agent: { session } }), '', 'disabling deepSleep hides deep-sleep state');
+  } finally {
+    sleepRuntime.read = priorRead;
+  }
+});
+
+test('settingsOf reflects creativeMode so preset-watch refreshes when it is toggled', () => {
+  const values = {
+    environment: 'auto', wslDistribution: '', shellExecutable: '', foregroundSeconds: 30,
+    toolCompatibility: true, toolPreferences: [], compactToolCatalog: true,
+    disabledShellTools: [], toolOverrides: [], surface: 'desktop', creativeMode: true,
+  };
+  const cfg = new Proxy({}, { get: (_t, key) => ({ get: () => values[key] }) });
+  const ctx = { logger: { warn() {} } };
+  assert.equal(settingsOf(ctx, cfg).pluginLab, true);
+  values.creativeMode = false;
+  assert.equal(settingsOf(ctx, cfg).pluginLab, false);
+  values.creativeMode = true;
+  values.surface = 'tui';
+  assert.equal(settingsOf(ctx, cfg).pluginLab, false);
 });

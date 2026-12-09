@@ -130,3 +130,39 @@ test('a subagent may put cards to the user from their message until the parent�
     assert.equal(cardDecisions(state, 'en').length, 1, 'a card already posted can still be answered');
   } finally { directRuntime.read = before; }
 });
+
+test('flushing queued internal cards defers out of session/event and keeps cards queued if an append fails', async () => {
+  const events = new EventEmitter();
+  const parent = { id: 'main', header: { agentPreset: 'deep-ptc' } };
+  const child = { id: 'kid', header: { agentPreset: 'deep-ptc', parentSession: 'main', label: '导入检查' } };
+  const states = new Map();
+  let definition;
+  const contexts = new Map();
+  const agents = new Map([['kid', { session: child }]]);
+  let inEvent = false;
+  let failOnce = true;
+  let seq = 100;
+  const ctx = { logger: { warn() {} }, effect: fn => fn(), get: name => name === 'agents' ? { get: id => agents.get(id) } : undefined,
+    on: (name, listener) => { events.on(name, listener); return () => events.off(name, listener); },
+    sessionProjections: { async register(def) { definition = def; return { dispose() {}, stateOf: session => states.get(session) }; } },
+    systemPrompt: { context: row => { contexts.set(row.name, row.text); } } };
+  await install(ctx, async () => async (session, type, data) => {
+    assert.equal(inEvent, false, 'append never runs synchronously inside session/event');
+    if (session === parent && failOnce) { failOnce = false; throw new Error('transient append failure'); }
+    states.set(session, definition.apply(states.get(session) ?? definition.init({}, 0), { type, seq: ++seq, data: JSON.parse(JSON.stringify(data)) }));
+  });
+  const emit = (session, event) => { inEvent = true; try { events.emit('session/event', session, event); } finally { inEvent = false; } };
+  emit(child, typed('记得备份'));
+  emit(child, { type: 'turn/end', seq: 9, data: {} });
+  await wait(5);
+  assert.equal(contexts.get('deep-ptc:interventions')({ agent: { session: parent } }), '');
+  agents.set('main', { session: parent });
+  // First parent event triggers a failing flush; the card must stay queued.
+  emit(parent, { type: 'turn/start', seq: 10, data: { turn: 1 } });
+  await wait(5);
+  assert.equal(contexts.get('deep-ptc:interventions')({ agent: { session: parent } }), '');
+  // Next parent event retries and succeeds.
+  emit(parent, { type: 'turn/end', seq: 11, data: {} });
+  await wait(5);
+  assert.match(contexts.get('deep-ptc:interventions')({ agent: { session: parent } }), /记得备份/u);
+});

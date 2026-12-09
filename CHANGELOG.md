@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.8.3 — 2026-12-09
+
+针对 2.8.2 核心重写的代码审查修复版：补齐跨层边界与生命周期缺陷，不改变 2.8.2 的核心设计。
+
+- **修复多会话下子代理问答句柄被误清空**：`parentRuntime.ctx` 从按预设租约挂载的 `question-tool` 行迁回 profile 级的 `interaction` 层，关闭单个会话或切换预设租约不再把其他活跃会话的 `ask_user`（问主代理）与 `answer_subagent` 置空。
+- **子代理问主代理不再触发桌面弹窗、提示音和 DSH Go 提问**：`cardDecisions` 过滤掉 `to: 'parent'` 的内部问题卡，避免后台子代理向主代理提问时打扰用户。
+- **修复功能树两处生效缺口**：
+  - `settingsOf` 纳入 `creativeMode`（与 `surface`）状态，开关深度创造模式时会立即触发预设刷新。
+  - 在功能树中关闭 `deepSleep`（或其上层开关）后，已开启深睡的会话立刻停止拦截提问工具、不再注入深睡规则与状态部件，任务续跑也不再以深睡模式运行。
+- **修复 `intervention` 队列写入重入与丢卡风险**：`session/event` 内的 `flush` 与 `passOn` 统一改为 `queueMicrotask` 异步写入，且仅在写入成功后出队，避免触发宿主 append guard 重入异常并丢弃待投递的内部卡。
+- **修复任务调整卡两处边界与回归**：
+  - 删除或改写带原话引用的条目时，同步把旧原话标为 `skipped`，不再在 `unfiled` 中重现（补回 2.7.6 规则）。
+  - 调整结果若删光全部目标（或全部条目），拒绝应用并保持卡片打开；同时校验版本号确实推进，不再出现静默假成功。
+- **其他细节收口**：
+  - 带文字关闭卡片（如 DSH Go 自填关闭）通过单次 `dismiss` 命令携带 `said` 发出一条决策消息，不再连发「按用户的话执行」与「未作答直接关闭」两条矛盾消息。
+  - `waitingTaskCard` 复用统一账本 `waitingCards`，并覆盖等待中的深睡确认卡（`sleep-confirm`）。
+  - 深睡运行中若通过调整卡升级任务版本，同步推进 `sleep.task` 版本号并重置 `from`，避免轮次上限与提示版本号脱节。
+  - 同步更新 `package.json` 描述并清理失效的 `!lib/skills/**` 排除项。
+- **TUI 同步发 2.8.3-tui**：依赖主包 2.8.3 内核，继承以上全部内核修复。
+- **验证**：Windows（Node 24）主包 501 项测试（新增 7 项回归）全部通过，`npm run check`（含 2.8.3 热更新导出记录与契约检查）通过，TUI 10 项测试与 manifest 检查通过。
+
+Bug-fix release from a code review of the 2.8.2 rewrite; the 2.8.2 architecture is unchanged.
+
+- **Keep subagent-to-parent Q&A working across conversations**: move `parentRuntime.ctx` binding from the per-preset `question-tool` row to the profile-level `interaction` layer, so closing one conversation or preset lease no longer clears `ask_user` (to parent) and `answer_subagent` for every other open conversation.
+- **Keep subagent parent questions off user notices**: filter `to: 'parent'` cards out of `cardDecisions()`, so a subagent asking its parent never rings chimes, opens desktop popups, or prompts on DSH Go.
+- **Close two feature-tree gaps**:
+  - `settingsOf()` now reflects `creativeMode` (and `surface`), so toggling deep creative mode refreshes the preset at once.
+  - Turning off `deepSleep` (or any parent above it) immediately stops blocking question tools, hides deep-sleep rules and state parts, and stops unattended continuation on already-open sessions.
+- **Avoid re-entrant appends in `intervention.mjs`**: defer `flush()` and `passOn()` out of `session/event` via `queueMicrotask` and remove queued internal cards only after `append` succeeds, preventing append-guard failures and lost cards.
+- **Fix two `task-adjust` edge cases (including a 2.7.6 regression)**:
+  - Editing or removing quoted items now marks their retired quotes as `skipped` so they never reappear as unfiled text.
+  - An adjustment that would leave no goals is refused (keeping the card open), and `adjustAnswer` now verifies the version actually advanced.
+- **Polish**:
+  - Dismissing a card with written text (`said`) carries the text inside the `dismiss` command and delivers one decision message instead of a contradictory pair.
+  - `waitingTaskCard` reuses `waitingCards()` and includes waiting `sleep-confirm` cards.
+  - A mid-run task adjustment advances `sleep.task` and resets `sleep.from` to match `task.rounds`.
+  - Updated `package.json` description and removed the stale `!lib/skills/**` exclusion.
+- **TUI 2.8.3-tui ships alongside**: depends on `dsh-deep-ptc-mode@2.8.3` and inherits all kernel fixes.
+- **Verification**: 501 main tests (7 new regressions) pass on Windows (Node 24), `npm run check` (with 2.8.3 live-update exports recorded) passes, and all 10 TUI tests plus the manifest check pass.
+
 ## 2.8.2 — 2026-12-09
 
 卡片、任务、深睡、项目卡和来源标记这几块核心从零重写；Skill、运行环境、深度创造与虚拟 DSH、工具重载、特效与提示音只搬家整理，行为不变。设计与全部决定见 [docs/design-2.8.2.md](docs/design-2.8.2.md)。

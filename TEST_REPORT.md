@@ -1,5 +1,21 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.3 · 2026-12-09
+
+- **单元测试**：Windows（Node 24）主包 501 项全部通过（0 跳过，新增 7 项回归）：
+  - `subagent-interaction`：profile 级 `applyInteraction` 绑定 `parentRuntime.ctx`，挂载并销毁多个 `question-tool` 预设行后不清空全局上下文。
+  - `attention`：子代理 `to: 'parent'` 问题卡不进入 `cardDecisions`、不触发桌面/手机通知；带文字 `said` 关闭卡片只发送一条决策消息且不附带矛盾关闭文案。
+  - `intervention`：`flush` 与 `passOn` 不在 `session/event` 回调内同步重入 `append`，首次写入失败后待投递内部卡保留并在下次事件重试成功。
+  - `task-flow`：调整卡删改条目自动将旧原话写入 `skipped`（`unfiledText` 为空）；删光全部目标被拒且卡片保持打开；深睡确认卡等待期间拦截任务卡修改；深睡运行中通过调整卡升版同步推进 `sleep.task` 并归零 `from`；功能树关闭 `deepSleep` 后立即放行提问并隐藏深睡规则与状态；`settingsOf` 随 `creativeMode` 与 `surface` 变化。
+- **检查**：`npm run check` 通过（客户端构建检查、记录 2.8.3 热更新导出与桥接位置、contract 快照、预设与 peer 依赖检查）。
+- **TUI**：2.8.3-tui 的 10 项单元测试（临时本地链接主包运行，测后移除）与 manifest 检查通过。
+- **未做**：隔离 DSH 实机与真实模型复测、dsh-tui 真终端与 DSH Go 真机复测（本次为 2.8.2 内核边界修复，全部改动均由自动化回归覆盖）。
+
+- **Unit tests**: all 501 main tests passed on Windows (Node 24, 0 skipped, 7 new regressions covering profile-level `parentRuntime.ctx` lifetime across `question-tool` disposals, filtering `to: 'parent'` cards from `cardDecisions` and `attention`, single-message written `dismiss`, deferred non-reentrant `intervention` flush with retry on failure, `task-adjust` quote skipping and no-goals refusal, `sleep-confirm` blocking task mutations, mid-run `sleep` version/from sync, `deepSleep` feature-tree disabling, and `settingsOf` reflecting `creativeMode`).
+- **Checks**: `npm run check` passed (client build check, 2.8.3 live-update exports and runtime bridges, contract snapshots, preset and peer checks).
+- **TUI**: all 10 unit tests of 2.8.3-tui (run via a temporary local junction to the main package, removed afterwards) and the manifest check passed.
+- **Not done**: isolated DSH / live model rerun, real TTY dsh-tui and real-device DSH Go reruns (changes are targeted kernel boundary fixes covered by unit regressions).
+
 ## 2.8.2 · 2026-12-09
 
 - **单元测试**：Windows（Node 24）主包 494 项全部通过（0 跳过）。被替换模块（旧卡片状态、card-wait、card-hold、card-unanswered、旧深睡、任务书界面）的测试随模块一起删除；新增 interaction-core（账本的 show / phase / dismiss 与来源规则、闸门在卡片等待和任务忙时扣住、有效互动放行、用户消息排在最前、待发通知追加在用户消息之后、卡片等待时拒绝改动类工具、子代理闸门，13 项）、task-flow（提问 → 建条目 → 提案 → 确认 → 调整 → 进度 → 交工验收 → 归档的完整处理链、卡片作答不降级而用户消息降级、续跑及其停止条件、深睡、功能树，7 项）、task-ui（任务停靠栏、等待栏列出问主代理的卡、子代理收到的派任务只读显示）；subagent-interaction 6 项（子代理的提问交给主代理、主代理用 answer_subagent 作答放行且提醒写明子代理名字、用户直接对子代理说话结算问题卡、assign 派已确认任务卡、report 把用户的话记进子代理任务卡）；其余受影响文件按新目录和新接口更新。

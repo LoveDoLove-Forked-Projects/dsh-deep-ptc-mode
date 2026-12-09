@@ -4,10 +4,10 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 | 包 | 版本 | 面向 | 不含 |
 | --- | --- | --- | --- |
-| dsh-deep-ptc-mode | 2.8.2 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
-| dsh-deep-ptc-tui | 2.8.2-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
+| dsh-deep-ptc-mode | 2.8.3 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
+| dsh-deep-ptc-tui | 2.8.3-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
 
-两个版本每次同步发版：例如 2.8.2 与 2.8.2-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+两个版本每次同步发版：例如 2.8.3 与 2.8.3-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
 
 ## 终端里有什么
 
@@ -23,7 +23,7 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 先安装 dsh-TUI，再把 TUI 包装进 dsh-tui profile：
 
-    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@2.8.2-tui
+    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@2.8.3-tui
 
 TUI 版依赖同版本的 dsh-deep-ptc-mode（共享内核），装 TUI 包时会一并安装主包作为依赖。**不要**再把普通版 dsh-deep-ptc-mode 作为单独的 bundle 装进同一个 profile：TUI 包的 patch 已经插入内核行，重复会出现同一个行 id。普通版只用于普通 DeepSeek Harness profile。
 

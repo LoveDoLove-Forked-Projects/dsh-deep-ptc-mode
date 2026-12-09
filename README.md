@@ -1,16 +1,25 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.8.2** / TUI **2.8.2-tui**
+[中文](README.zh.md) · MIT · **2.8.3** / TUI **2.8.3-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.2) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.2-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.3) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.3-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task system first asks what is unclear, then files the goals, requirements and acceptance checks in your messages as numbered items with your own words, and the model starts changing things only after you confirm. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Dropping, changing or adding work mid-way goes through an adjustment card with old and new side by side, and applies when you confirm. While a card waits for you, the conversation waits too. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.8.3
+
+Bug-fix release from a code review of the 2.8.2 rewrite; see the [changelog](CHANGELOG.md) for the full list.
+
+- **Subagent Q&A stability and quietness**: `parentRuntime.ctx` is bound at profile level so closing one conversation never breaks subagent questions in other open conversations; `to: 'parent'` internal question cards no longer trigger desktop popups, sounds, or DSH Go prompts.
+- **Feature-tree switches take effect immediately**: toggling `creativeMode` now refreshes the preset, and disabling `deepSleep` (or any switch above it) immediately stops blocking questions and hides deep-sleep rules on already-open sessions.
+- **Hardened task adjustments and internal cards**: editing or removing task items skips their retired quotes, adjustments leaving no goals are refused, `intervention` flushes asynchronously without dropping cards on failure, dismissing with text sends a single decision message, and mid-run adjustments keep deep-sleep task versions and round budgets aligned.
+- **Verification**: 501 tests passed on Windows (7 new regressions), `npm run check` passed, and 10 TUI tests plus the manifest check passed; **2.8.3-tui** ships alongside.
 
 ## Changes in 2.8.2
 
