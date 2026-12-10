@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-ptc-tui",
-  "version": "2.8.3-tui",
+  "version": "2.8.4-tui",
   "description": "Deep PTC for dsh-TUI: the terminal parallel of dsh-deep-ptc-mode, with the task brief, project cards and decision cards in the side panel.",
   "type": "module",
   "main": "lib/index.js",
@@ -24,7 +24,7 @@
     }
   },
   "dependencies": {
-    "dsh-deep-ptc-mode": "2.8.3",
+    "dsh-deep-ptc-mode": "2.8.4",
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "license": "MIT",

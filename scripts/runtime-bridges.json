@@ -1,6 +1,7 @@
 {
   "busyRuntime": "interaction/busy.mjs",
   "directRuntime": "interaction/subagent-direct.mjs",
+  "groupRuntime": "group/group-context.mjs",
   "interventionRuntime": "interaction/intervention.mjs",
   "ledgerRuntime": "interaction/ledger.mjs",
   "outboxRuntime": "interaction/outbox.mjs",

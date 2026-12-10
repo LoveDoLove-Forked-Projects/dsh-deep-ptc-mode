@@ -148,6 +148,21 @@ Execution environment: native Windows PowerShell. Use the pwsh tool and PowerShe
 Execution environment: native Windows PowerShell. Use the pwsh tool and PowerShell syntax, native Windows paths and $env:NAME. This selection takes precedence over older workspace guidance that assumed WSL. The configured sandbox and approval policy still apply.
 ````
 
+<!-- piece: Section deep-ptc:group (index) — deep-ptc -->
+````text
+(empty)
+````
+
+<!-- piece: Section deep-ptc:group (index) — subagent -->
+````text
+(empty)
+````
+
+<!-- piece: Section deep-ptc:group (index) — ptc -->
+````text
+(empty)
+````
+
 <!-- piece: Section deep-ptc:host (index) — deep-ptc -->
 ````text
 ## Where you are running
@@ -381,6 +396,21 @@ Work that the user asks for runs on a task card: goals, constraints, acceptance 
 ````
 
 <!-- piece: Context deep-ptc:deep-sleep (index) — ptc -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:group-state (index) — deep-ptc -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:group-state (index) — subagent -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:group-state (index) — ptc -->
 ````text
 (empty)
 ````
@@ -620,6 +650,120 @@ Ask the user (in a subagent the user is not talking to: your parent): post a que
           }
         }
       }
+    }
+  }
+}
+````
+
+<!-- piece: Tool deep_group (index) -->
+````text
+Collaborate as a peer in Deep Group with locally awakened CLIs (codex, claude, antigravity). Inspect group members/cards, send structured inter-agent cards (reminder, bug_report, handoff, question), request user-authorized task delegation, or reply to incoming cards.
+
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action"
+  ],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "status",
+        "send_card",
+        "delegate_task",
+        "reply_card"
+      ]
+    },
+    "to": {
+      "type": "string",
+      "enum": [
+        "dsh",
+        "codex",
+        "claude",
+        "antigravity",
+        "all"
+      ],
+      "description": "Recipient member id."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "reminder",
+        "bug_report",
+        "handoff",
+        "question"
+      ],
+      "description": "For send_card."
+    },
+    "title": {
+      "type": "string",
+      "description": "Card or delegated task title."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Details or background context."
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "high"
+      ],
+      "description": "high auto-wakes an idle CLI recipient."
+    },
+    "severity": {
+      "type": "string",
+      "description": "For bug_report: critical | high | medium | low."
+    },
+    "repro": {
+      "type": "string",
+      "description": "For bug_report: reproduction steps or code location."
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Bullet items for send_card."
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "For delegate_task: concrete goals."
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "For delegate_task: constraints."
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "For delegate_task: acceptance criteria."
+    },
+    "cardId": {
+      "type": "string",
+      "description": "For reply_card: target card id, e.g. gc-1."
+    },
+    "text": {
+      "type": "string",
+      "description": "For reply_card: reply message."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "acknowledged",
+        "completed",
+        "open"
+      ],
+      "description": "For reply_card."
     }
   }
 }

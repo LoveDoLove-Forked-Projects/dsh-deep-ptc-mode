@@ -1,7 +1,7 @@
 {
   "name": "dsh-deep-ptc-mode",
-  "version": "2.8.3",
-  "description": "Deep PTC for DeepSeek Harness: unified card waiting via a pre-step gate, the Deep task system with numbered goals/constraints/acceptance and side-by-side adjustments, subagent task cards and internal parent questions, interruptible jobs, selectable shells, uncapped interactive cards, project rule and record cards, per-skill model visibility, deep sleep mode, adjustable alert sounds, on-demand tools and skills, and a virtual DSH for testing plugins.",
+  "version": "2.8.4",
+  "description": "Deep PTC for DeepSeek Harness: Deep Group multi-CLI collaboration (Codex, Claude Code, Antigravity) with MCP bridge, card-based messaging and user-authorized delegation; unified card waiting via a pre-step gate, the Deep task system, subagent task cards, interruptible jobs, selectable shells, interactive cards, project cards, per-skill model visibility, deep sleep mode, alert sounds, on-demand tools and skills, and a virtual DSH for testing plugins.",
   "type": "module",
   "keywords": [
     "dsh-plugin",
@@ -25,6 +25,7 @@
     "side-panel",
     "alert-sounds",
     "deep-sleep",
+    "deep-group",
     "skill-management",
     "unattended-run"
   ],

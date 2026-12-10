@@ -220,6 +220,7 @@
       "projectCards",
       "creativeMode",
       "virtualDsh",
+      "deepGroup",
       "sounds",
       "notifySound",
       "notifyDone"
@@ -249,6 +250,7 @@
       "virtualDsh": [
         "creativeMode"
       ],
+      "deepGroup": [],
       "sounds": [],
       "notifySound": [
         "sounds",
@@ -339,6 +341,299 @@
     "environment/sleep-lint.mjs:MAX_PAUSE_SECONDS": 5,
     "environment/terminal.mjs:inject": [],
     "environment/terminal.mjs:name": "deep-ptc-terminal",
+    "group/cli-detect.mjs:CLI_IDS": [
+      "codex",
+      "claude",
+      "antigravity"
+    ],
+    "group/cli-detect.mjs:CLI_META": {
+      "codex": {
+        "id": "codex",
+        "name": "Codex",
+        "tabZh": "Codex 对话",
+        "tabEn": "Codex Chat",
+        "vendor": "OpenAI"
+      },
+      "claude": {
+        "id": "claude",
+        "name": "Claude Code",
+        "tabZh": "Claude 对话",
+        "tabEn": "Claude Chat",
+        "vendor": "Anthropic"
+      },
+      "antigravity": {
+        "id": "antigravity",
+        "name": "Antigravity",
+        "tabZh": "Antigravity 对话",
+        "tabEn": "Antigravity Chat",
+        "vendor": "Google"
+      }
+    },
+    "group/cli-runners.mjs:BRIDGE_CLI_PATH": "<repo>\\lib\\group\\bridge-cli.mjs",
+    "group/cli-runners.mjs:MCP_SERVER_PATH": "<repo>\\lib\\group\\mcp-server.mjs",
+    "group/group-context.mjs:name": "deep-ptc-group",
+    "group/group-routes.mjs:GROUP_ACTION_PATH": "/deep-ptc/group/action",
+    "group/group-routes.mjs:GROUP_CLIS_PATH": "/deep-ptc/group/clis",
+    "group/group-routes.mjs:GROUP_STATE_PATH": "/deep-ptc/group/state",
+    "group/group-routes.mjs:GROUP_STREAM_PATH": "/deep-ptc/group/stream",
+    "group/group-state.mjs:ALL_MEMBER_IDS": [
+      "dsh",
+      "codex",
+      "claude",
+      "antigravity"
+    ],
+    "group/group-state.mjs:CARD_KINDS": [
+      "reminder",
+      "bug_report",
+      "handoff",
+      "question",
+      "task_delegation",
+      "ui_card"
+    ],
+    "group/group-state.mjs:CARD_PRIORITIES": [
+      "normal",
+      "high"
+    ],
+    "group/group-state.mjs:CLI_MEMBER_IDS": [
+      "codex",
+      "claude",
+      "antigravity"
+    ],
+    "group/group-state.mjs:GROUP_COMMAND": "deep-ptc-group",
+    "group/group-state.mjs:GROUP_EVENT": "plugin:dsh-deep-ptc-mode/group",
+    "group/group-state.mjs:GROUP_KEY": "deepPtcGroup",
+    "group/group-state.mjs:GROUP_TOOL": "deep_group",
+    "group/group-tool.mjs:GROUP_GUIDANCE": "Deep Group is active in this conversation: the user can wake and chat directly with local CLI peers (codex, claude, antigravity) in dedicated tabs beside this chat.\nYou (\"dsh\") are a PEER member of Deep Group, NOT automatically the team leader. Do not take over or override the user’s direct conversations with other CLIs unless asked.\nCommunicate with other Deep Group members using structured cards via the `deep_group` tool:\n- `action=\"status\"` to see which CLIs are awake, recent cards, and active authorizations.\n- `action=\"send_card\"` with `kind=\"reminder\" | \"bug_report\" | \"handoff\" | \"question\"` to notify peers (bug_report / priority=\"high\" auto-wakes an idle recipient).\n- `action=\"delegate_task\"` to propose a task card for another member (requires explicit user authorization via a Deep PTC authorization card unless session-authorized).\n- `action=\"reply_card\"` to acknowledge or report completion on an incoming card addressed to `dsh`.",
+    "group/mcp-server.mjs:MCP_TOOLS": [
+      {
+        "name": "deep_group_read_state",
+        "description": "Read current Deep PTC session state: confirmed task card (G/C/A), workspace PROJECT-CARDS.md rules/records, deep sleep status, active Deep Group members, and incoming inter-agent cards.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      },
+      {
+        "name": "deep_group_post_card",
+        "description": "Post a rich Deep PTC card (stats, rows, progress, bars, line, donut, steps, table, tags, text, callout, actions) visible in your Deep Group tab and optionally in the main Deep PTC chat.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Optional stable card id."
+            },
+            "title": {
+              "type": "string",
+              "description": "Card title."
+            },
+            "subtitle": {
+              "type": "string",
+              "description": "Optional one-line subtitle."
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "info",
+                "success",
+                "warn",
+                "danger"
+              ]
+            },
+            "icon": {
+              "type": "string"
+            },
+            "blocks": {
+              "type": "array",
+              "description": "Deep PTC card blocks (stats, rows, progress, bars, line, donut, steps, table, tags, text, callout)."
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "note": {
+              "type": "string"
+            },
+            "showInMain": {
+              "type": "boolean",
+              "description": "Also post as a Deep PTC card in the main conversation chat (default true)."
+            }
+          }
+        }
+      },
+      {
+        "name": "deep_group_send_card",
+        "description": "Send a structured inter-agent card to another Deep Group member (dsh, codex, claude, antigravity, or all). Use kind=\"reminder\" for reminders, kind=\"bug_report\" for bugs (high priority, auto-wakes idle recipient), kind=\"handoff\" for findings/handoffs, or kind=\"question\" to ask another member.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "to",
+            "kind",
+            "title"
+          ],
+          "properties": {
+            "to": {
+              "type": "string",
+              "enum": [
+                "dsh",
+                "codex",
+                "claude",
+                "antigravity",
+                "all"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "reminder",
+                "bug_report",
+                "handoff",
+                "question"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string",
+              "description": "Detailed context or message body."
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "high"
+              ],
+              "description": "high auto-wakes an idle recipient."
+            },
+            "severity": {
+              "type": "string",
+              "description": "For bug_report: critical | high | medium | low."
+            },
+            "repro": {
+              "type": "string",
+              "description": "For bug_report: reproduction steps or file/line references."
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Bullet points or checklist items."
+            }
+          }
+        }
+      },
+      {
+        "name": "deep_group_delegate_task",
+        "description": "Request to assign a structured task card to another agent (dsh, codex, claude, antigravity). Requires user authorization via an interactive Deep PTC card unless the user already authorized this pair for the session.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "to",
+            "title",
+            "goals"
+          ],
+          "properties": {
+            "to": {
+              "type": "string",
+              "enum": [
+                "dsh",
+                "codex",
+                "claude",
+                "antigravity"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "description": "Short task title."
+            },
+            "goals": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Concrete goals for the target agent."
+            },
+            "constraints": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Constraints or boundaries."
+            },
+            "acceptance": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Acceptance criteria."
+            },
+            "summary": {
+              "type": "string",
+              "description": "Additional background context."
+            }
+          }
+        }
+      },
+      {
+        "name": "deep_group_reply_card",
+        "description": "Acknowledge or reply to an incoming Deep Group card (e.g. confirm bug fix, report delegated task completion, answer a peer question).",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cardId",
+            "text"
+          ],
+          "properties": {
+            "cardId": {
+              "type": "string",
+              "description": "The card id, e.g. gc-1."
+            },
+            "text": {
+              "type": "string",
+              "description": "Your reply or completion report."
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "acknowledged",
+                "completed",
+                "open"
+              ],
+              "description": "Updated card status."
+            }
+          }
+        }
+      },
+      {
+        "name": "deep_group_list_cards",
+        "description": "List recent Deep Group cards, incoming inbox cards, and active session delegation authorizations.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      }
+    ],
     "index.mjs:inject": [
       "agentPresets"
     ],
@@ -4479,6 +4774,13 @@
       "required": null
     },
     {
+      "name": "deep-ptc:group",
+      "owner": "index",
+      "order": 10199,
+      "interpolate": false,
+      "required": null
+    },
+    {
       "name": "deep-ptc:host",
       "owner": "index",
       "order": 10189,
@@ -4544,6 +4846,13 @@
       "required": null
     },
     {
+      "name": "deep-ptc:group-state",
+      "owner": "index",
+      "order": 129,
+      "interpolate": false,
+      "required": true
+    },
+    {
       "name": "deep-ptc:interventions",
       "owner": "index",
       "order": 127,
@@ -4605,6 +4914,11 @@
       "resident": true
     },
     {
+      "name": "deep_group",
+      "owner": "index",
+      "resident": true
+    },
+    {
       "name": "deep_ptc_tools",
       "owner": "tool-compatibility",
       "resident": null
@@ -4651,6 +4965,12 @@
       "name": "deep-ptc-creative",
       "owner": "creative-tool",
       "description": "深度创造模式的开关 / Toggle deep creative mode in this conversation",
+      "recordInput": false
+    },
+    {
+      "name": "deep-ptc-group",
+      "owner": "index",
+      "description": "Deep Group 操作（唤醒/休眠 CLI、发送卡片、授权委派）/ Deep Group actions",
       "recordInput": false
     },
     {
@@ -4709,6 +5029,11 @@
     {
       "key": "deepPtcCreative",
       "owner": "creative-tool",
+      "stateVersion": 1
+    },
+    {
+      "key": "deepPtcGroup",
+      "owner": "index",
       "stateVersion": 1
     },
     {
@@ -4900,6 +5225,12 @@
       {
         "name": "conversation.chat.commandview",
         "id": null,
+        "key": "deep-ptc-group",
+        "order": null
+      },
+      {
+        "name": "conversation.chat.commandview",
+        "id": null,
         "key": "deep-ptc-project",
         "order": null
       },
@@ -4974,6 +5305,12 @@
         "id": "deep-ptc-capsule",
         "key": null,
         "order": 80
+      },
+      {
+        "name": "conversation.session.header.actions",
+        "id": "deep-ptc-group",
+        "key": null,
+        "order": 30
       },
       {
         "name": "conversation.session.header.actions",
@@ -5201,6 +5538,8 @@
         "creativeModeSwitch": "深度创造模式",
         "creativeModeSwitchHint": "在侧边栏为单个对话打开插件开发能力。关闭后侧边栏不出现这个开关。",
         "creativeSwitch": "深度创造模式",
+        "deepGroupSwitch": "Deep Group 多 CLI 协作",
+        "deepGroupSwitchHint": "开启后在对话顶栏显示「Deep Group」按钮，可直接唤醒本地 Codex / Claude Code / Antigravity 并在独立页签对话；各智能体共享 Deep PTC 状态，以卡片沟通并支持用户授权下互派任务。",
         "delegatedAssignment": "主代理下发的任务",
         "delegatedDirect": "你在和子代理直接对话。你的话立即生效，并会整理后同步给主代理。",
         "diagCopied": "已复制",
@@ -5222,6 +5561,54 @@
         "envThisSession": "本会话保持创建时的环境。",
         "failed": "未能保存，请检查环境是否适用于宿主、发行版名称及配置是否已被其他窗口修改。",
         "featureBlocked": "需先打开「{parent}」才会生效；你的选择会保留。",
+        "groupAllMembers": "全体成员",
+        "groupAppOnly": "仅检测到桌面端（需安装 agy CLI）",
+        "groupApproveOnce": "仅批准本次",
+        "groupApproveSession": "本会话允许 {from} → {to} 自动派发",
+        "groupAuthRules": "本会话已授权自动派发",
+        "groupAwake": "已唤醒",
+        "groupCardBodyPlaceholder": "详细说明、复现步骤或约束…",
+        "groupCardTitlePlaceholder": "卡片标题（如：提醒 / Bug 简述 / 任务目标）",
+        "groupClear": "清空会话",
+        "groupComposeCard": "发团队卡片",
+        "groupEmptyHint": "你的消息会直接发送给本地 CLI 的持久会话；它可读取 Deep PTC 任务卡与项目卡、调用卡片功能，并以卡片和其他智能体协作。",
+        "groupEmptyTitle": "直接与 {name} 对话",
+        "groupInputPlaceholder": "直接向 {name} 发送消息（Enter 发送，Shift+Enter 换行）…",
+        "groupInstalled": "已安装",
+        "groupKindBug": "Bug 报告卡片",
+        "groupKindDelegation": "任务委派卡片",
+        "groupKindHandoff": "交接卡片",
+        "groupKindQuestion": "提问卡片",
+        "groupKindReminder": "提醒卡片",
+        "groupKindUiCard": "Deep PTC 卡片",
+        "groupLocalClis": "本地 CLI 成员",
+        "groupMcpSynced": "Deep PTC 状态 · MCP 已连通",
+        "groupNotFound": "未检测到",
+        "groupOpenChat": "进入对话",
+        "groupPendingAuthTitle": "待你授权的任务委派（{count}）",
+        "groupRecentCards": "跨智能体卡片动态",
+        "groupRefreshing": "检测中…",
+        "groupReject": "拒绝",
+        "groupReplyCard": "回复卡片",
+        "groupReplyPlaceholder": "写下回复或处理结果…",
+        "groupRevoke": "撤销",
+        "groupSeverity": "严重程度",
+        "groupSleep": "休眠",
+        "groupStatusAcked": "已确认",
+        "groupStatusApproved": "已授权",
+        "groupStatusCompleted": "已完成",
+        "groupStatusDelivered": "已送达",
+        "groupStatusOpen": "进行中",
+        "groupStatusPendingAuth": "待用户授权",
+        "groupStatusRejected": "已拒绝",
+        "groupSubtitle": "本地 CLI 平等协作 · 共享 Deep PTC 状态与卡片",
+        "groupTabAntigravity": "Antigravity 对话",
+        "groupTabClaude": "Claude 对话",
+        "groupTabCodex": "Codex 对话",
+        "groupTitle": "Deep Group",
+        "groupTriggerHint": "展开 Deep Group：唤醒本地 Codex / Claude Code / Antigravity 或查看跨智能体卡片",
+        "groupWake": "唤醒",
+        "groupWaking": "唤醒中…",
         "jobCompleted": "已完成",
         "jobEnded": "已结束",
         "jobFailed": "已失败",
@@ -5831,6 +6218,8 @@
         "creativeModeSwitch": "Deep creative mode",
         "creativeModeSwitchHint": "Turns on plugin development for one conversation from the side panel. When off, the switch is not shown.",
         "creativeSwitch": "Deep creative mode",
+        "deepGroupSwitch": "Deep Group (multi-CLI)",
+        "deepGroupSwitchHint": "Adds a Deep Group button to the conversation header to wake local Codex, Claude Code, or Antigravity CLIs in their own tabs, sharing Deep PTC state, cards, and user-authorized cross-agent delegation.",
         "delegatedAssignment": "Assignment from the parent agent",
         "delegatedDirect": "You are talking to the subagent directly. Your words take effect at once and are passed on to the parent agent.",
         "diagCopied": "Copied",
@@ -5852,6 +6241,54 @@
         "envThisSession": "This session keeps the environment it was created with.",
         "failed": "Could not save. Check host compatibility, distribution name, and concurrent configuration changes.",
         "featureBlocked": "Takes effect once \"{parent}\" is on; your choice is kept.",
+        "groupAllMembers": "All members",
+        "groupAppOnly": "Desktop app only (install agy CLI)",
+        "groupApproveOnce": "Approve once",
+        "groupApproveSession": "Allow {from} → {to} in this session",
+        "groupAuthRules": "Session auto-delegation rules",
+        "groupAwake": "Awake",
+        "groupCardBodyPlaceholder": "Details, repro steps, or constraints…",
+        "groupCardTitlePlaceholder": "Card title (reminder, bug summary, or task title)",
+        "groupClear": "Clear thread",
+        "groupComposeCard": "Send group card",
+        "groupEmptyHint": "Your messages go straight to the local CLI persistent session. It can read Deep PTC task/project cards, post cards, and collaborate with peer agents via cards.",
+        "groupEmptyTitle": "Chat directly with {name}",
+        "groupInputPlaceholder": "Message {name} directly (Enter to send, Shift+Enter for newline)…",
+        "groupInstalled": "Installed",
+        "groupKindBug": "Bug report card",
+        "groupKindDelegation": "Task delegation",
+        "groupKindHandoff": "Handoff card",
+        "groupKindQuestion": "Question card",
+        "groupKindReminder": "Reminder card",
+        "groupKindUiCard": "Deep PTC card",
+        "groupLocalClis": "Local CLI members",
+        "groupMcpSynced": "Deep PTC state · MCP connected",
+        "groupNotFound": "Not detected",
+        "groupOpenChat": "Open chat",
+        "groupPendingAuthTitle": "Delegations awaiting your approval ({count})",
+        "groupRecentCards": "Inter-agent card feed",
+        "groupRefreshing": "Scanning…",
+        "groupReject": "Reject",
+        "groupReplyCard": "Reply to card",
+        "groupReplyPlaceholder": "Write a reply or status update…",
+        "groupRevoke": "Revoke",
+        "groupSeverity": "Severity",
+        "groupSleep": "Sleep",
+        "groupStatusAcked": "Acknowledged",
+        "groupStatusApproved": "Approved",
+        "groupStatusCompleted": "Completed",
+        "groupStatusDelivered": "Delivered",
+        "groupStatusOpen": "Open",
+        "groupStatusPendingAuth": "Awaiting approval",
+        "groupStatusRejected": "Rejected",
+        "groupSubtitle": "Peer local CLIs · shared Deep PTC state & cards",
+        "groupTabAntigravity": "Antigravity Chat",
+        "groupTabClaude": "Claude Chat",
+        "groupTabCodex": "Codex Chat",
+        "groupTitle": "Deep Group",
+        "groupTriggerHint": "Open Deep Group: wake local Codex / Claude Code / Antigravity or review inter-agent cards",
+        "groupWake": "Wake",
+        "groupWaking": "Waking…",
         "jobCompleted": "Completed",
         "jobEnded": "Ended",
         "jobFailed": "Failed",
@@ -6301,6 +6738,8 @@
       "data-dpt-bridge",
       "data-dpt-busy",
       "data-dpt-done",
+      "data-dpt-group-chat",
+      "data-dpt-group-header",
       "data-dpt-hidden-command",
       "data-dpt-panel-open",
       "data-dpt-resizing",
@@ -6434,6 +6873,64 @@
       "dpt-cq-prompt",
       "dpt-cq-summary",
       "dpt-cq-text",
+      "dpt-dg-actions",
+      "dpt-dg-alert-dot",
+      "dpt-dg-auth-list",
+      "dpt-dg-auth-row",
+      "dpt-dg-badge",
+      "dpt-dg-blocks",
+      "dpt-dg-card",
+      "dpt-dg-card-composer",
+      "dpt-dg-card-composer-row",
+      "dpt-dg-card-head",
+      "dpt-dg-card-stack",
+      "dpt-dg-card-title",
+      "dpt-dg-chat",
+      "dpt-dg-chat-head",
+      "dpt-dg-chat-ident",
+      "dpt-dg-chat-tools",
+      "dpt-dg-cli-btns",
+      "dpt-dg-cli-info",
+      "dpt-dg-cli-list",
+      "dpt-dg-cli-meta",
+      "dpt-dg-cli-name",
+      "dpt-dg-cli-row",
+      "dpt-dg-cli-text",
+      "dpt-dg-composer",
+      "dpt-dg-composer-input",
+      "dpt-dg-count",
+      "dpt-dg-empty",
+      "dpt-dg-error",
+      "dpt-dg-header",
+      "dpt-dg-input",
+      "dpt-dg-item",
+      "dpt-dg-item-sec",
+      "dpt-dg-items",
+      "dpt-dg-messages",
+      "dpt-dg-meta",
+      "dpt-dg-msg",
+      "dpt-dg-msg-body",
+      "dpt-dg-msg-card",
+      "dpt-dg-msg-meta",
+      "dpt-dg-pill",
+      "dpt-dg-pop-head",
+      "dpt-dg-pop-sub",
+      "dpt-dg-popover",
+      "dpt-dg-progress",
+      "dpt-dg-replies",
+      "dpt-dg-reply-form",
+      "dpt-dg-route",
+      "dpt-dg-sec-title",
+      "dpt-dg-section",
+      "dpt-dg-session-tag",
+      "dpt-dg-status",
+      "dpt-dg-streaming-tag",
+      "dpt-dg-summary",
+      "dpt-dg-tag",
+      "dpt-dg-tags",
+      "dpt-dg-textarea",
+      "dpt-dg-tools-used",
+      "dpt-dg-trigger",
       "dpt-diag",
       "dpt-direct",
       "dpt-done",

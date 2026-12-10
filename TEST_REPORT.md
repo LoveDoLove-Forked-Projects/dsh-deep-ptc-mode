@@ -1,5 +1,21 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.4 · 2026-12-10
+
+- **单元测试**：Windows（Node 24）主包 510 项全部通过（0 跳过，新增 9 项 `test/deep-group.test.mjs`）：
+  - `cli-detect`：检测本地 Codex（含 DSH profile 内置）、Claude Code、Antigravity `agy`，并正确区分仅桌面端 `Antigravity.exe` 与环境变量覆盖。
+  - `group-state`：验证唤醒/休眠、跨智能体卡片内联写入双方线程、会话授权规则及 `groupContextText` 输出。
+  - `group-bridge` & `mcp-server`：验证 Bearer Token 鉴权（未授权 401）以及全部 6 个 MCP 工具的 JSON-RPC 2.0 端到端转发。
+  - `cli-runners`：验证 Codex `app-server --stdio` 多轮复用 `threadId` 与 MCP 配置注入、Claude Code `stream-json` 捕获 `session_id` 后自动 `--resume`、Antigravity 流式输出与续聊。
+  - `group-manager`：验证普通提醒卡不打断空闲成员、高优 Bug 报告卡自动唤醒空闲成员、任务委派单次授权与会话级自动放行规则以及增量游标防重复注入。
+  - `group-ui` & `lib/client.js`：验证顶栏 Deep Group 按钮、悬浮面板 CLI 列表与授权按钮、独立 CLI 对话页签渲染，以及打包产物插槽注册。
+- **检查**：`npm run check` 通过（客户端构建校验、记录 2.8.4 热更新导出与 `groupRuntime` 桥接、contract 快照、预设与 peer 依赖检查）；`npm run check:tui` 通过。
+- **未做**：隔离 DSH 实机与真实外部 CLI 账号端到端交互复测（本机已实测 `detectClis()` 识别到 `codex.exe` 与 `claude.exe`，Antigravity 识别为桌面端 `appOnly`）。
+
+- **Unit tests**: all 510 main tests passed on Windows (Node 24, 0 skipped, 9 new Deep Group tests covering CLI detection, projection folding, authenticated loopback bridge + 6-tool stdio MCP server, persistent Codex/Claude/Antigravity runners, high-priority card auto-wake, once vs session delegation authorization, incremental context cursors, and client UI rendering).
+- **Checks**: `npm run check` passed (client bundle check, 2.8.4 live-update exports & `groupRuntime` bridge, contract snapshots, preset & peer checks) and `npm run check:tui` passed.
+- **Not done**: live end-to-end run against authenticated external CLI backends inside an isolated DSH instance (`detectClis()` was verified live on this Windows host).
+
 ## 2.8.3 · 2026-12-09
 
 - **单元测试**：Windows（Node 24）主包 501 项全部通过（0 跳过，新增 7 项回归）：

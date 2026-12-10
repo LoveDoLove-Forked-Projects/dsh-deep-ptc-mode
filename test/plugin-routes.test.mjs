@@ -31,5 +31,15 @@ test('both plugin routes register once the web server mounts after the plugin', 
   const server = { register: route => { routes.push(route.path); return () => {}; } };
   const child = { get: name => (name === 'webServer' ? server : undefined), effect: run => run(), logger: ctx.logger };
   for (const { names, callback } of injections) if (names.length === 1 && names[0] === 'webServer') callback(child);
-  assert.deepEqual(routes.sort(), ['/deep-ptc/cards/received', '/deep-ptc/notices/open', '/deep-ptc/skills', '/deep-ptc/sounds', '/deep-ptc/task/view']);
+  assert.deepEqual(routes.sort(), [
+    '/deep-ptc/cards/received',
+    '/deep-ptc/group/action',
+    '/deep-ptc/group/clis',
+    '/deep-ptc/group/state',
+    '/deep-ptc/group/stream',
+    '/deep-ptc/notices/open',
+    '/deep-ptc/skills',
+    '/deep-ptc/sounds',
+    '/deep-ptc/task/view',
+  ]);
 });

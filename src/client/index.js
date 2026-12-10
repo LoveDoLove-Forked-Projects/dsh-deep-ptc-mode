@@ -216,6 +216,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client project-cards
   const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, useCardReceipts, openTab: openConversationTab, TaskSection: props => h(TaskProjectSection, props) });
 
+  // @client group-ui
+  const { GROUP_COMMAND, CLI_IDS: GROUP_CLI_IDS, MEMBER_TAB_KEY: GROUP_TAB_KEY, GROUP_STORE, DeepGroupHeaderButton, GroupChatView } = createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab: openConversationTab });
+
   // @client task-panel
   const { TaskDock, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups });
   // The task brief's command (2.8.1 and earlier) leaves rows in older logs; they stay hidden.
@@ -506,6 +509,51 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       () => h('span', { hidden: true, 'data-dpt-hidden-command': 'deep-ptc-virtual-dsh' }));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: BRIEF_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(BRIEF_COMMAND_NAME));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: PROJECT_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(PROJECT_COMMAND_NAME));
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: GROUP_COMMAND, locale: 'deep-ptc' }, quietCommand(GROUP_COMMAND));
+    // Deep Group header button (beside official Agent Team controls): wake local CLIs and review cards.
+    optional(ctx.slots, { name: 'conversation.session.header.actions', id: 'deep-ptc-group', order: 30, locale: 'deep-ptc' },
+      props => h(Boundary, null, h(LocalizedSlot, { ...props, form, component: DeepGroupHeaderButton })));
+    try {
+      // Dynamic CLI chat tabs (Codex 对话 / Claude 对话 / Antigravity 对话) next to 对话 / 轨迹 / 统计 / 特点卡片.
+      ctx.inject?.(['remote', 'remote.commands'], child => {
+        child.effect(() => {
+          const tabDisposers = new Map();
+          const syncGroupTabs = () => {
+            const current = SESSIONS.current();
+            const deepOn = current?.preset === 'deep-ptc' && formValue(form, 'deepGroup') !== false;
+            const awake = deepOn ? GROUP_STORE.awakeOf(current.id) : [];
+            GROUP_CLI_IDS.forEach((member, idx) => {
+              const wanted = awake.includes(member);
+              const existing = tabDisposers.get(member);
+              if (wanted && existing === undefined) {
+                const dispose = child.slots.inject('conversation.view', () => child.slots.register({
+                  name: 'conversation.view',
+                  id: `deep-ptc-group-${member}`,
+                  order: 52 + idx,
+                  locale: 'deep-ptc',
+                  label: () => t(GROUP_TAB_KEY[member]),
+                }, props => h(Boundary, null, h(LocalizedSlot, { ...props, member, component: GroupChatView }))));
+                tabDisposers.set(member, dispose);
+              } else if (!wanted && existing !== undefined) {
+                tabDisposers.delete(member);
+                existing?.();
+              }
+            });
+          };
+          syncGroupTabs();
+          SESSIONS.subs.add(syncGroupTabs);
+          GROUP_STORE.awakeSubs.add(syncGroupTabs);
+          const unsubscribe = form?.subscribe?.(syncGroupTabs);
+          return () => {
+            SESSIONS.subs.delete(syncGroupTabs);
+            GROUP_STORE.awakeSubs.delete(syncGroupTabs);
+            unsubscribe?.();
+            for (const dispose of tabDisposers.values()) dispose?.();
+            tabDisposers.clear();
+          };
+        }, `${PLUGIN}: Deep Group chat tabs`);
+      });
+    } catch { /* conversations keep their other views */ }
     try {
       // The 特点卡片 view joins 对话 / 轨迹 / 统计 only while a Deep PTC conversation is on screen and
       // project cards are on; other conversations still read the cards in their prompt.
