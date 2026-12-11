@@ -77,7 +77,7 @@ test('per-conversation state stays in session projections; the profile config ho
   // the feature tree switches (creativeMode … virtualDsh) are preferences (design decision 18).
   assert.deepEqual(Object.keys(Config.dict).sort(), [
     'compactToolCatalog', 'conversationCards', 'creativeMode', 'deepGroup', 'deepSleep', 'disabledShellTools', 'environment', 'foregroundSeconds',
-    'hostPlatform', 'mobileCards', 'noticeAnswers', 'notifyCardSound', 'notifyDone', 'notifyDoneSound', 'notifyHost', 'notifyPopup',
+    'groupCliPaths', 'hostPlatform', 'mobileCards', 'noticeAnswers', 'notifyCardSound', 'notifyDone', 'notifyDoneSound', 'notifyHost', 'notifyPopup',
     'notifySound', 'notifyVolume', 'pluginLab', 'presetCompat', 'presetFallback', 'presetSupport', 'projectCards',
     'projectProposals', 'questionCards', 'shellChoices', 'shellExecutable', 'sounds', 'sshClient', 'sshHosts', 'surface', 'taskBrief',
     'taskSystem', 'toolCompatibility', 'toolOverrides', 'toolPreferences', 'virtualDsh', 'wslDistribution',

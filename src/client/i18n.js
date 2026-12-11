@@ -648,6 +648,9 @@ export function createDictionaries() {
     groupCardTitlePlaceholder: '卡片标题（如：提醒 / Bug 简述 / 任务目标）', groupCardBodyPlaceholder: '详细说明、复现步骤或约束…',
     groupEmptyTitle: '直接与 {name} 对话', groupEmptyHint: '你的消息会直接发送给本地 CLI 的持久会话；它可读取 Deep PTC 任务卡与项目卡、调用卡片功能，并以卡片和其他智能体协作。',
     groupInputPlaceholder: '直接向 {name} 发送消息（Enter 发送，Shift+Enter 换行）…',
+    groupCliPathsTitle: 'Deep Group CLI 路径', groupCliPathsHint: '自定义安装位置时填写可执行文件的完整路径，留空则自动探测（PATH、注册表 PATH、官方默认目录、Codex 桌面版）。环境变量 DEEP_GROUP_<ID>_PATH 优先级更高。',
+    groupCliPathPlaceholder: '完整路径，留空自动探测', groupCliPathsSave: '保存路径', groupCliPathsSaved: '已保存', groupCliPathsFailed: '保存失败',
+    groupDetectedPath: '路径', groupDetectedSource: '来源',
   });
   Object.assign(dictionaries.en, {
     featureBlocked: 'Takes effect once "{parent}" is on; your choice is kept.',
@@ -701,6 +704,9 @@ export function createDictionaries() {
     groupCardTitlePlaceholder: 'Card title (reminder, bug summary, or task title)', groupCardBodyPlaceholder: 'Details, repro steps, or constraints…',
     groupEmptyTitle: 'Chat directly with {name}', groupEmptyHint: 'Your messages go straight to the local CLI persistent session. It can read Deep PTC task/project cards, post cards, and collaborate with peer agents via cards.',
     groupInputPlaceholder: 'Message {name} directly (Enter to send, Shift+Enter for newline)…',
+    groupCliPathsTitle: 'Deep Group CLI paths', groupCliPathsHint: 'For custom install locations, enter the full executable path; leave blank to auto-detect (PATH, registry PATH, official default dirs, Codex desktop app). The DEEP_GROUP_<ID>_PATH env var takes higher priority.',
+    groupCliPathPlaceholder: 'Full path, blank = auto-detect', groupCliPathsSave: 'Save paths', groupCliPathsSaved: 'Saved', groupCliPathsFailed: 'Save failed',
+    groupDetectedPath: 'Path', groupDetectedSource: 'Source',
   });
   return dictionaries;
 }

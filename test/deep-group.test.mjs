@@ -39,12 +39,14 @@ test('detectClis finds installed codex/claude/agy and distinguishes Antigravity 
     ? ['C:\\Users\\u\\AppData\\Local\\Programs\\antigravity\\Antigravity.exe']
     : name === 'claude' ? ['C:\\Users\\u\\.local\\bin\\claude.exe'] : [];
 
+  const noProbes = { windowsPathDirs: () => [], macPathDirs: () => [], msixCodexPath: () => '', npmGlobalRoot: () => '' };
   const list = detectClis({
     platform: 'win32',
     home: 'C:\\Users\\u',
     env: { LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local', APPDATA: 'C:\\Users\\u\\AppData\\Roaming' },
     exists,
     where,
+    probes: noProbes,
   });
   const byId = Object.fromEntries(list.map(row => [row.id, row]));
   assert.equal(byId.codex.available, true);
@@ -59,6 +61,7 @@ test('detectClis finds installed codex/claude/agy and distinguishes Antigravity 
     env: { DEEP_GROUP_ANTIGRAVITY_PATH: 'C:\\tools\\agy.exe' },
     exists: p => p === 'C:\\tools\\agy.exe',
     where: () => [],
+    probes: noProbes,
   });
   assert.equal(customAgy.available, true);
   assert.equal(customAgy.appOnly, false);
@@ -300,6 +303,31 @@ test('Antigravity runner streams text and resumes reported session id', async ()
   assert.equal(r1.text, 'Hi from AGY');
   assert.equal(r2.text, 'Hi from AGY');
   assert.ok(calls[1].includes('--resume'));
+  assert.ok(calls[0].some(arg => arg.startsWith('--print=')), 'prompt is attached to --print');
+  assert.ok(calls[0].includes('--mode'), 'headless tool auto-approval via --mode');
+  assert.ok(!calls[0].includes('--mcp-config'), 'agy has no --mcp-config flag');
+  runner.stop();
+});
+
+test('Antigravity runner parses agy 1.5 stream-json (init / step_update.text_delta / result.response)', async () => {
+  const runner = createAntigravityRunner({
+    cli: { path: '/fake/agy', transport: 'binary' },
+    cwd: process.cwd(), sessionId: 'sess-agy', bridge: { url: 'http://127.0.0.1:9999', token: 'tok' },
+    spawn: () => {
+      const child = fakeChildProcess();
+      setImmediate(() => {
+        child.stdout.write(JSON.stringify({ event: 'init', conversation_id: 'conv-7', init: {} }) + '\n');
+        child.stdout.write(JSON.stringify({ event: 'step_update', step_update: { conversation_id: 'conv-7', step_type: 'agent_response', text_delta: 'OK' } }) + '\n');
+        child.stdout.write(JSON.stringify({ event: 'result', result: { conversation_id: 'conv-7', status: 'SUCCESS', response: 'OK\n' } }) + '\n');
+        child.exitCode = 0;
+        child.emit('exit', 0, null);
+      });
+      return child;
+    },
+  });
+  const r = await runner.send('Ping');
+  assert.equal(r.nativeSessionId, 'conv-7');
+  assert.equal(r.text, 'OK');
   runner.stop();
 });
 

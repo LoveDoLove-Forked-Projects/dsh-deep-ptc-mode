@@ -1,5 +1,19 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.5 · 2026-12-11
+
+- **单元测试**：Windows（Node 24）主包 521 项全部通过（0 跳过，新增 11 项）：
+  - `test/deep-group-platform.test.mjs`（10 项）：Codex 桌面版 MSIX 探测、Windows 注册表 PATH 命中自定义目录（D 盘 agy）、agy 官方默认目录、env > config > 自动探测优先级、macOS `path_helper`/Homebrew 与 POSIX 自定义 npm prefix、探测抛错时降级为不可用（绝不崩）、`augmentedPath` 去重合并、manager 缺失与探测抛错时路由优雅降级。
+  - `test/deep-group.test.mjs`（新增 1 项）：Antigravity runner 解析 agy 1.5 stream-json（`init`/`step_update.text_delta`/`result.response`）正确提取会话 id 与回复；并锁定 `--print=` 附着、`--mode` 无头、无 `--mcp-config`。
+- **检查**：`npm run check` 通过（客户端构建校验、记录 2.8.5 热更新导出与桥接、contract 快照、预设与 peer 依赖检查）；`npm run check:tui` 通过。
+- **虚拟 DSH 实测**：以虚拟 DSH harness（模拟会话 + 真实探测/桥接/runner，不触碰真实 DSH）驱动真实二进制各跑一轮：Codex 命中 MSIX 桌面版 `codex.exe`、回复 "OK"、建立 thread；Antigravity 经注册表 PATH 命中 `D:\agy\bin\agy.exe`、回复 "OK"、建立 conversation。
+- **未做 / 边界**：Claude 未实机实测（仅注入式单测）；macOS 未实跑（本机 Windows，以注入式单测覆盖 path_helper/Homebrew/posix 路径）。`tui/test/runtime.test.mjs` 在本 checkout 因包名自引用无法解析而失败，stash 掉本次改动后同样失败，属既有环境问题，与本次无关。
+
+- **Unit tests**: all 521 main tests passed on Windows (Node 24, 0 skipped, 11 new): 10 in `test/deep-group-platform.test.mjs` (Codex MSIX discovery, Windows registry PATH hitting a custom D-drive agy dir, the official agy default dir, env > config > auto-detect priority, macOS path_helper/Homebrew and POSIX custom npm prefix, exception-free degradation when probes throw, `augmentedPath` de-duplication, and graceful route degradation when the manager is missing or a probe throws) plus 1 in `test/deep-group.test.mjs` (Antigravity runner parsing agy 1.5 stream-json `init`/`step_update.text_delta`/`result.response`, and locking `--print=` attachment, headless `--mode`, no `--mcp-config`).
+- **Checks**: `npm run check` passed (client bundle check, 2.8.5 live-update exports & bridges, contract snapshots, preset & peer checks) and `npm run check:tui` passed.
+- **Virtual-DSH live run**: a virtual-DSH harness (simulated session + real detection/bridge/runners, no real DSH touched) drove the real binaries for one turn each: Codex hit the MSIX desktop `codex.exe`, replied "OK", established a thread; Antigravity hit `D:\agy\bin\agy.exe` via registry PATH, replied "OK", established a conversation.
+- **Not done / boundaries**: Claude was not real-run (injected unit tests only); macOS was not real-run (this host is Windows; path_helper/Homebrew/posix paths covered by injected unit tests). `tui/test/runtime.test.mjs` fails in this checkout because the package name self-reference does not resolve; it fails identically with these changes stashed, so it is a pre-existing environment issue unrelated to this release.
+
 ## 2.8.4 · 2026-12-10
 
 - **单元测试**：Windows（Node 24）主包 510 项全部通过（0 跳过，新增 9 项 `test/deep-group.test.mjs`）：

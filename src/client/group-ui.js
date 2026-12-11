@@ -430,7 +430,8 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
               h('span', { className: 'dpt-dg-cli-meta' },
                 row.awake
                   ? (row.status === 'running' ? t('agentRunning') : t('groupAwake'))
-                  : row.available ? t('groupInstalled') : (row.appOnly ? t('groupAppOnly') : t('groupNotFound'))))),
+                  : row.available ? t('groupInstalled') : (row.appOnly ? t('groupAppOnly') : t('groupNotFound'))),
+              row.available && row.path ? h('span', { className: 'dpt-dg-cli-meta', title: row.path }, `${t('groupDetectedSource')}: ${row.source || 'path'}`) : null)),
           h('div', { className: 'dpt-dg-cli-btns' },
             row.awake
               ? h(React.Fragment, null,

@@ -322,12 +322,64 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       hidden: tab !== id }, children);
   }
 
+  // Deep Group custom CLI paths: the persisted, highest-priority override for arbitrary install locations.
+  // Owns its own draft and save so a rejected write never hides the rest of the settings page.
+  function GroupCliPathsSection({ form, t }) {
+    const subscribe = React.useCallback(listener => form.subscribe(listener), [form]);
+    const read = React.useCallback(() => form.getSnapshot(), [form]);
+    const state = React.useSyncExternalStore(subscribe, read, read);
+    const [draft, setDraft] = React.useState({ codex: '', claude: '', antigravity: '' });
+    const [saving, setSaving] = React.useState(false);
+    const [message, setMessage] = React.useState('');
+    const [failed, setFailed] = React.useState(false);
+    const dirty = React.useRef(false);
+    const revision = React.useRef();
+    React.useEffect(() => {
+      if (!state.value || dirty.current) return;
+      const stored = state.value.groupCliPaths ?? {};
+      setDraft({ codex: stored.codex ?? '', claude: stored.claude ?? '', antigravity: stored.antigravity ?? '' });
+      revision.current = state.revision;
+    }, [state.value, state.revision]);
+    if (state.status !== 'ready') return null;
+    const disabled = !state.writable || saving;
+    const control = { width: '100%', padding: '8px 10px', borderRadius: '6px', color: 'inherit',
+      background: 'var(--dsw-alias-bg-base)', border: '1px solid var(--dsw-alias-border-l1)' };
+    async function save(event) {
+      event.preventDefault();
+      setSaving(true); setMessage(''); setFailed(false);
+      try {
+        const value = { codex: draft.codex.trim(), claude: draft.claude.trim(), antigravity: draft.antigravity.trim() };
+        const ok = await form.mutate([{ op: 'set', path: ['groupCliPaths'], value }], revision.current);
+        if (!ok) throw new Error('Configuration was rejected');
+        dirty.current = false;
+        revision.current = form.getSnapshot().revision;
+        setMessage('saved');
+      } catch {
+        revision.current = form.getSnapshot().revision;
+        setFailed(true); setMessage('failed');
+      } finally { setSaving(false); }
+    }
+    const field = (id, label) => h(React.Fragment, { key: id },
+      h('label', { htmlFor: 'dpt-group-path-' + id }, label),
+      h('input', { id: 'dpt-group-path-' + id, value: draft[id], disabled, style: control, placeholder: t('groupCliPathPlaceholder'),
+        onChange: event => { dirty.current = true; setMessage(''); setDraft(current => ({ ...current, [id]: event.target.value })); } }));
+    return h('section', { 'aria-label': t('groupCliPathsTitle') },
+      h('h3', null, t('groupCliPathsTitle')),
+      h('p', { className: 'dpt-side-note' }, t('groupCliPathsHint')),
+      h('form', { onSubmit: save, style: { display: 'grid', gap: '8px', maxWidth: '600px' } },
+        field('codex', 'Codex'), field('claude', 'Claude Code'), field('antigravity', 'Antigravity'),
+        !state.writable ? h('p', { role: 'status' }, t('readOnly')) : null,
+        message ? h('p', { role: failed ? 'alert' : 'status' }, t(message === 'saved' ? 'groupCliPathsSaved' : 'groupCliPathsFailed')) : null,
+        h('button', { type: 'submit', disabled, style: { justifySelf: 'start', padding: '7px 16px' } }, t(saving ? 'saving' : 'groupCliPathsSave'))));
+  }
+
   function BasicSettings({ form, t }) {
     return h(React.Fragment, null,
       h('section', { 'aria-label': t('environment') },
         form ? h(Card, { form, t }) : h('p', { className: 'dpt-side-note' }, t('readOnly'))),
       h('section', { 'aria-label': t('modesSection') }, h('h3', null, t('modesSection')),
         ...rows(form, t, [['creativeMode', 0], ['virtualDsh', 1], ['deepGroup', 0]])),
+      form ? h(GroupCliPathsSection, { form, t }) : null,
       h('section', { 'aria-label': t('soundSection') }, h('h3', null, t('soundSection')),
         ...rows(form, t, [['sounds', 0], ['notifySound', 1], ['notifyDone', 1]]),
         h(NotifyPopupRow, { form, t }),
