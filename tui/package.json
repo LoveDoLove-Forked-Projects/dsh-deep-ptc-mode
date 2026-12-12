@@ -1,7 +1,7 @@
 {
   "name": "dsh-deep-ptc-tui",
-  "version": "2.9.0-tui",
-  "description": "Deep PTC for dsh-TUI: the terminal parallel of dsh-deep-ptc-mode, with the task brief, project cards and decision cards in the side panel.",
+  "version": "2.9.1-tui",
+  "description": "Deep PTC for dsh-TUI. Review task changes, answer cards, pause or resume work, and track project rules and acceptance evidence from the terminal.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -25,7 +25,7 @@
     }
   },
   "dependencies": {
-    "dsh-deep-ptc-mode": "2.9.0",
+    "dsh-deep-ptc-mode": "2.9.1",
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "license": "MIT",
@@ -43,7 +43,7 @@
     "dsh-plugin",
     "dsh-tui",
     "terminal",
-    "task-brief",
+    "task-cards",
     "project-cards",
     "agent-preset",
     "deep-ptc"

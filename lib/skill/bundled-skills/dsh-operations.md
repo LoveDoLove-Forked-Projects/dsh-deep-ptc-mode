@@ -13,7 +13,15 @@ When the user asks how to use DeepSeek Harness, first tell apart what they want 
 - Plugin development: deep creative mode can be turned on from the side panel. For host details the official documentation does not cover (prompt cache cost, the SDK schema subset, slot render timing, testing the desktop app) read `deep-ptc-dsh-plugin-dev`; for testing a change in a virtual DSH read `deep-ptc-virtual-dsh-testing`. In a new conversation read the host's `cordis-plugin-development`; for editing a preset find `editing-cordis-compositions`, check YAML with `cordis-composition-reference`, and design tool descriptions with `agent-experience`. Check the actual interfaces you use through Cordis Inspect; mount a development build in a separate test instance. Installing or enabling a plugin in the real desktop app is a separate operation.
 - When troubleshooting, record the triggering action, the host and plugin versions, the target profile and the first relevant error. Read the specific component's diagnostics first; do not bring the whole conversation history or account files into context.
 
+### Skills tied to features
+
+Feature-managed skills follow the effective settings tree, including parent switches. They disappear from the model catalog when disabled. Use the current catalog instead of trying older names. Enabling a skill makes it available on demand. It does not load the full instructions into every prompt. The skill retention card at compaction only selects which already-loaded instructions stay.
+
 ### Cards: which wait for the user and which do not
+
+Use `deep-ptc-question-cards` for questions, `deep-ptc-task-cards` for scope and acceptance, `deep-ptc-sleep` for unattended work and `deep-ptc-group` for team decisions. Only server-mediated submissions confirm decisions. A chat interruption locks pending cards as unanswered. Reissue them after addressing the message. A cancellation receipt ends the task. Never restart it automatically.
+
+For a comparison the user can explore, show a display-only `ui_card` with an `explorer` block. Switching a view, moving a slider or filtering a table is local. None of those interactions wakes the model.
 
 When the main agent hands a task to a subagent, it states the goal, the scope and the acceptance criteria. A new subagent receives its task from the delegation prompt; to send a confirmed task card to an existing continuable subagent, use `task action=assign`. The subagent handles reversible details itself and reports only decisions that block the task to the main agent, which decides and sends back the confirmation.
 

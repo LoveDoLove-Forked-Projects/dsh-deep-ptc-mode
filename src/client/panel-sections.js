@@ -484,7 +484,9 @@ export function createPanelSections({ React, h, tf, commandCode, stripCode, comm
     const [error, setError] = React.useState();
     const access = { include: [], exclude: [], noChildren: false, ...(project?.access ?? {}) };
     const tree = accessTree(project?.family, access);
-    if (tree === undefined || typeof runProject !== 'function') return null;
+    if (tree === undefined || typeof runProject !== 'function') return h('div', { className: 'dpt-access' },
+      h('button', { type: 'button', className: 'dpt-access-head', disabled: true },
+        h('span', null, t('accessTitle')), h('span', { className: 'dpt-side-hint' }, t(project ? 'accessUnavailable' : 'loading'))));
     const atTop = up > tree.ancestors.length;
     const roots = atTop ? tree.top : [tree.ancestors[up - 1]];
     const canRaise = !atTop && (up < tree.ancestors.length || tree.top.length > 1);
@@ -594,7 +596,7 @@ export function createPanelSections({ React, h, tf, commandCode, stripCode, comm
   // One conversation's environment, subagents, jobs, outputs, SSH and tool state.
   // Deep sleep mode: the same switch and label row as Deep creative mode. Turning it on only arms the
   // mode; the model asks the batch and the user's confirmation starts the run.
-  function DeepSleepSection({ sessionId, useProjection, runSleep, t }) {
+  function DeepSleepSection({ sessionId, useProjection, runSleep, compact, t }) {
     const state = projectionValue(useProjection, 'deepPtcSleep');
     const [busy, setBusy] = React.useState(false);
     const [message, setMessage] = React.useState();
@@ -621,7 +623,8 @@ export function createPanelSections({ React, h, tf, commandCode, stripCode, comm
     return h('section', { className: 'dpt-side-section dpt-side-sleep', 'aria-label': t('sleepSection'), 'data-on': on ? '' : undefined },
       h('div', { className: 'dpt-side-label' }, h('span', null, t('sleepSection')),
         h(SkillSwitch, { on, label: t('sleepSection'), disabled: busy || !ready, onChange: next => { void toggle(next); } })),
-      h('p', { className: 'dpt-side-note' }, t('sleepHintOff')),
+      h('p', { className: 'dpt-side-note', title: compact ? t('sleepHintOff') : undefined },
+        t(compact ? (state?.phase === 'running' ? 'sleepRunning' : 'sleepNeedsConfirmation') : 'sleepHintOff')),
       message ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, message) : null);
   }
 

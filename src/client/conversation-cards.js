@@ -1,4 +1,4 @@
-export function createConversationCards({ React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard }) {
+export function createConversationCards({ lifecycle, React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in
@@ -57,8 +57,8 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
     }));
   }
 
-  function BarsBlock({ block }) {
-    const peak = Math.max(...block.items.map(item => item.value), 0) || 1;
+  function BarsBlock({ block, sharedPeak }) {
+    const peak = sharedPeak || Math.max(...block.items.map(item => item.value), 0) || 1;
     return h('figure', { style: { margin: 0 } }, caption(block.title, block.unit),
       h('ul', { className: 'dpt-cc-bars' }, ...block.items.map((item, index) => h('li', { key: index, title: `${item.label}: ${withUnit(item.value, block.unit)}` },
         h('span', { className: 'dpt-cc-bar-label' }, item.label),
@@ -149,10 +149,51 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
         item.value ? h('span', { className: 'dpt-cc-step-value' }, item.value) : null))));
   }
 
-  function TableBlock({ block }) {
-    return h('div', { className: 'dpt-cc-table-wrap' }, h('table', { className: 'dpt-cc-table' },
-      h('thead', null, h('tr', null, ...block.columns.map((column, index) => h('th', { key: index, scope: 'col' }, column)))),
-      h('tbody', null, ...block.rows.map((row, index) => h('tr', { key: index }, ...row.map((cell, column) => h('td', { key: column }, cell)))))));
+  function TableBlock({ block, explore, t }) {
+    const [filter, setFilter] = React.useState('');
+    const [sort, setSort] = React.useState(null);
+    const rows = block.rows.filter(row => row.some(cell => cell.toLowerCase().includes(filter.trim().toLowerCase())));
+    if (sort) rows.sort((a, b) => sort.direction * a[sort.index].localeCompare(b[sort.index], undefined, { numeric: true }));
+    const heading = (column, index) => {
+      const direction = sort?.index === index ? sort.direction : 0;
+      return h('th', { key: index, scope: 'col', 'aria-sort': direction ? (direction > 0 ? 'ascending' : 'descending') : undefined },
+        explore ? h('button', { type: 'button', onClick: () => setSort({ index, direction: direction === 1 ? -1 : 1 }) },
+          column, direction > 0 ? ' ↑' : direction < 0 ? ' ↓' : ' ↕') : column);
+    };
+    return h('div', { className: 'dpt-cc-table-wrap' },
+      explore ? h('input', { className: 'dpt-cc-input', type: 'search', value: filter, placeholder: t('exploreFilter'),
+        'aria-label': t('exploreFilter'), onChange: event => setFilter(event.target.value) }) : null,
+      h('table', { className: 'dpt-cc-table' },
+        h('thead', null, h('tr', null, ...block.columns.map(heading))),
+        h('tbody', null, ...rows.map((row, index) => h('tr', { key: index }, ...row.map((cell, column) => h('td', { key: column }, cell)))))),
+      !rows.length ? h('p', { role: 'status' }, t('exploreEmpty')) : null);
+  }
+
+  // A presentation has no seat in the decision ledger. Only a separate,
+  // explicit card action can send information or execute anything.
+  function ExplorerBlock({ block, t }) {
+    const [index, select] = React.useState(0);
+    const view = block.views[index] ?? block.views[0];
+    const label = block.title || t('explorePosition');
+    const viewBlock = (child, i) => {
+      // Corresponding bars keep one scale, even when the largest reading is on another page.
+      const sharedPeak = child.type === 'bars' ? Math.max(...block.views.flatMap(row => {
+        const peer = row.blocks[i];
+        return peer?.type === 'bars' && peer.unit === child.unit ? peer.items.map(item => item.value) : [];
+      })) : undefined;
+      return h(BLOCK_VIEWS[child.type], { key: i, block: child, t, explore: true, sharedPeak });
+    };
+    return h('section', { className: 'dpt-explorer', 'aria-label': label },
+      block.title ? h('div', { className: 'dpt-cc-cap' }, block.title) : null,
+      block.mode === 'slider'
+        ? h('label', { className: 'dpt-explore-range' }, h('span', null, view.label),
+          h('input', { type: 'range', min: 0, max: block.views.length - 1, step: 1, value: index,
+            'aria-label': label, 'aria-valuetext': view.label, onChange: event => select(Number(event.target.value)) }),
+          h('span', null, (index + 1) + ' / ' + block.views.length))
+        : h('div', { className: 'dpt-explore-tabs', role: 'group', 'aria-label': label },
+          ...block.views.map((row, i) => h('button', { type: 'button', key: i, 'aria-pressed': index === i, onClick: () => select(i) }, row.label))),
+      h('div', { key: index, className: 'dpt-explore-view', 'aria-live': 'polite' },
+        ...view.blocks.map(viewBlock)));
   }
 
   const TagsBlock = ({ block }) => h('div', { className: 'dpt-cc-tags' }, ...block.items.map((item, index) =>
@@ -212,7 +253,7 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
 
   const BLOCK_VIEWS = { stats: StatsBlock, rows: RowsBlock, progress: ProgressBlock, bars: BarsBlock, line: LineBlock,
     donut: DonutBlock, steps: StepsBlock, table: TableBlock, tags: TagsBlock, text: TextBlock, callout: CalloutBlock,
-    choice: ChoiceBlock, field: FieldBlock };
+    choice: ChoiceBlock, field: FieldBlock, explorer: ExplorerBlock };
   const INTERACTIVE = new Set(['choice', 'field']);
 
   // A block the client does not know (a newer server) is skipped rather than breaking the card.
@@ -249,19 +290,7 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
       .filter(name => !present(values[name]));
   }
 
-  // Whether a version waits for the user, and why one cannot take clicks: isWaiting() and
-  // archivedReason() in lib/interaction/ledger-state.mjs.
-  const waitsFor = card => (card.kind ?? 'card') === 'card' ? !!card.actions?.length : true;
-  const needsDecision = card => (card.phase === 'open' && !card.result && waitsFor(card)) || card.phase === 'stopping';
-  function archivedReason(state, version, latest) {
-    if (latest.get(version.id)?.rev !== version.rev) return 'superseded';
-    if (version.phase === 'dismissed') return 'dismissed';
-    if (version.phase === 'unanswered') return 'unanswered';
-    if (version.turn !== state.turn && !needsDecision(version)) return 'earlier-turn';
-    if (version.phase === 'stopping') return 'running';
-    if (version.phase !== 'open') return 'settled';
-    return undefined;
-  }
+  const { isWaiting: needsDecision, latestVersions, archivedReason, waiting } = lifecycle;
   const ARCHIVE_LABEL = { superseded: 'cardSuperseded', 'earlier-turn': 'cardArchived', unanswered: 'cardUnanswered' };
   const closeButton = (t, disabled, onClick) => h('button', { type: 'button', className: 'dpt-cc-close', disabled, 'aria-label': t('cardDismiss'), title: t('cardDismiss'), onClick },
     svg(14, [h('path', { key: 1, d: 'm4.5 4.5 7 7m0-7-7 7', ...stroke })]));
@@ -449,47 +478,32 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
   const versionKey = version => `${version.id}:${version.rev}`;
 
   // ---- Layout -----------------------------------------------------------------------------------
-  // How much room a card's content needs: 'wide' content keeps the full width, 'compact' content
-  // can share a row with one neighbour, 'tiny' content with two.
-  function cardFootprint(card) {
-    if ((card.kind ?? 'card') !== 'card') return 'wide';
-    const blocks = Array.isArray(card.blocks) ? card.blocks : [];
-    const count = block => Array.isArray(block.items) ? block.items.length : 0;
-    const wide = blocks.some(block => block.type === 'table' || (block.type === 'line' && (block.points?.length ?? 0) > 12)
-      || (block.type === 'choice' && (block.options?.length ?? 0) > 4) || (block.type === 'bars' && count(block) > 6)
-      || (block.type === 'steps' && count(block) > 6) || (block.type === 'stats' && count(block) > 4) || (block.type === 'rows' && count(block) > 6)
-      || (block.type === 'donut' && count(block) > 6) || ((block.type === 'text' || block.type === 'callout') && (block.text?.length ?? 0) > 280));
-    if (wide || blocks.length > 3 || (card.actions?.length ?? 0) > 3) return 'wide';
-    const tiny = blocks.length <= 1 && (card.actions?.length ?? 0) <= 1
-      && blocks.every(block => (block.type === 'stats' && count(block) <= 2) || (block.type === 'progress' && count(block) <= 1)
-        || (block.type === 'rows' && count(block) <= 2) || block.type === 'tags');
-    return tiny ? 'tiny' : 'compact';
+  // Pair consecutive displays in order. Decisions and explicit full widths
+  // break a row. A trailing unpaired card spans it. Width is handled by CSS.
+  function canPair(card) {
+    if ((card.kind ?? 'card') !== 'card' || card.actions?.length || card.size === 'full') return false;
+    if (card.size) return true;
+    const blocks = card.blocks ?? [];
+    return blocks.length <= 3 && !blocks.some(block =>
+      (block.type === 'table' && block.columns.length > 3) ||
+      (block.type === 'line' && block.points.length > 12) ||
+      (block.items?.length ?? 0) > 6 || (block.text?.length ?? 0) > 280);
   }
 
-  /**
-   * Widths for the cards of one turn, in order. Consecutive narrow cards share rows (two halves, or
-   * three thirds when all three are tiny); a narrow card with no partner takes the full width rather
-   * than leaving a gap. An explicit size is kept unless it would stand alone.
-   */
   function layoutSizes(cards) {
     const sizes = new Map();
-    let run = [];
-    const flush = () => {
-      if (run.length === 1) sizes.set(run[0], 'full');
-      else if (run.length === 3 && run.every(card => (card.size ?? (cardFootprint(card) === 'tiny' ? 'third' : 'half')) === 'third')) {
-        for (const card of run) sizes.set(card, 'third');
-      } else {
-        run.forEach((card, index) => sizes.set(card, index === run.length - 1 && run.length % 2 === 1 ? 'full' : 'half'));
+    for (let i = 0; i < cards.length;) {
+      const card = cards[i];
+      if (!canPair(card) || !cards[i + 1] || !canPair(cards[i + 1])) {
+        sizes.set(card, 'full');
+        i++;
+        continue;
       }
-      run = [];
-    };
-    for (const card of cards) {
-      const narrow = card.size === 'half' || card.size === 'third' || (card.size === undefined && cardFootprint(card) !== 'wide');
-      if (!narrow) { flush(); sizes.set(card, 'full'); continue; }
-      run.push(card);
-      if (run.length === 3) flush();
+      // Preserve intentionally authored legacy three-card groups.
+      const trio = cards[i + 2] && cards.slice(i, i + 3).every(row => row.size === 'third' && canPair(row));
+      const count = trio ? 3 : 2;
+      for (let n = 0; n < count; n++) sizes.set(cards[i++], trio ? 'third' : 'half');
     }
-    flush();
     return sizes;
   }
 
@@ -497,9 +511,6 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
   // Every pending card shows where it was posted, at once: no card waits hidden behind another, so a
   // decision left open further up (or by an interrupted turn) never holds the next one back.
   const KIND_VIEWS = { question: QuestionCard, 'task-ask': QuestionCard, 'task-confirm': TaskConfirmCard, 'task-adjust': TaskAdjustCard, 'sleep-confirm': SleepConfirmCard };
-  const SIDE_READONLY_KINDS = new Set(['task-confirm', 'task-adjust', 'task-ask', 'sleep-confirm']);
-  const isInherited = (state, version) => (state?.delegated || state?.side) && !(version.posted >= (state.own ?? Infinity));
-  const isSideBlocked = (state, version) => state?.side === true && SIDE_READONLY_KINDS.has(version.kind);
   const viewOf = version => KIND_VIEWS[version.kind] ?? CardView;
 
   /** Whether a version shows now: its feature takes effect. Question cards from older releases name their review. */
@@ -514,16 +525,12 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
     const features = useFeatures(form);
     const [busy, setBusy] = React.useState();
     const versions = state?.versions ?? [];
-    const latest = new Map(versions.map(version => [version.id, version]));
+    const latest = latestVersions(state);
     const here = versions.filter(version => String(version.anchor ?? version.rev) === anchor && shown(features, version));
     // A card shown again in the same group keeps its place in the grid with its newest state.
     const newest = new Map(here.map(version => [version.id, version]));
     const mine = here.filter(version => newest.get(version.id) === version);
-    const archivedFor = version => isInherited(state, version)
-      ? (state.side ? 'side-inherited' : 'subagent')
-      : isSideBlocked(state, version)
-        ? 'side-readonly'
-        : archivedReason(state, version, latest);
+    const archivedFor = version => archivedReason(state, version, latest);
     const keys = mine.filter(version => needsDecision(version) && !archivedFor(version))
       .map(version => 'card:' + version.id + ':' + version.rev);
     const ref = useCardReceipts(sessionId, typeof run === 'function' ? keys : []);
@@ -544,10 +551,7 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
 
   /** The cards that wait for the user now, newest versions only, oldest first (waiting() on the server). */
   function waitingVersions(state, features) {
-    const versions = state?.versions ?? [];
-    const latest = new Map(versions.map(version => [version.id, version]));
-    return [...latest.values()].filter(version => needsDecision(version) && shown(features, version)
-      && !isInherited(state, version) && !isSideBlocked(state, version)).sort((a, b) => a.rev - b.rev);
+    return waiting(state).filter(version => shown(features, version));
   }
 
   /** One version, live, outside its place in the chat (the waiting dock). */

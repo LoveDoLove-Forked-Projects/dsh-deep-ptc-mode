@@ -9,6 +9,7 @@ import { TASK_EVENT, blankTask, currentVersion, foldTask, records, taskStatus } 
 import { taskToolDefinition } from '../lib/tasks/task-tool.mjs';
 import { registerTaskHandlers } from '../lib/tasks/task-handlers.mjs';
 import { taskRuntime } from '../lib/tasks/task-tool.mjs';
+import { apply as applyTasks } from '../lib/tasks/task-context.mjs';
 import { installContinuation } from '../lib/tasks/continuation.mjs';
 import { SLEEP_EVENT, blankSleep, foldSleep, records as sleepRecords, runCap } from '../lib/sleep/sleep-state.mjs';
 import { SLEEP_CONFIRM } from '../lib/sleep/sleep-body.mjs';
@@ -53,6 +54,39 @@ function installed(c) {
   const off = registerTaskHandlers();
   return () => { off(); ledgerRuntime.store = prior.store; taskRuntime.api = prior.api; };
 }
+
+test('no draft and no confirmation cannot bypass the gate, and chat cannot approve the reissued task', async () => {
+  const c = conversation();
+  const handlers = [];
+  const ctx = { get() {}, effect() {}, on(name, fn) { if (name === 'tools/pre-execute') handlers.push(fn); },
+    plugin: () => ({ await: async () => {} }) };
+  await applyTasks(ctx);
+  const restore = installed(c);
+  const run = (name, args = {}) => handlers.reduceRight((next, handler) =>
+    () => handler({ agent: c.agent, name, arguments: args }, next), () => ({ kind: 'allow' }))().kind;
+  try {
+    c.say('Check CSV');
+    assert.equal(run('read'), 'allow');
+    assert.equal(run('bash'), 'deny');
+    assert.equal(run('cua', { method: 'click' }), 'deny');
+    assert.equal(run('task', { action: 'assign' }), 'deny');
+    await c.call({ action: 'file', items: [{ section: 'goal', text: 'Check CSV', quote: 'Check CSV' },
+      { section: 'acceptance', text: 'Report errors', inferred: true }] });
+    const a = await c.call({ action: 'propose' });
+    c.say('Yes, I confirm');
+    assert.equal((await c.answer(a.card, { decision: 'confirm' })).kind, 'error');
+    assert.equal(taskStatus(c.task()), 'pending');
+    assert.equal(run('write'), 'deny');
+    const b = await c.call({ action: 'propose' });
+    assert.equal((await c.answer(b.card, { decision: 'confirm' })).kind, 'success');
+    assert.equal(run('write'), 'allow');
+    await assert.rejects(c.call({ action: 'progress', done: [{ id: 'G1' }] }), /evidence/u);
+    await assert.rejects(c.call({ action: 'complete', verdicts: ['G1','A1'].map(id => ({ id, pass: true })) }), /evidence/u);
+    c.say('What time is it?');
+    assert.equal(run('bash'), 'deny');
+    await assert.rejects(c.call({ action: 'complete' }), /Confirm/u);
+  } finally { restore(); }
+});
 
 test('a task card goes from the user\'s words to a confirmed card, survives a revision, and closes only with every check passed', async () => {
   const c = conversation();
@@ -277,14 +311,17 @@ test('adjusting a confirmed task skips retired quotes, rejects leaving no goals,
   } finally { restore(); }
 });
 
-test('deep sleep aligns its task version on mid-run adjustment and respects the feature tree switch', async () => {
+test('deep sleep requires fresh approval after adjustment and respects the feature tree switch', async () => {
   let state = blankSleep();
   state = foldSleep(state, { type: SLEEP_EVENT, data: sleepRecords.toggle(true, 1) });
   state = foldSleep(state, { type: SLEEP_EVENT, data: sleepRecords.start({ task: 1, rounds: 10, from: 4, at: 2 }) });
   assert.equal(runCap(state), 14);
   state = foldSleep(state, { type: TASK_EVENT, data: records.confirm([{ id: 'G1', section: 'goal', text: 'updated' }], 'adjust') });
-  assert.equal(state.task, 2);
-  assert.equal(runCap(state), 10, 'after task.rounds resets to 0, runCap tracks the budget without stale from');
+  assert.equal(state.phase, 'idle');
+  assert.equal(state.ended, 'changed');
+  assert.equal(runCap(state), undefined);
+  state = foldSleep(state, { type: SLEEP_EVENT, data: sleepRecords.start({ task: 2, rounds: 7, from: 0, at: 3 }) });
+  assert.equal(runCap(state), 7);
 
   let enabled = true;
   const hooks = new Map();

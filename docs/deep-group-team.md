@@ -2,7 +2,7 @@
 
 [中文](deep-group-team.zh.md)
 
-For Deep PTC 2.9.0 on DSH 0.3.0-rc.1 and later RC builds.
+For Deep PTC 2.9.1 on DSH 0.3.0-rc.1 and later RC builds.
 
 Open Team progress → Git repositories and worktrees, authorize a local repository by absolute path and bind an existing checkout to a member. An external process keeps its own working directory. Expand a Git delivery and enter a target branch or commit to run a trial merge or check ancestry. Neither action performs a merge. Verify each replacement delivery separately.
 

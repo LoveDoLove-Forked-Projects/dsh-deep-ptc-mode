@@ -106,7 +106,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
         req.settled = true;
         const latest = latestRef.current;
         const expectedHold = op === 'pause';
-        if (latest.sessionId === sessionId && latest.rev >= sentRev && (latest.hasHold === expectedHold || latest.rev > sentRev)) {
+        if (op === 'request-drop' || (latest.sessionId === sessionId && latest.rev >= sentRev && (latest.hasHold === expectedHold || latest.rev > sentRev))) {
           lockRef.current = null;
           setPending(null);
         }
@@ -130,7 +130,17 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     return null;
   }
 
-  function controlActionButton({ exec, pending, sendControl, canControl, t }) {
+  function controlActionButton(props) {
+    const { exec, pending, sendControl, canControl, t } = props;
+    const control = pauseOrResume(props);
+    if (!canControl || !exec.inForce) return control;
+    return h(React.Fragment, null, control, h('button', {
+      type: 'button', className: 'dpt-btn', 'data-dpt-task-op': 'request-drop',
+      disabled: Boolean(pending), onClick: () => { void sendControl('request-drop'); },
+    }, t('taskCancelBtn')));
+  }
+
+  function pauseOrResume({ exec, pending, sendControl, canControl, t }) {
     if (!canControl || exec.isSubagent || exec.isSide) return null;
     if (exec.hasHold) {
       const blocked = exec.needsReconfirm || exec.waitingCount > 0;
@@ -199,7 +209,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     if (exec.isSide) return null;
     const status = state?.status;
     if (!features.effective('taskSystem') || (status !== 'confirmed' && status !== 'was-confirmed' && !exec.hasHold)) return null;
-    const items = liveItems(state);
+    const items = exec.inForce ? liveItems(state) : [];
     const progress = checks(items);
     const running = sleep?.phase === 'running' && !exec.hasHold && !exec.isStopped;
     const actionBtn = controlActionButton({ exec, pending, sendControl, canControl, t });
@@ -223,13 +233,16 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
         progress.total > 0 && h('span', { className: 'dpt-taskdock-progress', 'data-done': progress.done === progress.total ? '' : undefined },
           tf(t, 'taskChecks', progress)),
         h('span', { className: 'dpt-taskdock-chevron', 'aria-hidden': 'true' }, svg(14, [h('path', { key: 1, d: open ? 'm4 6 4 4 4-4' : 'm4 10 4-4 4 4', ...stroke })])))
-        : h('div', { className: 'dpt-taskdock-head', style: {cursor:'default'} }, t('taskTitle')),
+        : h('div', { className: 'dpt-taskdock-head', style: {cursor:'default'} }, t('sessionExecution')),
       (exec.execKind !== 'none' && (!exec.isSubagent || exec.hasHold || exec.isStopped)) || actionBtn
         ? h('div', { className: 'dpt-taskdock-ctl' },
           execBadge(exec, t),
           showWaitingAlso ? h('span', { className: 'dpt-taskdock-state', 'data-exec': 'waiting', role: 'status' }, t('taskExecWaiting')) : null,
           actionBtn)
         : null),
+    progress.total > 0 ? h('div', { className: 'dpt-task-meter', role: 'progressbar',
+      'aria-label': tf(t, 'taskChecks', progress), 'aria-valuenow': progress.done, 'aria-valuemin': 0, 'aria-valuemax': progress.total },
+      h('span', { style: { width: (100 * progress.done / progress.total) + '%' } })) : null,
     reason,
     error ? h('p', { className: 'dpt-taskdock-error', role: 'alert' }, error) : null,
     open && items.length ? h('div', { className: 'dpt-taskdock-body dpt-tb' }, h(ItemGroups, { items, t })) : null);
@@ -259,7 +272,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     },
     h('div', { className: 'dpt-task-ctrl-top' },
       h('span', { className: 'dpt-task-ctrl-title', title: state.title || '' },
-        state.current ? `${tf(t, 'taskVersion', { v: state.current })}${state.title ? ' · ' + state.title : ''}` : t('taskTitle')),
+        state.current ? `${tf(t, 'taskVersion', { v: state.current })}${state.title ? ' · ' + state.title : ''}` : t('sessionExecution')),
       h('div', { className: 'dpt-task-ctrl-actions' },
         execBadge(exec, t),
         showWaitingAlso ? h('span', { className: 'dpt-taskdock-state', 'data-exec': 'waiting', role: 'status' }, t('taskExecWaiting')) : null,

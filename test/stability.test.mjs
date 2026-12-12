@@ -39,7 +39,13 @@ async function duplicateAnswer() {
   const result = await Promise.all([submit('chat', 'a'), submit('mobile', 'b')]);
   assert.equal(result.filter(row => row.kind === 'success').length, 1);
   assert.equal(delivered.length, 1);
-  assert.deepEqual(JSON.parse(delivered[0]), latestOf(state, 'card').result.answers);
+  const [original, line] = delivered[0].split('\n');
+  const stored = latestOf(state, 'card').result;
+  assert.deepEqual(JSON.parse(original), stored.answers);
+  assert.ok(line.startsWith('[Deep PTC result] '));
+  assert.deepEqual(JSON.parse(line.slice('[Deep PTC result] '.length)), {
+    v: 1, kind: 'question', id: 'card', rev, via: stored.via, event: 'answered', answers: stored.answers,
+  });
 }
 
 async function groupDelivery() {

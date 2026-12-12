@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { catalogDigest, catalogEntries, catalogMessageOf, catalogSource, catalogText, readCatalogSource } from '../lib/skill/skill-catalog.mjs';
 import { createSkillStore, normalizeSkillStore } from '../lib/skill/skill-store.mjs';
+import { visibilityRuntime } from '../lib/skill/feature-skills.mjs';
+import { featureTree } from '../lib/core/features.mjs';
 import { installSkillManager } from '../lib/skill/skill-manager.mjs';
+import { apply as registerBundled } from '../lib/skill/bundled-skills.mjs';
 import { isModelInvocable, isSkillName, renderSkillContent } from '../lib/skill/skill-render.mjs';
 
 const temporary = () => mkdtempSync(join(tmpdir(), 'dpt-skills-'));
@@ -77,6 +80,52 @@ const sample = () => [
   { name: 'secret-notes', description: 'Private notes', provider: 'runtime', source: 'runtime', modelInvocable: true, userInvocable: true, content: '# secret' },
   { name: 'user-only', description: 'User gesture only', provider: 'runtime', source: 'runtime', modelInvocable: false, userInvocable: true, content: '# user' },
 ];
+
+test('optional design skills ship with summaries, load on demand and keep independent visibility', async t => {
+  const names = ['deep-ptc-clean-code', 'deep-ptc-code-video-3d'];
+  const skills = [];
+  registerBundled({ inject: (_, apply) => apply({ skills: { register: row => skills.push(row) } }) });
+  const prior = visibilityRuntime.features;
+  t.after(() => { visibilityRuntime.features = prior; });
+  visibilityRuntime.features = featureTree(() => false);
+  const host = setup({ skills });
+  const first = await host.preStep();
+  const catalog = catalogMessageOf(first.messages);
+  const tool = host.registered.get('skill');
+  const load = name => tool.execute({ name }, { agent: host.agent });
+  for (const name of names) {
+    const skill = skills.find(item => item.name === name);
+    assert.deepEqual(catalog.entries.find(row => row.name === name), { name, description: skill.description });
+    assert.equal(JSON.stringify(first.messages).includes(skill.content.split('\n')[0]), false);
+    assert.equal((await load(name)).content, skill.content);
+    host.store.setHidden(name, true);
+    await assert.rejects(load(name), /hidden/u);
+    assert.ok((await load(names.find(other => other !== name))).content);
+    const changed = catalogMessageOf((await host.preStep()).messages);
+    assert.equal(changed.entries.some(row => row.name === name), false);
+    host.store.setHidden(name, false);
+    assert.equal((await load(name)).content, skill.content);
+  }
+});
+
+test('feature changes reach the model catalog, explicit gesture and loader without a restart', async t => {
+  const name = 'deep-ptc-task-cards';
+  const host = setup({ skills: [{ ...sample()[0], name }], hidden: [name] });
+  const prior = visibilityRuntime.features;
+  t.after(() => { visibilityRuntime.features = prior; });
+  let enabled = true;
+  visibilityRuntime.features = featureTree(key => key === 'conversationCards' ? enabled : true);
+  const load = () => host.registered.get('skill').execute({ name }, { agent: host.agent });
+  assert.equal((await load()).name, name);
+  assert.match(JSON.stringify(await host.preStep()), /deep-ptc-task-cards/u);
+  enabled = false;
+  await assert.rejects(load(), /hidden/u);
+  const step = await host.preStep([{ role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '/' + name }] }]);
+  assert.ok(!step.messages.some(message => message.source?.kind === 'skill-invocation'));
+  assert.deepEqual(catalogMessageOf(step.messages).entries, []);
+  enabled = true;
+  assert.equal((await load()).name, name);
+});
 
 test('historical skill reads preserve the original without activating it or bypassing visibility', async () => {
   const host = setup({ skills: sample(), hidden: ['secret-notes'] });

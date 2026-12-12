@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { builtinSkills, installSkillRoutes, SKILL_ROUTE_PREFIX } from '../lib/skill/skill-routes.mjs';
 import { createSkillStore } from '../lib/skill/skill-store.mjs';
+import { featureSkills, visibilityRuntime } from '../lib/skill/feature-skills.mjs';
+import { featureTree } from '../lib/core/features.mjs';
 
 function setup({ agents = [], skills = [], store = createSkillStore({ directory: mkdtempSync(join(tmpdir(), 'dpt-skill-routes-')) }) } = {}) {
   let registered;
@@ -45,6 +47,37 @@ test('the built-in fallback lists the plugin skills once each', () => {
   assert.ok(names.includes('deep-ptc-project-cards'));
   assert.ok(names.includes('deep-ptc-dsh-operations'));
   assert.equal(rows.find(row => row.name === 'deep-ptc-cards').source, 'plugin');
+});
+
+test('managed skills follow the feature tree in both directions and cannot be overridden through the route', async t => {
+  const { registered, store } = setup();
+  store.setHidden('deep-ptc-task-cards', true);
+  store.setHidden('other', true);
+  const settings = {};
+  const prev = visibilityRuntime.features;
+  t.after(() => { visibilityRuntime.features = prev; });
+  visibilityRuntime.features = featureTree(name => settings[name]);
+  const list = async () => JSON.parse((await call(registered, 'GET', SKILL_ROUTE_PREFIX + '/list')).body).skills;
+  const all = await list();
+  for (const [name, feature] of Object.entries(featureSkills)) {
+    const row = all.find(item => item.name === name);
+    assert.equal(row.feature, feature);
+    assert.equal(row.locked, true);
+    assert.equal(row.hidden, false);
+  }
+  const change = hidden => call(registered, 'POST', SKILL_ROUTE_PREFIX + '/set', { name: 'deep-ptc-task-cards', hidden });
+  assert.equal((await change(true)).statusCode, 409);
+  settings.questionCards = false;
+  const off = (await list()).filter(row => row.hidden).map(row => row.name).sort();
+  assert.deepEqual(off, ['deep-ptc-question-cards', 'deep-ptc-sleep', 'deep-ptc-task-cards']);
+  assert.equal((await change(false)).statusCode, 409);
+  assert.throws(() => store.setHidden('deep-ptc-task-cards', false), /managed/u);
+  settings.questionCards = true;
+  assert.deepEqual(store.hidden(), ['other']);
+  settings.creativeMode = false;
+  assert.ok(store.hidden().includes('deep-ptc-virtual-dsh-testing'));
+  assert.ok(store.hidden().includes('deep-ptc-dsh-plugin-dev'));
+  assert.ok(!store.hidden().includes('deep-ptc-frontend-design'));
 });
 
 test('the route lists the fallback, saves a switch and lists it again', async () => {
