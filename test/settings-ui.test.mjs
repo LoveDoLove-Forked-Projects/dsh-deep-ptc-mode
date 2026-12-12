@@ -194,12 +194,39 @@ test('a stale draft keeps its original revision fence when another window update
   assert.equal(fixture.writes[0].revision, 4);
   await act(async () => { view.unmount(); });
 });
+test('optional bundled skills are searchable by their translated summary and have independent controls', async () => {
+  const skills = ['deep-ptc-clean-code', 'deep-ptc-code-video-3d', 'a', 'b', 'c', 'd', 'e'].map(name =>
+    ({ name, source: 'plugin', modelInvocable: true, hidden: false, description: 'English catalog description' }));
+  const writes = [];
+  const fetch = async (url, init) => {
+    if (init?.body) writes.push(JSON.parse(init.body));
+    return { ok: true, json: async () => ({ origin: 'live', skills }) };
+  };
+  const entries = new Map([['settings.section', []]]);
+  setup('win32', 'zh', entries, { fetch });
+  const entry = entries.get('settings.section').find(row => row.options.id === 'deep-ptc');
+  let view;
+  await act(async () => { view = Renderer.create(React.createElement(entry.component, {})); });
+  try {
+    const search = value => act(async () => view.root.findByProps({ className: 'dpt-skill-filter' }).props.onChange({ target: { value } }));
+    const toggle = name => view.root.findByProps({ role: 'switch', 'aria-label': name });
+    await search('镜头运动');
+    assert.equal(view.root.findAllByProps({ className: 'dpt-skill-row' }).length, 1);
+    const video = toggle('deep-ptc-code-video-3d');
+    assert.equal(video.props.disabled, false);
+    await act(async () => video.props.onClick());
+    assert.deepEqual(writes, [{ name: 'deep-ptc-code-video-3d', hidden: true }]);
+    await search('重构');
+    assert.equal(toggle('deep-ptc-clean-code').props['aria-checked'], true);
+  } finally { await act(async () => view.unmount()); }
+});
+
 test('the skill manager lists skills and switches model visibility', async () => {
   const calls = [];
   const fetch = async (url, init = {}) => {
     calls.push({ url, init });
     if (url === '/deep-ptc/skills/list') return { ok: true, json: async () => ({ origin: 'live', skills: [
-      { name: 'deep-ptc-cards', description: 'Cards for results', source: 'plugin', modelInvocable: true, hidden: false },
+      { name: 'deep-ptc-cards', description: 'Cards for results', feature: 'conversationCards', locked: true, source: 'plugin', modelInvocable: true, hidden: false },
       { name: 'dsh-doc', description: 'DSH documentation', source: 'bundled', modelInvocable: true, hidden: true },
       { name: 'user-gesture-only', description: 'Only the user can invoke it', source: 'runtime', modelInvocable: false, hidden: false },
     ] }) };
@@ -223,6 +250,16 @@ test('the skill manager lists skills and switches model visibility', async () =>
     const doc = switches.find(node => node.props['aria-label'] === 'dsh-doc');
     const cards = switches.find(node => node.props['aria-label'] === 'deep-ptc-cards');
     assert.equal(doc.props['aria-checked'], false, 'a hidden skill starts off');
+    assert.equal(cards.props['aria-checked'], true);
+    assert.equal(cards.props.disabled, true);
+    await act(async () => { fixture.setSnapshot({ status: 'ready', revision: 5, writable: true,
+      value: { hostPlatform: 'win32', conversationCards: false } }); });
+    assert.equal(cards.props['aria-checked'], false);
+    assert.equal(cards.props.disabled, true);
+    await act(async () => { cards.props.onClick(); });
+    assert.equal(calls.filter(call => call.url.endsWith('/set')).length, 0);
+    await act(async () => { fixture.setSnapshot({ status: 'ready', revision: 6, writable: true,
+      value: { hostPlatform: 'win32', conversationCards: true } }); });
     assert.equal(cards.props['aria-checked'], true);
     await act(async () => { doc.props.onClick(); });
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });

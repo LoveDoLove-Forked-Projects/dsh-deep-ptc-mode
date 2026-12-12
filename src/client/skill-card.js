@@ -9,9 +9,10 @@ export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projec
 
   // Deep PTC's own skills carry a summary in the display language; other skills show the catalog text.
   function skillSummary(row, t) {
+    if (!row.name.startsWith('deep-ptc-')) return row.description ?? '';
     const key = 'skillDesc:' + row.name;
     const localized = t(key);
-    return typeof localized === 'string' && localized !== '' && localized !== key ? localized : row.description;
+    return typeof localized === 'string' && localized !== '' && localized !== key ? localized : row.description ?? '';
   }
 
   function SkillCard({ sessionId, state, setSkill, setAll, decide, t }) {
@@ -83,5 +84,5 @@ export function createSkillCard({ React, h, tf, commandText, SkillSwitch, projec
     return execute(sessionId, `/${SKILL_COMMAND_NAME} ` + JSON.stringify(payload), []);
   }
 
-  return { SkillDock, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand };
+  return { SkillDock, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand, skillSummary };
 }

@@ -52,7 +52,13 @@ test('a released skill leaves a marker in place; a kept one stays untouched', as
   const id = t.get().decision.id;
   t.set(applySkillCommand(applySkillCommand(t.get(), JSON.stringify({ action: 'set', name: 'office', enabled: false })), JSON.stringify({ action: 'decide', id })));
   await pending;
-  assert.equal(t.calls.length, 1);
+  assert.equal(t.calls.length, 2, 'one release marker and one confirmed selection receipt');
+  assert.equal(t.calls[1].type, 'user/message');
+  assert.equal(t.calls[1].data.source.kind, 'deep-ptc-skill-decision');
+  const line = t.calls[1].data.content[0].text.split('\n')[1];
+  assert.deepEqual(JSON.parse(line.slice('[Deep PTC result] '.length)), {
+    v: 1, kind: 'skill-retention', id, event: 'confirmed', via: 'dock', kept: ['pdf'], released: ['office'],
+  });
   assert.equal(t.calls[0].type, 'tool/result');
   assert.ok(t.calls[0].data.message.content[0].text.startsWith(SKILL_DISABLED_MARK));
   assert.match(t.calls[0].data.message.content[0].text, /ref=s2/u);

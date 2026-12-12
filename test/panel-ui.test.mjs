@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
+import { createCastPanel } from '../src/client/cast-panel.js';
 
 // Values built inside the vm realm are compared as plain JSON.
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -26,7 +27,7 @@ function fakeDocument() {
 }
 
 function fixture({ snapshot, mutate = async () => true, outcome = { ok: true, value: { commandId: 'c', result: { kind: 'success' } } },
-  storage = new Map(), browser = {}, activeEffects = false, jobsService, localeId, sidebar, betterSidebar } = {}) {
+  storage = new Map(), browser = {}, activeEffects = false, jobsService, localeId, sidebar, betterSidebar, activities } = {}) {
   let plugin;
   const document = browser.document ?? fakeDocument();
   const slots = new Map();
@@ -73,11 +74,13 @@ function fixture({ snapshot, mutate = async () => true, outcome = { ok: true, va
       if (label === undefined || label.endsWith('sidebar tab type')) callback();
       if (activeEffects && label?.endsWith(': active session')) effects.push(callback());
     },
-    get: name => name === 'jobs' ? jobsService : name === 'sidebarRight' ? sidebar : undefined,
+    get: name => name === 'jobs' ? jobsService : name === 'sidebarRight' ? sidebar :
+      name === 'sessionPanelActivities' ? { registeredActivities: activities } : undefined,
     configForms: { get: () => form, whileServed: (_, callback) => callback() },
     remote: { commands: { async execute(...args) { calls.push(args); return outcome; } } },
     sidebarRightTabs: { register(definition) { tabTypes.push(definition); return () => {}; } },
     slots: { inject: (name, callback) => callback(),
+      entriesOfSlot: name => [...slots.values()].filter(row => row.slot.name === name).map(row => ({ options: row.slot })),
       register: (slot, render) => { slots.set(`${slot.name}#${slot.id ?? slot.key}`, { slot, render }); return () => {}; } },
   };
   if (betterSidebar) ctx.betterSidebar = betterSidebar;
@@ -93,6 +96,66 @@ const windows = (value = {}) => ({ status: 'ready', writable: true, revision: 7,
   shellChoices: [{ id: 'pwsh-7', label: 'PowerShell 7', path: 'C:/pwsh.exe', family: 'powershell' }],
   sshClient: 'C:\\Windows\\System32\\OpenSSH\\ssh.exe', sshHosts: [], ...value } });
 const noTools = { v: 1, epoch: 0, blocked: [], report: null };
+
+test('native session panel owns only missing sections and preserves the virtual DSH controls for this session', async () => {
+  const rows = [{ id: 'background-jobs' }, { id: 'subagents' }];
+  const opened = [];
+  const status = { state: 'running', url: 'http://127.0.0.1:49100/' };
+  const f = fixture({ snapshot: windows(), activities: { getSnapshot: () => rows },
+    sidebar: { openTab: (...args) => opened.push(args) },
+    outcome: { ok: true, value: { result: { kind: 'success', text: '[dpt:virtual] ' + JSON.stringify(status) } } } });
+  const entry = f.slots.get('conversation.session.panel.section#deep-ptc');
+  const creative = { on: true, subagent: false };
+  await withPanel(f, { entry, creative }, async view => {
+    const keys = view.root.findAllByProps({ className: 'dpt-sortable' }).map(n => n.props['data-key']);
+    assert.deepEqual(keys, ['environment', 'sleep', 'creative', 'project', 'outputs', 'ssh', 'tools']);
+    for (const label of ['projectPanelGuideFirst', 'accessTitle', 'virtualOpen', 'virtualStop']) assert.ok(text(view).includes(label), label);
+    const click = label => act(async () => { view.root.findByProps({ children: label }).props.onClick(); });
+    await click('virtualOpen');
+    assert.equal(opened[0][1].params.url, status.url);
+    await click('virtualStop');
+    assert.equal(f.calls.at(-1)[0], 'deep');
+    assert.equal(f.calls.at(-1)[1], '/deep-ptc-virtual-dsh {"op":"stop"}');
+  });
+  await withPanel(f, { entry, preset: 'ptc' }, async view => assert.equal(view.toJSON(), null));
+  const off = fixture({ snapshot: windows({ virtualDsh: false }) });
+  await withPanel(off, { entry: off.slots.get('conversation.session.panel.section#deep-ptc'), creative }, async view => {
+    assert.ok(text(view).includes('creativeSwitch'));
+    assert.equal(off.calls.length, 0);
+    assert.ok(!text(view).includes('virtualStart'));
+  });
+});
+
+test('App Cast uses a single overlay for the visible session and restores it on float, switch or capture end', async () => {
+  let captures = [], shadow, notify;
+  const windows = { getSnapshot: () => captures, subscribe(fn) { notify = fn; return () => {}; } };
+  const official = { options: { id: 'app-cast' }, locale: 'appCast', component: () => null, inject: () => ({ hooks: { windows } }) };
+  const slots = { entries: () => [official], subscribe: () => () => {}, register(spec, render) {
+    assert.equal(shadow, undefined);
+    shadow = { spec, render };
+    return () => { shadow = undefined; };
+  } };
+  const Cast = createCastPanel({ React, h: React.createElement, ReactDOM: { createPortal: child => child }, projectionValue: use => use() });
+  const render = sessionId => React.createElement(Cast, { slots, sessionId, t: x => x, useProjection: () => 'deep-ptc', mounted: { getSnapshot: () => 'a' } });
+  let view;
+  await act(async () => { view = Renderer.create(render('a'), { createNodeMock: () => ({}) }); });
+  assert.equal(view.toJSON(), null);
+  await act(async () => { captures = [{ id: 1 }]; notify(); });
+  assert.equal(shadow.spec.inject, official.inject);
+  assert.equal(shadow.render({}).type, official.component);
+  await act(async () => view.root.findByType('button').props.onClick());
+  assert.equal(shadow, undefined);
+  await act(async () => view.root.findByType('button').props.onClick());
+  assert.ok(shadow);
+  await act(async () => view.update(render('b')));
+  assert.equal(shadow, undefined);
+  await act(async () => view.update(render('a')));
+  assert.ok(shadow);
+  await act(async () => { captures = []; notify(); });
+  assert.equal(shadow, undefined);
+  assert.equal(view.toJSON(), null);
+  await act(async () => view.unmount());
+});
 
 // Render one conversation's Deep PTC panel (or its capsule) and unmount it even when an assertion
 // fails, so timers never keep the process alive.

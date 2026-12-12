@@ -21,6 +21,7 @@ function ledger() {
   const store = {
     enabled: () => true,
     read: () => state,
+    emit(type, data, extra = {}) { state = foldLedger(state, { type, seq: ++seq, data, ...extra }); },
     async append(_session, record) { state = foldLedger(state, { type: LEDGER_EVENT, seq: ++seq, data: record }); },
     async post(_session, id, body, extra = {}) {
       await store.append(session, records.show(state, id, body, extra));
@@ -149,6 +150,53 @@ function gateHarness({ applies = () => true } = {}) {
 }
 
 const msg = (kind, text = kind) => ({ id: text, source: { kind }, content: [{ type: 'text', text }] });
+
+test('chat locks A immediately; the reissued A owns one decision even after replay and late clicks', async () => {
+  const store = ledger();
+  const first = (await store.post(session, 'A', question)).version;
+  await store.post(session, 'output', display);
+  for (const kind of ['job', SYSTEM_SOURCE, 'agent-message', CARD_SOURCE]) store.emit('user/message', msg(kind));
+  assert.equal(waiting(store.read()).length, 1);
+  store.emit('user/message', msg('user', 'I choose B'));
+  assert.equal(waiting(store.read()).length, 0);
+  const locked = latestOf(store.read(), 'A');
+  assert.equal(locked.phase, UNANSWERED);
+  assert.equal(locked.result, undefined);
+  assert.equal(latestOf(store.read(), 'output').phase, 'open');
+  const second = (await store.post(session, 'A', question)).version;
+  assert.equal(archivedReason(store.read(), locked), 'unanswered');
+  assert.equal(store.read().interruption, undefined);
+  const answer = (rev, action = 'answer') => act({}, { agent: { session },
+    rawInput: JSON.stringify({ id: 'A', rev, action, answers: { q: 'b' }, via: 'chat', sessionId: session.id }) }, store);
+  for (const op of ['answer', 'dismiss']) assert.equal((await answer(first.rev, op)).kind, 'error');
+  assert.deepEqual(waiting(store.read()).map(x => x.rev), [second.rev]);
+  assert.equal((await answer(second.rev)).kind, 'success');
+  assert.equal((await answer(second.rev)).kind, 'error');
+  assert.equal(latestOf(store.read(), 'A').phase, ANSWERED);
+  assert.deepEqual(waiting(JSON.parse(JSON.stringify(store.read()))), []);
+});
+
+test('an unrelated message retires all open choices but never a running action; identical titles remain independent', async () => {
+  const store = ledger();
+  for (const id of ['A', 'B']) await store.post(session, id, question);
+  const run = (await store.post(session, 'job', buttons)).version;
+  await store.append(session, records.phase(run, 'stopping'));
+  store.emit('user/message', msg('user', 'What time is it?'));
+  assert.deepEqual(store.read().interruption.cards.map(c => c.id), ['A', 'B']);
+  assert.deepEqual(waiting(store.read()).map(c => c.id), ['job']);
+  await store.append(session, records.phase(run, 'stopped'));
+  const a = (await store.post(session, 'A', question)).version;
+  await store.post(session, 'B', question);
+  await store.append(session, records.phase(a, ANSWERED, { answers: { q: 'a' } }));
+  assert.deepEqual(waiting(store.read()).map(c => c.id), ['B']);
+});
+
+test('a preassembled batch delivers user input before notices without changing order within a source', async () => {
+  const g = gateHarness();
+  g.set(true);
+  const result = await g.step([msg('user','first'), msg('job'), msg('user','second'), msg('schedule')]);
+  assert.deepEqual(result.messages.map(m => m.id), ['first', 'second', 'job', 'schedule']);
+});
 
 test('the gate holds a step while a card waits, until the user writes; their message goes first', async () => {
   const g = gateHarness();

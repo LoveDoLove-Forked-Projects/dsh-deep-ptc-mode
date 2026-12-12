@@ -1,7 +1,7 @@
 // Settings → Deep PTC: the plugin manager card, and the settings page's three modules (basic, skills,
 // cards) with their sections: environment card, notices, appearance, capsule and panel placement,
 // diagnostics, the skill list and the card switches.
-export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement }) {
+export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement }) {
   function Card({ view, form, t }) {
     const subscribe = React.useCallback(listener => form.subscribe(listener), [form]);
     const read = React.useCallback(() => form.getSnapshot(), [form]);
@@ -239,7 +239,8 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
     return t('skillSourceOther');
   }
 
-  function SkillsSettingsSection({ t }) {
+  function SkillsSettingsSection({ form, t }) {
+    const features = useFeatures(form);
     const [rows, setRows] = React.useState(null);
     const [origin, setOrigin] = React.useState('builtin');
     const [failed, setFailed] = React.useState(false);
@@ -259,20 +260,24 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       return () => { live = false; };
     }, []);
     async function toggle(row) {
+      if (row.locked) return;
       setBusy(row.name);
       setFailed(false);
       try {
         const response = await fetch(SKILLS_API + '/set', { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ name: row.name, hidden: row.hidden !== true }) });
         if (!response.ok) throw new Error('save failed');
-        setRows(current => (current ?? []).map(candidate => candidate.name === row.name ? { ...candidate, hidden: row.hidden !== true } : candidate));
+        setRows(current => (current ?? []).map(candidate => candidate.name === row.name
+          ? { ...candidate, hidden: !row.hidden } : candidate));
       } catch { setFailed(true); }
       finally { setBusy(''); }
     }
     if (rows === null) return h('p', { className: 'dpt-side-note' }, failed ? t('skillsFailed') : t('skillsLoading'));
     const needle = query.trim().toLowerCase();
-    const shown = rows.filter(row => needle === '' || row.name.toLowerCase().includes(needle)
-      || String(row.description ?? '').toLowerCase().includes(needle));
+    const shown = rows.map(row => row.feature ? { ...row, locked: true, hidden: !features.effective(row.feature) } : row)
+      .filter(row => needle === '' || row.name.toLowerCase().includes(needle)
+      || String(row.description ?? '').toLowerCase().includes(needle)
+      || skillSummary(row, t).toLowerCase().includes(needle));
     return h(React.Fragment, null,
       h('p', { className: 'dpt-side-note' }, t('skillsHint'), origin === 'builtin' ? ' ' + t('skillsOriginBuiltin') : ''),
       rows.length > 6 ? h('input', { className: 'dpt-skill-filter', type: 'search', value: query, placeholder: t('skillsFilter'),
@@ -282,9 +287,11 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
         h('div', { className: 'dpt-skill-main' },
           h('div', { className: 'dpt-skill-name' }, h('code', null, row.name),
             h('span', { className: 'dpt-skill-source' }, skillSourceLabel(row.source, t)),
+            row.locked ? h('span', { className: 'dpt-skill-required' },
+              tf(t, row.hidden ? 'featureSkillOff' : 'featureSkillRequired', { feature: t(FEATURE_LABELS[row.feature][0]) })) : null,
             row.modelInvocable === false ? h('span', { className: 'dpt-skill-source' }, t('skillsUserOnly')) : null),
-          row.description ? h('p', { className: 'dpt-skill-desc' }, row.description) : null),
-        h(SkillSwitch, { on: row.hidden !== true, label: row.name, disabled: busy === row.name, onChange: () => { void toggle(row); } })))),
+          row.description ? h('p', { className: 'dpt-skill-desc' }, skillSummary(row, t)) : null),
+        h(SkillSwitch, { on: row.hidden !== true, label: row.name, disabled: row.locked || busy === row.name, onChange: () => { void toggle(row); } })))),
       failed ? h('p', { className: 'dpt-side-note', role: 'alert' }, t('skillsFailed')) : null,
       h('p', { className: 'dpt-side-note' }, t('skillsHiddenNote')));
   }
@@ -394,7 +401,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
     return h('div', { className: 'dpt-settings' },
       h(SettingsTabs, { tab, onChange: setTab, t }),
       h(SettingsPanel, { id: 'basic', tab }, h(BasicSettings, { form, t })),
-      h(SettingsPanel, { id: 'skills', tab }, h(SkillsSettingsSection, { t })),
+      h(SettingsPanel, { id: 'skills', tab }, h(SkillsSettingsSection, { form, t })),
       h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })));
   }
 

@@ -10,5 +10,6 @@
   "sleepRuntime": "sleep/sleep-context.mjs",
   "taskRuntime": "tasks/task-tool.mjs",
   "teamRuntime": "team/team-context.mjs",
-  "virtualRuntime": "creative/virtual-dsh.mjs"
+  "virtualRuntime": "creative/virtual-dsh.mjs",
+  "visibilityRuntime": "skill/feature-skills.mjs"
 }

@@ -1,16 +1,22 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.9.0** / TUI **2.9.0-tui**
+[中文](README.zh.md) · MIT · [Desktop and web 2.9.1](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.1) · [Terminal 2.9.1-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.1-tui)
 
-[Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
+Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.9.0) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.9.0-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.1/tui/README.md)
 
+## Using 2.9.1
 
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@2.9.1` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@2.9.1-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
-Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task system first asks what is unclear, then files the goals, requirements and acceptance checks in your messages as numbered items with your own words, and the model starts changing things only after you confirm. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Dropping, changing or adding work mid-way goes through an adjustment card with old and new side by side, and applies when you confirm. While a card waits for you, the conversation waits too. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
+- **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
+- **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
+- **Explore results.** Consecutive display cards pair up on wide screens and stack on narrow ones. Switch tabs, scrub through scenarios, filter and sort tables locally. Submitting a decision sends a structured result to the model.
+- **Use the native session panel.** Choose the shell for new sessions, manage deep sleep and creative mode, open or stop virtual DSH, or set up project rules and their scope. The panel reuses host activity sections when available.
+- **Manage skills.** Nine of the 20 bundled skills follow their features. Manage the other 11 individually, including the new on-demand guides for readable code and for code-driven video and 3D modeling.
 
-The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+The TUI shares the task and card core and uses native terminal controls. The interactive displays, native session panel integration, task bar cancellation button and virtual DSH are desktop and web features.
 
 ## 2.9.0 · Deep Group team progress and Git handoff
 
@@ -268,7 +274,7 @@ The side panel returns to the 2.7.2 layout. Opening it removes obsolete entries 
 
 ## Changes in 2.5.6
 
-- **Skill management**: Settings → Deep PTC gains Skills, listing every skill from this plugin and from DSH with its source and a per-skill model-visibility switch. A hidden skill leaves the model catalog and the skill tool refuses it by name, while a typed /skill-name still loads it explicitly. The list is kept per profile and a change applies at once.
+- **Skill management.** Feature-owned skills follow their parent switches. Hide other skills independently. A user can explicitly invoke a manually hidden skill by name. Choose which loaded instructions to retain at compaction.
 - **A sturdier skill catalog**: Deep PTC now owns the model-visible catalog and the skill loader (the official row stays in the preset, disabled). Hiding does not depend on importing host modules while the preset mounts, and the catalog message is replaced only when its content changes.
 
 ## Changes in 2.5.5
@@ -439,15 +445,21 @@ The model posts cards in the chat transcript with the `ui_card` tool. Cards are 
 
 - **Display blocks**: `stats` tiles, `rows`, `progress`, `bars`, `line` (with a hover tooltip), `donut`, `steps` (checklist or timeline), `table`, `tags`, `text`, `callout`.
 - **Interactive blocks**: `choice` (single or multiple, with a preselected recommendation) and `field` (time, date or number).
-- **Layout**: cards form a grid, two side by side or three in a row, stacking in narrow windows. Display cards posted back to back in a turn with no reply text between them form one group and pair automatically; a half holds 4 stat tiles, 6 rows or 280 characters, while tables and long charts take the full width. `size` (full / half / third) sets a width explicitly. A card shown again keeps only its newest version in the group.
+- **Interactive displays** use an `explorer` with tabs or a discrete slider. Users can filter and sort its tables locally. Browsing does not submit a decision or wake the model.
+- **Layout** pairs consecutive display cards by default. Below 580 px of available card space they stack. A trailing unpaired card, a decision or an explicit full-width card gets its own row. Explicit legacy triples remain supported.
 - **Buttons**: `run` really runs on the host (deletes scheduled tasks, or runs one command in **your selected execution environment**); `reply` sends the user's choice to the model as their next message; a button can do both. Every button settles the card and shows the outcome, so a pressed button cannot be pressed again; when the action is needed again, the model posts a new card (`keep` is deprecated and ignored).
 - **Safety**: `{name}` placeholders in a command are filled only from times, dates, numbers and option values the card declared, so free text never reaches a shell; the server validates them again. Destructive buttons use the `danger` style.
-- **Model view**: answers and button choices reach the model as `[Card answer: id «title»]` followed by `question id = value «the words you saw»`; tool results carry no presentation fields such as size or tone.
+- **Model input** includes a server-generated `[Deep PTC result]` receipt for submitted decisions. A typed interruption locks pending revisions as unanswered. Confirm on the replacement card. Cancelling an idle task records its result in the next model input without restarting work.
 - **Design**: display, question, task and project cards share one shell (icon, kicker, title, status pill, footer), coloured by family: blue questions, green tasks, orange project cards. It follows the host's light and dark themes; the chart palette is validated for colour-vision deficiency and every value is printed, so colour never carries meaning alone. Interactive cards appear as soon as they are requested and all pending ones can be answered at once.
 
-Three card skills cover the interface (`deep-ptc-cards`), development templates (`deep-ptc-card-examples`), and project settings and proposals (`deep-ptc-project-cards`).
+Nine built-in skills follow their effective feature switches. The skill manager identifies each owner. Other skills keep their independent visibility settings. Visibility allows on-demand reading. Context retention is decided separately at compaction.
 
-Deep PTC sessions add eleven on-demand skills: DSH operations, local web testing, frontend design, interface visual design, primary-source research, Office delivery, scientific figures, Windows and WSL, DSH plugin development, virtual DSH testing and tool evaluation. Frontend design, visual design, primary-source research, Office delivery and scientific figures include a working HTML form, a light/dark variables and components page, a source passage locator, an Excel/Word report generator, and a measurement-to-SVG and card generator. The skill loader supplies the directory containing their examples.
+Two optional skills ship with the plugin. The model sees their names and summaries in the catalog by default and reads the instructions on demand. Each can be hidden independently in the skill manager, including when creative mode is off.
+
+- `deep-ptc-clean-code` guides design, refactoring and review, with a worked example of a stale reply and a shared decision rule.
+- `deep-ptc-code-video-3d` covers programmatic video, 3D modeling, composition, lighting, camera movement and render checks, with a six-second camera example.
+
+On-demand skills include DSH operations, local web testing, frontend design, interface visual design, primary-source research, Office delivery, scientific figures, Windows and WSL, DSH plugin development, virtual DSH testing and tool evaluation. Frontend design, visual design, primary-source research, Office delivery and scientific figures include a working HTML form, a light/dark variables and components page, a source passage locator, an Excel/Word report generator, and a measurement-to-SVG and card generator. The skill loader supplies the directory containing their examples.
 
 ## Project cards (1.9.9)
 
@@ -458,7 +470,7 @@ The project's standing rules and records, kept in `PROJECT-CARDS.md` at the work
   - **Setting cards** (R ids) are yours, grouped as stack and environment, code conventions, constraints, workflow, product and other. The model can only propose changes, which take effect once you approve them.
   - **Implemented features** (F): the model records verified behavior, its entry point and relevant checks. Before changing related code, it reads these entries and retests existing behavior affected by the change. Users can question records for the model to verify and correct.
   - **User requirements** (Q ids) record the lasting requirements you have stated, with their status (active / done / superseded). The model checks new requests against them and asks you first when they conflict.
-  - **Completed tasks** (T ids) are recorded automatically when a task brief is completed or given up, with its title, a one-line outcome and the date. They are shared by the workspace, the newest 1000 are kept, and the model reads the newest 100.
+  - **Task records** (T ids) store archived work for on-demand lookup. Cancellation stays in conversation history.
 - **The Project cards view** sits next to Chat / Trajectory / Stats in Deep PTC sessions. It opens with this conversation's task and the workspace's past tasks. You can browse cards by group, edit and submit them, or tick a box to have the model polish your edit first (it comes back as a proposal for you to approve). You can also browse history and roll back, approve or reject proposals, and question the model's records. Each submit, approval and rollback sends the model a message.
 - **Getting started**: when project cards are enabled and a project has no setting cards, the model should initiate setup in its first visible reply with a specific question or grounded draft. Setup started in chat offers approval in that chat. Starting setup in the Project cards panel opens the main chat. Proposals from an existing setup guide also appear there. A reply steers its current task.
 - **Edit protection**. Submit, delete and rollback check the file version from when the edit began. On a conflict, the editor keeps the draft and offers to merge it with the current content. Writes preserve Markdown outside the managed lines. History and proposals live in `$DSH_HOME/storages/deep-ptc-project-cards.json`.
@@ -484,11 +496,11 @@ People write the way they talk: goals, limits, background and pleasantries in on
 
 The Deep PTC mode label, settings, and conversation UI switch between Chinese and English with DSH **Settings → General → Language**. Every entry point uses an official DSH extension point; the plugin changes no host layout and registers no keyboard shortcuts.
 
-- **Settings → Deep PTC**: execution environment and shell; under Cards, the conversation cards, project cards and task brief switches; Skills, which lists every skill from this plugin and from DSH with a per-skill model-visibility switch; under Appearance, the visual effects switch and the capsule position (the effects switch lives only here, not in the side panel); copyable diagnostics to attach to interface bug reports.
+- **Settings → Deep PTC**: execution environment and shell; under Cards, the conversation cards, project cards and task system switches; Skills, which lists every skill from this plugin and from DSH with visibility and feature ownership; under Appearance, the visual effects switch and the capsule position (the effects switch lives only here, not in the side panel); copyable diagnostics to attach to interface bug reports.
 - **Skill management**: Settings → Deep PTC → Skills lists every skill this plugin and DSH can load, labelled by source (plugin, DSH, project, user). Turning off "model visible" removes the skill from the model's catalog and makes the skill tool refuse it by name; typing /skill-name in a message still loads it explicitly. Instructions already in context stay until the task card's release action removes them. The list lives per profile under $DSH_HOME/storages/deep-ptc-skills/.
-- **The Deep PTC panel beside the conversation** is open by default when there is room. It follows the conversation width and hides under a fullscreen native sidebar. On narrow screens the bottom capsule expands it.
+- **Native session panel.** Open the session panel in a Deep PTC chat. It docks when space allows and opens as an overlay on narrow screens. Official activity sections take precedence. Standalone controls remain available through their respective entry points.
   - **Execution environment**: WSL, PowerShell, native Bash or Zsh, for newly created Deep PTC sessions.
-  - **Deep creative mode**: the switch, and the Virtual DSH card with its status, startup steps and Start / Open in sidebar / Stop.
+  - **Deep creative mode**: the switch, and the Virtual DSH card with Start / Open in sidebar / Stop.
   - **Compact by default**: an empty section takes one line, and explanations are hover tooltips.
   - **Order**: hover a section and drag the handle at its top left to reorder the environment, Deep creative mode, project cards, subagents, jobs, output files, SSH and tool state (or focus the handle and press ↑ ↓); the order is kept per browser.
   - **Subagents**: the state indicator and name on the left, with duration at the right of the same row; a row opens that subagent's chat in the official right sidebar.
@@ -496,7 +508,7 @@ The Deep PTC mode label, settings, and conversation UI switch between Chinese an
   - **Output files**: files this conversation wrote or delivered, newest first; click to open the file in DSH's native preview. Three positions are available, with overflow folded into one of them. The rule matches DSH's own deliverables card and also counts files written from `run_code`.
   - **SSH connections**: hosts this conversation reached, with their outcome, and the host aliases in `~/.ssh/config`.
   - **Tool state**: "OK" with a Reload link in its header (it reloads all tool states), and the failed external tools when there are any.
-- **The capsule** shows the environment, subagent count and tool notices, and toggles the independent side panel. Its position is a setting (Settings → Deep PTC → Appearance): auto, below the composer, in the composer toolbar, or hidden. Auto uses the toolbar beside dsh-claude-style so a one-row composer stays one row. When hidden, open the panel from the Deep PTC tab on the right sidebar.
+- **The capsule** focuses the native section when open. Configure the standalone panel location in Settings.
 - **Panel location**: choose Beside conversation or Sidebar under Settings → Deep PTC → Appearance. In Sidebar mode the whole panel lives in the Deep PTC tab of the right sidebar and the capsule opens it; with dsh-better-sidebar installed it opens as one of its pages and can also go in its bottom workbench.
 - **Panel width**: drag the panel's left edge, or focus it and use the arrow keys (Shift for larger steps) or Home/End; a double click restores 280px. The width is remembered, from 240 to 640px, and a docked panel leaves at least 540px for the conversation.
 
@@ -619,7 +631,7 @@ Develop in a checkout separate from the active plugin installation, build the ca
 
 **The `virtual_dsh` tool** (creative mode) lets the model drive it: `start` (optionally with `package`, the built `.tgz`), `status`, `restart`, `stop`, `logs`, `add_plugin` / `remove_plugin` / `list_plugins` for extra plugins (a `.tgz`, a directory or an npm name), `read_config` / `write_config` for its `cordis.patch.yml`, and `chat` / `transcript` / `sessions` / `cancel` to hold test conversations in it and read back replies, tool calls and errors. The first action that starts, changes or talks to it posts an approval card in the chat: the model proposes a start count, you can change it, and allowing grants that many starts for the conversation; inside the count it does not ask again, and it posts a new card when the count runs out. A side-panel start authorizes the conversation too. Changes restart it on the same port, so an open sidebar tab keeps working. The `deep-ptc-virtual-dsh-testing` skill describes the testing procedure.
 
-Without the tool, the same launcher runs as a managed shell job: `node "<plugin directory>/lib/preview.mjs" --package "<absolute path to the built .tgz>"`, with `--cli <path>` for a specific DSH CLI and `--no-credentials` to start signed out. The creative prompt supplies the launcher and CLI paths. Desktop-only APIs need desktop verification.
+Without the tool, the same launcher runs as a managed shell job: `node "<plugin directory>/lib/creative/preview.mjs" --package "<absolute path to the built .tgz>"`, with `--cli <path>` for a specific DSH CLI and `--no-credentials` to start signed out. The creative prompt supplies the launcher and CLI paths. Desktop-only APIs need desktop verification.
 
 ## dsh-go and other external tools
 
@@ -663,13 +675,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 2.9.0 requirements above.
+For the supported Node and DSH versions see the 2.9.1 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.3.4" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.1" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.3.4.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.1.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.

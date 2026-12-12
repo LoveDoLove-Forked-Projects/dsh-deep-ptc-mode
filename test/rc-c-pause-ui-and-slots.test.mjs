@@ -438,8 +438,11 @@ test('/side sessions hide pause/resume, deep sleep, group header, and inherited 
 
 test('RC slot rules (isolation: isolate, portal data-plugin, no duplicate session panel slots) and 3 UI skills are verified', () => {
   const { bundle, slots } = makeFixture();
-  // No duplicate RC Session Panel or Exec Host slots registered (panel replacement deferred per D04)
-  assert.equal(slots.has('conversation.session.panel.section#deep-ptc'), false);
+  // Contribute one named section, leaving official environment and activity ownership alone.
+  const panel = slots.get('conversation.session.panel.section#deep-ptc');
+  assert.equal(panel.slot.label(), 'sideTitle');
+  assert.equal(typeof panel.slot.inject('main').runVirtual, 'function');
+  assert.equal(slots.has('conversation.session.panel.section#environment'), false);
   assert.equal(slots.has('conversation.hero.options#remote-exec-host'), false);
 
   // RC conversation.view views declare isolation: isolate

@@ -1,5 +1,22 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.9.1 · 2026-12-12
+
+在 Windows x64 上使用隔离的 Node.js 24.22.3、npm 11.16.0 与 DSH 0.3.0-rc.1。所有计数均来自实际运行。
+
+| 检查 | 结果 |
+| --- | --- |
+| 主包与终端版 | 主包 640/640，终端 14/14，均无跳过。构建一致性、热更新导出、契约、上游预设和 TUI 清单检查通过。 |
+| 卡片与任务 | 覆盖未建草稿时的执行拦截、聊天插话、同题重发、旧通知与并发操作、暂停和恢复、取消回执、验收证据、睡眠授权换版失效。 |
+| 上下文与宿主 | 六次 AgentLoop 请求保留前缀，压缩后重建当前模块并验证回放。RC Web 默认、Timeline、自动续跑及两者同时启用四种配置均通过。 |
+| 界面 | 开发期间在隔离 RC Web 中验证官方侧栏、虚拟 DSH 入口、特点卡片范围、任务取消、动态展示卡与宽窄布局。点击标签、筛选和移动滑块未生成待答请求。卡内为示例数据。 |
+| 技能 | 核对 20 个内置技能的注册。覆盖功能依赖和手动隐藏，验证新增的两份可选技能按需加载。六秒镜头示例检查了 144 帧相机参数，未渲染视频。 |
+| 团队协作 | 17/17 步通过。使用真实 RC 宿主、独立进程、临时 Git 仓库和脚本化成员决策。未调用商业模型。 |
+
+**验证边界**　尚未实测桌面原生 Computer Use 视频流、真实模型发卡频率、跨机器协作、商业 CLI 全链路，以及 macOS 和 Linux 真机。取消任务不会回滚文件，也不保证已启动的外部进程退出。
+
+**English** — Windows x64 with Node.js 24.22.3 and DSH 0.3.0-rc.1. All 640 core tests, 14 TUI tests, four RC Web configurations and 17 scripted team checks passed. Browser checks used isolated sessions with sample data. Native desktop capture, real-model behavior, commercial CLI sessions, cross-machine workflows, macOS and Linux remain unverified.
+
 ## 2.9.0 · 2026-12-12
 
 Windows x64，隔离 Node 24.22.3，npm 版 DSH 0.3.0-rc.1，Git 2.55。普通版 v2.8.9 为共同基线。下表为发布提交的复跑结果；团队进度先在独立开发分支完成验证，再合入发布分支后整体复跑。

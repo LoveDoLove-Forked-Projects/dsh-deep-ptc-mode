@@ -1,5 +1,13 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 2.9.1 · 2026-12-12
+
+- 主包与终端包均要求 DSH 0.3.0-rc.1 起的 RC 版本以及 Node.js `^24.22.3 || >=26.13.1`。终端包精确依赖同版主包。桌面与网页 profile 安装主包，dsh-TUI profile 只安装终端包。
+- 从 2.9.0 升级时保留原会话记录。卡片投影更新到 9，睡眠投影更新到 5。宿主按日志重建当前状态。旧卡片保留历史展示，聊天插话不授权，旧版休眠授权不能跨任务版本沿用。
+- 桌面与网页通过 `conversation.session.panel.section` 注册分区。仅在当前会话有官方 App Cast 画面且支持挂载时使用预览区，保留浮窗入口。实际投屏取决于宿主、权限和应用支持。旧面板仍可作为备用入口。
+- 动态展示块 `explorer` 在 Web 客户端提供本地交互。DSH Go 使用静态内容。终端版保留原生对话框与任务控制。升级后建议重新打开界面，确保前端和内核使用同一版本。
+- The RC and Node requirements carry over from 2.9.0. Upgrading rebuilds the card and deep sleep projections from existing logs. Reload the client after upgrading. Native screen capture depends on the desktop host. The Web explorer and the terminal UI have different capabilities.
+
 ## 2.9.0 · 团队进度
 
 - 宿主：沿用 2.9.0 的 RC 范围。冷会话通过 `sessionController.resolveAgent` 恢复，不运行模型回合。RC 的工作树服务会移动调用方会话，因此团队进度只绑定已有检出目录，不自行创建工作树。

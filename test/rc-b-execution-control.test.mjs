@@ -263,6 +263,70 @@ test('chat during a hold reconfirms the card and keeps the hold; the resume then
 
 // ---- Surfaces, versions, concurrency ---------------------------------------------------------
 
+test('requesting cancellation posts one adjustment, requiring an explicit current click even on hold', async () => {
+  const c = conversation();
+  await run(c, async () => {
+    const cancel = () => c.command({ op: 'request-drop', rev: c.task().rev, via: 'panel' });
+    assert.equal((await cancel()).kind, 'error', 'a session without a task cannot be cancelled');
+    await confirm(c);
+    const stale = c.task().rev;
+    await c.command({ op: 'pause', via: 'panel' });
+    assert.equal((await c.command({ op: 'request-drop', rev: stale, via: 'panel' })).kind, 'error');
+    assert.equal((await cancel()).kind, 'success');
+    assert.equal((await cancel()).kind, 'success');
+    const proposed = c.cards().versions.filter(card => card.kind === 'task-adjust');
+    assert.equal(proposed.length, 1);
+    const id = proposed[0].id;
+    const before = c.steered.length;
+    assert.equal(taskStatus(c.task()), 'confirmed');
+    assert.equal((await c.answer(id, { decision: 'reject' })).kind, 'success');
+    assert.ok(c.task().hold);
+    await cancel();
+    c.say('确认取消');
+    assert.equal((await c.answer(id, { decision: 'apply' })).kind, 'error');
+    assert.equal(taskStatus(c.task()), 'was-confirmed');
+    await cancel();
+    await c.store.post(c.session, 'sleep', { kind: 'sleep-confirm', title: 'Run?', task: 1, rows: [{ label: 'A', value: 'B' }], rounds: 2 });
+    assert.equal((await c.answer(id, { decision: 'apply' })).kind, 'success');
+    assert.equal(taskStatus(c.task()), 'dropped');
+    assert.equal(awaitingUser(c.session), false);
+    assert.equal((await c.answer(id, { decision: 'apply' })).kind, 'error');
+    assert.equal((await cancel()).kind, 'error');
+    assert.equal(c.task().tasks.length, 1);
+    assert.equal(c.steered.length, before + 2, 'both explicit decisions reach the model');
+    const receipts = c.steered.slice(before).map(m => JSON.parse(m.content[0].text.split('\n').find(line => line.startsWith('[Deep PTC result] ')).slice('[Deep PTC result] '.length)));
+    assert.deepEqual(receipts.map(r => r.event), ['retained', 'cancelled']);
+    assert.equal(receipts[1].taskVersion, 1);
+    assert.equal(receipts[1].continue, false);
+    assert.equal(receipts[1].id, id);
+    assert.ok(receipts[1].rev > receipts[0].rev);
+    assert.equal(c.followups.length, 0);
+  });
+});
+
+test('idle cancellation is a durable model input and never kicks a new turn', async () => {
+  const c = conversation();
+  await run(c, async () => {
+    await confirm(c);
+    const delivered = [];
+    c.session.append = (type, data, options) => { delivered.push({ type, data, options }); c.event({ type, data, ...options }); };
+    const before = c.steered.length;
+    await c.command({ op: 'request-drop', rev: c.task().rev, via: 'panel' });
+    const drop = c.cards().versions.at(-1);
+    assert.equal((await c.answer(drop.id, { decision: 'apply', note: '暂停这个方向' })).kind, 'success');
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].type, 'user/message');
+    assert.equal(delivered[0].data.source.kind, CARD_SOURCE);
+    assert.equal(delivered[0].options.surfaceOp, 'append');
+    const text = delivered[0].data.content[0].text;
+    assert.match(text, /"event":"cancelled"/u);
+    assert.match(text, /暂停这个方向/u);
+    assert.equal(c.steered.length, before);
+    assert.equal(c.followups.length, 0);
+    assert.equal(taskStatus(c.task()), 'dropped');
+  });
+});
+
 test('resume checks the conversation, the surface and the rev; pause is idempotent; the model cannot resume', async () => {
   const c = conversation();
   await run(c, async () => {

@@ -108,6 +108,27 @@ function host() {
     settle: id => apply({ type: CARDS_EVENT, data: records.phase(state.current.versions.findLast(row => row.id === id), 'answered', { answers: { plan: 'fn' } }) }) };
 }
 
+test('typing closes the mobile mirror; a new revision never inherits the old notification', async () => {
+  const h = host();
+  const attention = installAttention(h.ctx, { language: 'zh' });
+  installMobileMirror(h.ctx, attention, { language: 'zh' });
+  h.show('q', question);
+  await wait(80);
+  const first = attention.list()[0];
+  h.apply({ type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'VPS' }] } });
+  await wait(80);
+  assert.equal(h.asked[0].request.signal.aborted, true);
+  assert.equal(attention.list().length, 0);
+  h.show('q', question);
+  await wait(80);
+  assert.equal(attention.list().length, 1);
+  assert.notEqual(attention.list()[0].id, first.id);
+  assert.equal(h.lines.length, 0);
+  h.settle('q');
+  await wait(80);
+  assert.equal(attention.list().length, 0);
+});
+
 test('a new card opens one entry; answering it closes the entry and the native question', async () => {
   const h = host();
   const attention = installAttention(h.ctx, { language: 'zh' });

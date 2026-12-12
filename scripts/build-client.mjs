@@ -94,7 +94,13 @@ export function build() {
   const problems = [];
   const closure = closureNames(index);
   const used = new Set();
-  const source = index.replace(/^( *)\/\/ @client ([\w-]+)\n/gmu, (_marker, prefix, name) => {
+  // Pure modules are bundled from the very same file the host imports.
+  const shared = index.replace(/^( *)\/\/ @shared ([\w-]+\/[\w-]+)\n/gmu, (_marker, prefix, path) => {
+    const module = read(`lib/${path}.mjs`);
+    if (/^import /mu.test(module)) problems.push(`Shared module ${path} must be standalone`);
+    return indent(module.replace(/^export /gmu, '').trimEnd(), prefix) + '\n';
+  });
+  const source = shared.replace(/^( *)\/\/ @client ([\w-]+)\n/gmu, (_marker, prefix, name) => {
     used.add(name);
     // Direct module tests use ESM imports. The bundle already includes each factory
     // at its marker, so omit only imports with an earlier, matching declaration.

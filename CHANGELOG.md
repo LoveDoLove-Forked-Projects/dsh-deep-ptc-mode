@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.1 · 2026-12-12
+
+- **任务确认和取消**　修复尚未创建草稿时可以绕过任务确认执行命令的问题。桌面和网页的任务条新增「取消任务」，确认后结束任务，保留历史。正在运行的外部进程可能仍需单独停止。目标和验收项需要证据，任务换版后重新确认深度睡眠。
+- **卡片与消息**　直接发消息会把旧的待答卡标为「未回复」。新版本独立等待，旧按钮和旧通知不能重复提交。用户决定带有编号、版本、来源及结果。空闲时的取消结果写入会话，供下次模型请求读取。
+- **界面与展示**　深度 PTC 接入官方会话面板，复用宿主已有的活动区，保留深度创造下的虚拟 DSH 和特点卡片作用范围。新增动态展示块，支持标签、场景滑块、表格筛选与排序。展示卡在宽屏默认两张一行，窄屏堆叠。修复 Windows 路径包含花括号时虚拟环境的本地插件链接指向原目录的问题。
+- **技能**　20 个内置技能中，9 个跟随功能启停，11 个可独立管理。新增代码设计、代码视频与 3D 建模等按需指南。
+- **终端版**　`2.9.1-tui` 固定依赖 `2.9.1` 内核，沿用终端原生交互。
+
+### English
+
+- The confirmation gate now covers the period before the first draft. The desktop and web task bar can propose cancellation. Confirm the adjustment to end the task. Existing files and external jobs are left intact. Verified checks require evidence, and unattended authorization is tied to one task version.
+- Chat interruptions retire open revisions as unanswered. Only the current card can accept a decision. Structured receipts preserve the outcome, including idle cancellations, without starting another turn for an idle cancellation.
+- The native session panel hosts Deep PTC controls and reuses official activity sections. Interactive displays support tabs, scenario sliders, filtering and sorting. Consecutive displays pair on wide screens. Virtual DSH now handles linked plugins under Windows paths containing braces.
+- Nine skills follow their features. Eleven others can be managed independently, including the clean-code and code-driven video and 3D guides. The terminal package `2.9.1-tui` pins this core and keeps native terminal controls.
+
 ## 2.9.0 · 2026-12-12
 
 - DSH 0.3.0-rc.1 起仅支持 RC。迁移会话存储和 PTC 根注册表，使用官方系统指令增量更新，刷新预设与回退快照。Node.js 要求 ^24.22.3 或 >=26.13.1。

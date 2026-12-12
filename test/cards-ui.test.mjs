@@ -50,6 +50,21 @@ async function render(f, cards, extra = {}) {
 const byClass = (view, className) => view.root.findAll(node => node.props?.className === className);
 const button = (view, label) => view.root.find(node => node.type === 'button' && node.props.children === label);
 
+test('an unanswered historical decision keeps its label and has no button after reissue', async () => {
+  const f = fixture();
+  const original = samples().find(card => card.actions?.length);
+  const cards = [{ ...original, phase: 'unanswered' }, { ...original, anchor: 2 }];
+  const prior = await render(f, cards);
+  const next = await render(f, cards, { node: { data: { anchor: '2' } } });
+  try {
+    assert.equal(byClass(prior, 'dpt-cc')[0].props['data-archived'], 'unanswered');
+    assert.match(JSON.stringify(prior.toJSON()), /cardUnanswered/u);
+    assert.equal(prior.root.findAllByType('button').filter(b => !b.props.disabled).length, 0);
+    assert.equal(byClass(next, 'dpt-cc')[0].props['data-archived'], undefined);
+    assert.ok(next.root.findAllByType('button').some(b => !b.props.disabled));
+  } finally { await act(async () => { prior.unmount(); next.unmount(); }); }
+});
+
 test('a group reports each live decision, excluding display cards and superseded versions', async () => {
   const receipts = [];
   const f = fixture({ fetch: async (_, opts) => { receipts.push(JSON.parse(opts.body).key); return { ok: true }; } });
@@ -273,20 +288,44 @@ test('a failed card shows its errors; folded legacy rows and unknown blocks stil
   } finally { await act(async () => view.unmount()); }
 });
 
-test('the layout pairs compact cards, puts three tiny ones in a row and never leaves a lone narrow card', async () => {
+test('two explorers browse locally with a shared scale, sortable table and no model call', async () => {
+  const f = fixture();
+  const view = await render(f, [sample('test-explorer'), sample('scenarios')]);
+  try {
+    assert.deepEqual(byClass(view, 'dpt-cc').map(row => row.props['data-size']), ['half', 'half']);
+    await act(async () => button(view, '明细').props.onClick());
+    const filter = view.root.findByProps({ type: 'search' });
+    await act(async () => filter.props.onChange({ target: { value: 'UTF-16' } }));
+    assert.equal(view.root.findByType('tbody').findAllByType('tr').length, 2);
+    const column = view.root.findAllByType('th')[0];
+    await act(async () => column.findByType('button').props.onClick());
+    assert.equal(column.props['aria-sort'], 'ascending');
+    const slider = view.root.findByProps({ type: 'range' });
+    await act(async () => slider.props.onChange({ target: { value: '2' } }));
+    assert.equal(slider.props['aria-valuetext'], '4 路');
+    assert.equal(byClass(view, 'dpt-cc-bar')[1].props.style.width, '40%');
+    assert.deepEqual(f.calls, []);
+    assert.deepEqual(f.prompts, []);
+  } finally { await act(async () => view.unmount()); }
+});
+
+test('the layout pairs compact cards, pairs tiny ones by default and never leaves a lone narrow card', async () => {
   const f = fixture();
   const stat = (id, extra = {}) => ({ id, title: id, phase: 'open', blocks: [{ type: 'stats', items: [{ label: 'a', value: '1' }] }], ...extra });
   const rows = (id, n) => ({ id, title: id, phase: 'open', blocks: [{ type: 'rows', items: Array.from({ length: n }, (_, i) => ({ label: `k${i}`, value: 'v' })) }] });
-  const table = { id: 'table', title: 'table', phase: 'open', blocks: [{ type: 'table', columns: ['a', 'b'], rows: [['1', '2']] }] };
+  const table = { id: 'table', title: 'table', phase: 'open', blocks: [{ type: 'table', columns: ['a', 'b', 'c', 'd'], rows: [['1', '2', '3', '4']] }] };
   const sizes = async cards => {
     const view = await render(f, cards);
     try { return byClass(view, 'dpt-cc').map(node => node.props['data-size'] ?? 'full'); } finally { await act(async () => view.unmount()); }
   };
   assert.deepEqual(await sizes([rows('a', 3), rows('b', 4)]), ['half', 'half'], 'two compact cards share a row');
-  assert.deepEqual(await sizes([stat('a'), stat('b'), stat('c')]), ['third', 'third', 'third'], 'three tiny cards share a row');
+  assert.deepEqual(await sizes([stat('a'), stat('b'), stat('c')]), ['half', 'half', 'full'], 'the third card owns the last row');
   assert.deepEqual(await sizes([rows('a', 3), table, rows('b', 3)]), ['full', 'full', 'full'], 'a narrow card with no partner takes the full width');
   assert.deepEqual(await sizes([rows('a', 3), rows('b', 3), rows('c', 3)]), ['half', 'half', 'full']);
   assert.deepEqual(await sizes([stat('a', { size: 'half' })]), ['full'], 'an explicit half alone would leave a gap');
+  assert.deepEqual(await sizes(['a','b','c','d'].map(id => stat(id))), ['half','half','half','half']);
+  assert.deepEqual(await sizes(['a','b','c'].map(id => stat(id, { size: 'third' }))), ['third','third','third']);
+  assert.deepEqual(await sizes([stat('a'), stat('b', { size: 'full' }), stat('c')]), ['full','full','full']);
   assert.deepEqual(await sizes([rows('a', 7), rows('b', 2)]), ['full', 'full'], 'long rows are wide content');
 });
 

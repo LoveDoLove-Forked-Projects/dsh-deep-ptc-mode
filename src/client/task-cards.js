@@ -44,7 +44,7 @@ export function createTaskCards({ React, h, tf, commandError }) {
           h('span', { className: 'dpt-tb-id' }, item.id),
           h('div', { className: 'dpt-tb-main' },
             h('span', { className: 'dpt-tb-text' }, item.text),
-            item.quote ? h('span', { className: 'dpt-tb-quote' }, tf(t, 'taskQuote', { quote: item.quote })) : null,
+            item.quote && item.quote !== item.text ? h('span', { className: 'dpt-tb-quote' }, tf(t, 'taskQuote', { quote: item.quote })) : null,
             item.done?.evidence ? h('span', { className: 'dpt-tb-quote' }, tf(t, 'taskEvidence', { evidence: item.done.evidence })) : null,
             editing ? h('input', { className: 'dpt-cc-input', value: notes?.[item.id] ?? '', placeholder: t('taskItemNote'),
               'aria-label': tf(t, 'taskItemNoteFor', { id: item.id }), onChange: event => onNote(item.id, event.target.value) }) : null),
@@ -115,7 +115,8 @@ export function createTaskCards({ React, h, tf, commandError }) {
     const [note, setNote] = React.useState('');
     const [message, setMessage] = React.useState();
     const rows = card.rows ?? [];
-    const decided = result?.decision === 'apply' ? t('taskApplied') : result?.decision === 'reject' ? t('taskRejected') : undefined;
+    const drop = rows.some(row => row.op === 'drop');
+    const decided = result?.decision === 'apply' ? t(drop ? 'taskCancelled' : 'taskApplied') : result?.decision === 'reject' ? t(drop ? 'taskRetained' : 'taskRejected') : undefined;
     const toggle = key => setSkip(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; });
     async function send(answers) { setMessage(await answer(run, answers, t)); }
     const kept = rows.filter(row => !skip.has(row.key)).length;
@@ -128,10 +129,10 @@ export function createTaskCards({ React, h, tf, commandError }) {
       live ? h('div', { className: 'dpt-tk-revise' },
         h('input', { className: 'dpt-cc-input', value: note, placeholder: t('taskAdjustNote'), 'aria-label': t('taskAdjustNote'),
           onChange: event => { setNote(event.target.value); setMessage(undefined); } })) : null,
-      live ? h(Foot, { message, note: t('taskAdjustHint') },
-        button(t('taskReject'), () => { void send({ decision: 'reject', ...note.trim() ? { note } : {} }); }, { disabled: pending }),
-        button(t(rows.length > 1 ? 'taskApplySelected' : 'taskApply'), () => { void send({ decision: 'apply', skip: [...skip], ...note.trim() ? { note } : {} }); },
-          { primary: true, danger: rows.some(row => row.op === 'drop'), disabled: pending || kept === 0 }))
+      live ? h(Foot, { message, note: t(drop ? 'taskCancelHint' : 'taskAdjustHint') },
+        button(t(drop ? 'taskRetain' : 'taskReject'), () => { void send({ decision: 'reject', ...note.trim() ? { note } : {} }); }, { disabled: pending }),
+        button(t(drop ? 'taskCancelConfirm' : rows.length > 1 ? 'taskApplySelected' : 'taskApply'), () => { void send({ decision: 'apply', skip: [...skip], ...note.trim() ? { note } : {} }); },
+          { primary: !drop, danger: drop, disabled: pending || kept === 0 }))
         : null);
   }
 

@@ -7,6 +7,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const inject = ['slots', 'locale', 'configForms'];
   // @client i18n
   const dictionaries = createDictionaries();
+  // @client cast-panel
+  const CastPanel = createCastPanel({ React, ReactDOM, h, projectionValue });
 
   // Placeholders are filled here, so the text is right whether or not the host locale interpolates.
   const fill = (text, values) => String(text).replace(/\{(\w+)\}/gu, (whole, key) => values[key] === undefined ? whole : String(values[key]));
@@ -116,7 +118,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, watchActiveSession, diagnostics } = createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS });
 
   // @client skill-card
-  const { SkillDock, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand } = createSkillCard({ React, h, tf, commandText, SkillSwitch, projectionValue, useCardReceipts });
+  const { SkillDock, SkillCommandRow, SKILL_COMMAND_NAME, runSkillCommand, skillSummary } = createSkillCard({ React, h, tf, commandText, SkillSwitch, projectionValue, useCardReceipts });
 
   function SkillSwitch({ on, disabled, label, onChange }) {
     return h('button', { type: 'button', role: 'switch', className: 'dpt-switch', 'aria-checked': on, 'aria-label': label, title: label, disabled,
@@ -205,8 +207,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client task-cards
   const { TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, ItemGroups } = createTaskCards({ React, h, tf, commandError });
 
+  // @shared interaction/card-lifecycle
   // @client conversation-cards
-  const { ConversationCards, DecisionCard, waitingVersions, CardVersion } = createConversationCards({ React, h, tf, commandError, Boundary, useCardReceipts,
+  const { ConversationCards, DecisionCard, waitingVersions, CardVersion } = createConversationCards({ lifecycle: createCardLifecycle(), React, h, tf, commandError, Boundary, useCardReceipts,
     useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard });
 
   // @client waiting-dock
@@ -308,12 +311,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch { /* kept in memory */ } };
   // @client side-panel
-  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, TaskControlBanner, projectionValue, readStored, writeStored });
+  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, useFeatures, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, TaskControlBanner, projectionValue, readStored, writeStored });
   // @client panel-host
-  const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
+  const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SessionPanelSection, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
   // @client settings-page
-  const { Card, SettingsPage, SettingsIcon } = createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement });
+  const { Card, SettingsPage, SettingsIcon } = createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement });
 
   // When this conversation's model starts the virtual DSH, the user gets to see it: it opens in the right
   // sidebar once, when it runs, if the conversation is on screen.
@@ -532,6 +535,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: BRIEF_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(BRIEF_COMMAND_NAME));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: PROJECT_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(PROJECT_COMMAND_NAME));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: TASK_CONTROL_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(TASK_CONTROL_COMMAND_NAME));
+    for (const key of ['deep-ptc-creative', 'deep-ptc-sleep']) {
+      optional(ctx.slots, { name: 'conversation.chat.commandview', key, locale: 'deep-ptc' }, quietCommand(key));
+    }
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: GROUP_COMMAND, locale: 'deep-ptc' }, quietCommand(GROUP_COMMAND));
     // Deep Group header button (beside official Agent Team controls): wake local CLIs and review cards.
     optional(ctx.slots, { name: 'conversation.session.header.actions', id: 'deep-ptc-group', order: 30, locale: 'deep-ptc' },
@@ -616,8 +622,20 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     // Each conversation header reports which session is on screen and whether it works.
     optional(ctx.slots, { name: 'conversation.session.header.actions', id: 'deep-ptc-session', order: 31 },
       props => h(Boundary, null, h(SessionBridge, props)));
+    ctx.inject?.(['sidebarRight'], child => {
+      const mounted = child.sidebarRight?.mounted;
+      const slots = child.slots;
+      if (!mounted || !slots?.entries || !slots.subscribe) return;
+      optional(slots, { name: 'conversation.session.panel.section', id: 'deep-ptc-cast', order: 4,
+        locale: 'deep-ptc', label: () => t('castTitle') },
+        props => h(Boundary, null, h(LocalizedSlot, { ...props, mounted, slots, component: CastPanel })));
+    });
     try {
       ctx.inject?.(['remote', 'remote.commands'], child => {
+        // RC's Session panel supplies its own session hooks, including in the narrow overlay.
+        optional(child.slots, { name: 'conversation.session.panel.section', id: 'deep-ptc', order: 5,
+          locale: 'deep-ptc', label: () => t('sideTitle'), inject: sessionTools(child) },
+          props => h(Boundary, null, h(LocalizedSlot, { ...props, form, component: SessionPanelSection })));
         // The capsule renders in the composer's own dock, in the page flow.
         optional(child.slots, { name: 'conversation.composer.dock', id: 'deep-ptc-side', order: 89, locale: 'deep-ptc', inject: sessionTools(child) },
           props => h(LocalizedSlot, { ...props, form, component: DockHost }));

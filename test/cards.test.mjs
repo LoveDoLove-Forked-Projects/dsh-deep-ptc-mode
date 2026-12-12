@@ -4,6 +4,8 @@ import { CARD_COMMAND, CARD_TOOL, readCardInput } from '../lib/cards/cards.mjs';
 import { blankLedger as blankCards } from '../lib/interaction/ledger-state.mjs';
 import { BLOCK_TYPES, MAX_BLOCKS, blockSchema, fillPlaceholders, readValues } from '../lib/cards/card-blocks.mjs';
 import { CARD_EXAMPLES_REGISTRATION, CARD_SKILL_REGISTRATION } from '../lib/cards/card-skill.mjs';
+import { cardMarkdown, cardView } from '../lib/cards/card-text.mjs';
+import { waitsFor } from '../lib/interaction/bodies.mjs';
 
 const card = body => {
   const parsed = readCardInput(body);
@@ -62,7 +64,7 @@ test('every block type reads, and reading a card twice changes nothing', () => {
   ] });
   assert.deepEqual(more.blocks[1].items, [{ label: 'x' }, { label: 'y', tone: 'danger' }]);
   assert.deepEqual(card(more), more);
-  assert.deepEqual([...BLOCK_TYPES].sort(), ['bars', 'callout', 'choice', 'donut', 'field', 'line', 'progress', 'rows', 'stats', 'steps', 'table', 'tags', 'text']);
+  assert.deepEqual([...BLOCK_TYPES].sort(), ['bars', 'callout', 'choice', 'donut', 'explorer', 'field', 'line', 'progress', 'rows', 'stats', 'steps', 'table', 'tags', 'text']);
 });
 
 test('bad blocks are reported with their path, never silently dropped', () => {
@@ -82,6 +84,22 @@ test('the tool schema names every block type', () => {
   const schema = blockSchema();
   assert.deepEqual(schema.properties.type.enum, BLOCK_TYPES);
   for (const type of BLOCK_TYPES) assert.match(schema.properties.type.description, new RegExp(`${type}:`, 'u'));
+});
+
+test('explorers are finite local views, with static equivalents and no decision authority', () => {
+  const one = { label: 'A', blocks: [{ type: 'text', text: 'A-data' }] };
+  const two = { label: 'B', blocks: [{ type: 'text', text: 'B-data' }] };
+  const body = (...views) => ({ title: 'Compare', blocks: [{ type: 'explorer', views }] });
+  const parsed = card(body(one, two));
+  assert.deepEqual(card(parsed), parsed);
+  assert.equal(waitsFor(parsed), false);
+  for (const text of [cardMarkdown(parsed.blocks), JSON.stringify(cardView(parsed, 'en'))]) {
+    assert.match(text, /A-data[\s\S]*B-data/u);
+  }
+  assert.ok(readCardInput(body(one, one)).issues);
+  for (const type of ['explorer', 'choice', 'field', 'constructor', 'script']) {
+    assert.ok(readCardInput(body(one, { ...two, blocks: [{ type }] })).issues, type);
+  }
 });
 
 test('every built-in layout in the skill is a valid card', () => {
