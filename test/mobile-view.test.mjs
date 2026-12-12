@@ -41,11 +41,10 @@ test('a tool card stays inside the DSH Go budget and says what it left out', () 
 test('the root run_code result carries the view; other results and failures stay as the host made them', async () => {
   let hook;
   const definition = { output: { render: () => [] } };
-  const ctx = { logger: { warn: message => assert.fail(message) }, on: (_name, listener) => { hook = listener; },
-    get: () => ({ selectExecutor: () => ({ requirePtcTransport: () => definition }) }) };
+  const ctx = { logger: { warn: message => assert.fail(message) }, on: (_name, listener) => { hook = listener; } };
   installMobileView(ctx, { language: 'zh' });
   const agent = {};
-  const root = { name: 'run_code', agent, callId: 'r', arguments: { code: '' } };
+  const root = { name: 'run_code', definition, agent, callId: 'r', arguments: { code: '' } };
   const result = { isError: false, value: { logs: [] }, content: [{ type: 'text', text: 'ok' }] };
   const accept = () => Promise.resolve({ kind: 'accept' });
   assert.deepEqual(await hook(root, result, accept), { kind: 'accept' }, 'a call without cards is untouched');

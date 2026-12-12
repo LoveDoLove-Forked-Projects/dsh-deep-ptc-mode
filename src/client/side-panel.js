@@ -1,6 +1,6 @@
 // The Deep PTC side panel: the subagent list and the sections (panel-sections.js) in the order the user
 // set by dragging or with the keyboard, remembered per browser. panel-host.js places it on screen.
-export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored }) {
+export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, TaskControlBanner, projectionValue, readStored, writeStored }) {
   // ---------------------------------------------------------------------------------------------
   // The Deep PTC panel. Subagent rows follow the official subagent catalog and timing projections;
   // a row opens the official subagent chat in the right sidebar.
@@ -62,10 +62,13 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, feature
     }
   }
 
-  function DeepPtcPanel({ sessionId, useSessions, useProjection, useJobs, watchJobs, reset, reply, runProject, runVirtual, runCreative, runSleep, form, inline, t }) {
+  function DeepPtcPanel({ sessionId, useSessions, useProjection, useJobs, watchJobs, reset, reply, runProject, runVirtual, runCreative, runSleep, runTaskControl, form, inline, t }) {
     const sessions = typeof useSessions === 'function' ? useSessions(state => state) : undefined;
     const preset = projectionValue(useProjection, 'agentPreset');
     const activity = projectionValue(useProjection, 'deepPtcActivity');
+    const taskState = projectionValue(useProjection, 'deepPtcTask');
+    const cardsState = projectionValue(useProjection, 'deepPtcCards');
+    const sideSession = taskState?.side === true || cardsState?.side === true;
     const [now, setNow] = React.useState(() => Date.now());
     const deep = preset === 'deep-ptc';
     const rowsRef = React.useRef({ at: 0, rows: [] });
@@ -83,9 +86,10 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, feature
     return h('div', { className: 'dpt-panel', 'data-inline': inline ? '' : undefined, 'aria-label': t('sideTitle') },
       h('div', { className: 'dpt-side-body' },
         !deep ? h('section', { className: 'dpt-side-section' }, h('p', { className: 'dpt-side-note' }, t('sideOtherMode'))) : null,
+        deep && !sideSession && TaskControlBanner ? h(TaskControlBanner, { sessionId, useProjection, runTaskControl, form, t }) : null,
         h(SortableSections, { t, sections: [
         { key: 'environment', label: t('environment'), node: form ? h(EnvironmentSection, { form, t }) : null },
-        { key: 'sleep', label: t('sleepSection'), node: deep && features.effective('deepSleep') && typeof runSleep === 'function'
+        { key: 'sleep', label: t('sleepSection'), node: deep && !sideSession && features.effective('deepSleep') && typeof runSleep === 'function'
           ? h(DeepSleepSection, { sessionId, useProjection, runSleep, t }) : null },
         { key: 'creative', label: t('creativeSwitch'), node: deep && features.effective('creativeMode') ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
         { key: 'project', label: t('projectTab'), node: deep && features.effective('projectCards') ? h(ProjectSection, { sessionId, useProjection, reply, runProject, form, t }) : null },

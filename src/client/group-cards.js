@@ -31,6 +31,18 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction }) {
     return t(map[status] ?? 'groupStatusOpen');
   }
 
+  function deliveryLabel(state, t) {
+    const map = {
+      recorded: 'groupDelivery_recorded',
+      queued: 'groupDelivery_queued',
+      delivered: 'groupDelivery_delivered',
+      accepted: 'groupDelivery_accepted',
+      completed: 'groupDelivery_completed',
+      failed: 'groupDelivery_failed',
+    };
+    return t(map[state] ?? 'groupDelivery_recorded');
+  }
+
   // Render simplified Deep PTC blocks inside a Deep Group ui_card.
   function renderCardBlock(block, idx) {
     if (!block || typeof block !== 'object') return null;
@@ -110,6 +122,7 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction }) {
     const approval = card.kind === 'cli_approval';
     const pendingAuth = (card.kind === 'task_delegation' || approval) && card.status === 'pending_auth';
     const canReply = !compact && card.kind !== 'ui_card' && !approval && !pendingAuth && card.status !== 'rejected';
+    const deliveryEntries = card.deliveries && typeof card.deliveries === 'object' ? Object.entries(card.deliveries) : [];
 
     return h('article', { className: 'dpt-dg-card', 'data-kind': card.kind, 'data-tone': card.tone, 'data-compact': compact ? '' : undefined },
       h('header', { className: 'dpt-dg-card-head' },
@@ -129,6 +142,15 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction }) {
           h('li', { key: index, className: 'dpt-dg-item' },
             h('span', { className: 'dpt-dg-item-sec' }, item.section),
             h('span', null, item.text))))
+        : null,
+      deliveryEntries.length
+        ? h('div', { className: 'dpt-dg-deliveries' }, ...deliveryEntries.map(([target, info]) =>
+          h('span', {
+            key: target,
+            className: 'dpt-dg-delivery',
+            'data-delivery': info?.state ?? 'recorded',
+            title: info?.reason || '',
+          }, `${memberName(target, t)}: ${deliveryLabel(info?.state, t)}`)))
         : null,
       Array.isArray(card.replies) && card.replies.length
         ? h('ul', { className: 'dpt-dg-replies' }, ...card.replies.slice(-4).map((rep, i) =>

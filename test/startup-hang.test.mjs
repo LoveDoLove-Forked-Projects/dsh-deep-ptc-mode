@@ -10,7 +10,7 @@
 // published in the background, and only a Deep PTC resolve waits for that first publication.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apply, Config } from '../lib/index.mjs';
+import { installLayers as apply, Config } from '../lib/index.mjs';
 
 const never = () => new Promise(() => {});
 function deferred() {

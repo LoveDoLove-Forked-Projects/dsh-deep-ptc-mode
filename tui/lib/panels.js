@@ -42,6 +42,16 @@ export function taskMarkdown(view) {
   const lines = ['**' + (task.title || '本次任务') + '**'];
   lines.push(task.label + (task.version ? ' · v' + task.version : '') + (task.delegated ? ' · 主代理分配' : '')
     + (task.checks.total ? ' · 验收 ' + task.checks.done + '/' + task.checks.total : ''));
+  if (task.hold) {
+    lines.push('', '**已暂停**（主任务仍有效）' + (task.hold.reason ? '：' + task.hold.reason : ''));
+    if (!task.delegated && !task.side && !view?.side) {
+      lines.push(task.status === 'was-confirmed' ? '需先重新确认任务卡，再按 **r** 或输入 `/ptc-resume` 恢复。' : '按 **r** 或输入 `/ptc-resume` 明确恢复（普通聊天不会解除暂停）。');
+    }
+  } else if (task.stopped) {
+    lines.push('', '**已停止**（由停止键中止，主任务仍有效）');
+  } else if (task.status === 'confirmed' && !task.delegated && !task.side && !view?.side) {
+    lines.push('', '按 **h** 或输入 `/ptc-pause` 暂停推进。');
+  }
   if (task.status === 'pending') lines.push('', task.draft ? '模型正在整理任务卡，确认后才开始改动。' : '等你确认任务卡。');
   if (task.status === 'was-confirmed') lines.push('', '你在确认之后又发了消息：任务卡需要重新确认。');
   if (task.closed) {
@@ -92,13 +102,29 @@ export function statusMarkdown(view) {
   if (!view) return '**PTC 状态**\n\n还没有活动会话。';
   const lines = ['**PTC 状态**'];
   lines.push('会话：' + (view.sessionId || '未知'));
-  lines.push('');
-  lines.push('### 深度睡眠');
-  if (view.sleep?.available) {
-    const phase = { off: '关闭', idle: '已开启，等任务卡确认后启动', running: '运行中', done: '本轮已完成' }[view.sleep.phase] ?? view.sleep.phase;
-    lines.push(phase + (view.sleep.phase === 'running' ? ' · 最多 ' + view.sleep.rounds + ' 轮' : ''));
-    if (view.sleep.ended === 'void') lines.push('你发了消息，上次运行已结束；重新确认任务卡后可再次开始。');
-  } else lines.push('不可用（Deep PTC 未启用）');
+  if (!view.side) {
+    lines.push('');
+    lines.push('### 深度睡眠');
+    if (view.sleep?.available) {
+      const phase = { off: '关闭', idle: '已开启，等任务卡确认后启动', running: '运行中', done: '本轮已完成' }[view.sleep.phase] ?? view.sleep.phase;
+      lines.push(phase + (view.sleep.phase === 'running' ? ' · 最多 ' + view.sleep.rounds + ' 轮' : ''));
+      if (view.sleep.ended === 'void') lines.push('你发了消息，上次运行已结束；重新确认任务卡后可再次开始。');
+    } else lines.push('不可用（Deep PTC 未启用）');
+  }
+  lines.push('', '### 执行状态');
+  if (view.side) {
+    lines.push('侧栏会话（独立提问可用；主任务控制与深睡已隐藏）');
+  } else if (view.task?.hold) {
+    lines.push('已暂停（主任务仍有效）' + (view.task.hold.reason ? ' · 原因：' + view.task.hold.reason : ''));
+  } else if (view.execution?.kind === 'waiting') {
+    lines.push('待用户回答（请先处理等待中的卡片）');
+  } else if (view.task?.stopped) {
+    lines.push('已停止（由停止键中止，主任务仍有效）');
+  } else if (view.task?.status === 'confirmed') {
+    lines.push('主任务生效中（按 h 暂停，或 /ptc-pause）');
+  } else {
+    lines.push('无生效中的主任务');
+  }
   lines.push('', '### 余额');
   lines.push(view.balance?.note ?? '余额查询在 2.7.4 起已下线');
   lines.push('', '### 等待项');
@@ -157,7 +183,9 @@ function makePanel(id, runtime) {
         if (input === 'c') { event.preventDefault(); runtime.hooks.change?.(); return; }
         if (input === 'p') { event.preventDefault(); runtime.hooks.project?.(); return; }
         if (input === 'a') { event.preventDefault(); runtime.hooks.card?.(); return; }
-        if (input === '?') { event.preventDefault(); runtime.toast('Deep PTC：a 处理等待的卡 · c 逐条选择调整 · p 项目卡提案'); return; }
+        if (input === 'h') { event.preventDefault(); void runtime.taskControl?.('pause'); return; }
+        if (input === 'r') { event.preventDefault(); void runtime.taskControl?.('resume'); return; }
+        if (input === '?') { event.preventDefault(); runtime.toast('Deep PTC：a 处理等待的卡 · c 逐条选择调整 · p 项目卡提案 · h 暂停 · r 恢复'); return; }
       });
     }, [focused, visible, host, sessionId]);
 

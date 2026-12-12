@@ -4,10 +4,14 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 | 包 | 版本 | 面向 | 不含 |
 | --- | --- | --- | --- |
-| dsh-deep-ptc-mode | 2.8.9 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
-| dsh-deep-ptc-tui | 2.8.9-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
+| dsh-deep-ptc-mode | 2.9.0 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
+| dsh-deep-ptc-tui | 2.9.0-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
 
-两个版本每次同步发版：例如 2.8.9 与 2.8.9-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+两个版本每次同步发版：例如 2.9.0 与 2.9.0-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+
+## 2.9.0-tui
+
+使用 2.9.0 内核。仅支持 DSH 0.3.0-rc.1 及后续 RC，Node 版本要求为 `^24.22.3 || >=26.13.1`。任务暂停与恢复使用会话 ID 和任务修订号。等待中的卡片和持续暂停分别显示。
 
 ## 2.8.9-tui
 

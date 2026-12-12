@@ -64,13 +64,19 @@ function standInHost(record, owner) {
   };
   const services = {
     agentPresets: presets,
+    workingDirectory: { get: session => session.header.cwd, host: () => undefined },
+    toolExecHosts: { selectionOf: () => undefined },
     systemPrompt: {
       section: row => { record.sections.push({ owner, row }); return done; },
       context: row => { record.contexts.push({ owner, row }); return done; },
     },
     tools: {
       register: definition => { record.tools.push({ owner, definition }); return done; },
-      get: () => undefined, definitions: () => [], list: () => [], guard: () => done, restrict: () => done,
+      include: source => {
+        for (const definition of source.getAll()) record.tools.push({ owner, definition });
+        return done;
+      },
+      get: () => undefined, getAll: () => [], guard: () => done, restrict: () => done,
     },
     commands: { register: definition => { record.commands.push({ owner, definition }); return done; } },
     sessionProjections: {
@@ -124,14 +130,15 @@ const AUDIENCES = ['deep-ptc', 'subagent', 'ptc'];
 async function render(text, agent) {
   if (typeof text === 'string') return text;
   if (typeof text !== 'function') return `<${typeof text}>`;
-  try { const value = await text({ agent, scope: agent, toolSet: undefined }); return typeof value === 'string' ? value : JSON.stringify(value); }
+  try { const value = await text({ agent, scope: agent, toolStep: undefined }); return typeof value === 'string' ? value : JSON.stringify(value); }
   catch (error) { return `<error: ${error.message}>`; }
 }
 
 // Host modules the layers load while installing. The stand-ins record nothing; they let a layer reach
 // its registrations. Official tool modules become empty plugins, so Deep PTC's wrappers still mount.
 const HOST_STUBS = {
-  '@deepseek-ai/dsh-session': 'export function appendPluginRecord() {}',
+  '@deepseek-ai/dsh-tool-registry-ptc': 'export function renderToolsSdk() { return ""; } export class PtcToolRegistry { get() { return {name:"run_code"}; } mountRoot() {} }',
+  '@deepseek-ai/dsh-session-store': 'export function appendPluginRecord() {}',
   '@deepseek-ai/dsh-llm': 'export function createUserMessage(message) { return message; }',
   '@deepseek-ai/dsh-scope': 'export function scopeTarget() { return undefined; }',
   '@deepseek-ai/dsh-skill': 'export function isModelInvocable() { return true; }',
@@ -197,7 +204,7 @@ async function collect() {
   // Registrations: the profile-level plugin, then every preset row module with its derived config.
   const record = { sections: [], contexts: [], tools: [], commands: [], projections: [], skills: [], published: [], hooks: new Set(), failures: [] };
   const entry = await import(new URL('index.mjs', libUrl));
-  try { entry.apply(standInHost(record, 'index'), config); } catch (error) { record.failures.push(`index: ${error.message}`); }
+  try { entry.installLayers(standInHost(record, 'index'), config); } catch (error) { record.failures.push(`index: ${error.message}`); }
   await settle();
   const rows = Object.keys(manifest.exports).filter(key => key !== '.' && /^\.\/[\w-]+$/u.test(key) && key !== './client').sort();
   for (const key of rows) {

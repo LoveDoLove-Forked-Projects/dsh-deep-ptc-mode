@@ -1,5 +1,19 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 2.9.0 · 团队进度
+
+- 宿主：沿用 2.9.0 的 RC 范围。冷会话通过 `sessionController.resolveAgent` 恢复，不运行模型回合。RC 的工作树服务会移动调用方会话，因此团队进度只绑定已有检出目录，不自行创建工作树。
+- 接入：桥接只监听回环地址；外部客户端需要能加载 stdio MCP 服务或执行本机命令。Claude Code、Codex 等真实商业客户端未在本轮实测，演练使用真实进程与协议、脚本化决策。
+- Git：只读调用（`GIT_OPTIONAL_LOCKS=0`，不 fetch）。测过 Git 2.55 / Windows / 中文路径；远程执行主机上的工作区不支持绑定成员工作树，进度共享不受影响。
+- 新增契约：投影 `deepPtcTeam`、上下文 `deep-ptc:team-state`、`deep_group` 工具描述变化、路由 `/deep-ptc/group/team`、运行时桥 `teamRuntime`。
+
+## 2.9.0 · 2026-12-12
+
+- 仅支持 DSH 0.3.0-rc.1 起的 RC 通道。安装时用 engines.dsh 限定下界，加载主包时复核宿主版本后缀。安装成功不能代表通道合规。旧版样本用于派生回归。
+- 以 2.8.9 为升级来源，保留 task、deepPtcTask、taskSystem、旧任务书和卡片事件。RC 通过 session-store 写入，任务和卡片投影采用新版本重新折叠历史。旧会话中的未标记选项不会仅凭标题触发自动暂停。
+- 主预设通过 PtcToolRegistry.bindings 读取程序内工具。每个步骤沿用宿主固定的工具集合。新控制命令按会话、修订号和来源字段校验；宿主命令接口未提供可验证的客户端身份，受信任的其他插件仍可调用命令。
+- Timeline 与会话续跑由宿主管理，不主动启用。任务树与验收独立。深睡恢复不会授予新权限。外部 CLI 已发出的操作需单独核实。测试范围见 TEST_REPORT.md。
+
 ## 2.8.9 · 2026-12-12
 
 追加消息要求本机 Codex app-server 支持 turn/steer。请求绑定当前回合 ID。旧版拒收时保留输入内容，不自动开启新回合。DSH 与 Node.js 版本要求沿用 2.8.8。

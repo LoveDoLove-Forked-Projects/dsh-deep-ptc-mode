@@ -1,6 +1,6 @@
 {
   "mode": "derived",
   "source": "@deepseek-ai/dsh-web-app/presets/ptc.patch.yml",
-  "verifiedUpstream": "0.2.2-rc.5",
-  "snapshotSha256": "838665e063dc8bcab4caf24e41ec848373c434df4262feb981306944e1cec7fd"
+  "verifiedUpstream": "0.3.0-rc.1",
+  "snapshotSha256": "79beac32279a727eb87dff00d0711b0ab993bd2ce079a93c503144692b28f92a"
 }

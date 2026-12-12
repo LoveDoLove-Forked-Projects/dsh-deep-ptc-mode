@@ -59,6 +59,10 @@
       "down",
       "flat"
     ],
+    "cards/card-effects.mjs:EFFECTS": [
+      "pause"
+    ],
+    "cards/card-effects.mjs:PAUSE_EFFECT": "pause",
     "cards/card-questions.mjs:MAX_ANSWER": 1000,
     "cards/card-questions.mjs:QUESTION_KIND": "question",
     "cards/card-questions.mjs:QUESTION_TYPES": [
@@ -72,16 +76,16 @@
     "cards/card-skill.mjs:CARD_EXAMPLES_REGISTRATION": {
       "name": "deep-ptc-card-examples",
       "description": "Development-oriented ui_card examples for jobs, tests, CI, review, deployment, reminders and multi-card layouts.",
-      "content": "# Conversation card examples\n\nUse current project data and the active shell. Replace illustrative values and IDs.\n\n### Run and watch\n\n**Dev server**: a server or watcher you started and the user may restart or stop.\n```json\n{\"action\":\"show\",\"id\":\"dev-server\",\"size\":\"half\",\"title\":\"开发服务器\",\"subtitle\":\"运行中 · http://localhost:5173\",\"icon\":\"server\",\"tone\":\"success\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"运行时长\",\"value\":\"1h 42m\"},{\"label\":\"错误\",\"value\":\"0\",\"tone\":\"success\"}]},{\"type\":\"progress\",\"items\":[{\"label\":\"内存\",\"value\":612,\"max\":2048,\"tone\":\"neutral\"}]}],\"actions\":[{\"id\":\"restart\",\"label\":\"重启开发服务\",\"reply\":\"用后台任务 ID 重启你在本会话启动的开发服务。\"},{\"id\":\"stop\",\"label\":\"停止开发服务\",\"style\":\"danger\",\"reply\":\"用后台任务 ID 停止你在本会话启动的开发服务。\"}]}\n```\n\n**Background job**: a long build, download or script running as a background job.\n```json\n{\"action\":\"show\",\"id\":\"job-build\",\"size\":\"half\",\"title\":\"生产构建\",\"subtitle\":\"后台任务 · 已运行 3m 10s\",\"icon\":\"clock\",\"blocks\":[{\"type\":\"progress\",\"items\":[{\"label\":\"模块\",\"value\":1840,\"max\":2310}]},{\"type\":\"rows\",\"items\":[{\"label\":\"当前\",\"value\":\"transforming src/pages/**\"},{\"label\":\"预计\",\"value\":\"约 50 秒\"}]}],\"actions\":[{\"id\":\"log\",\"label\":\"看最近日志\",\"reply\":\"看一下生产构建最近的日志\"}]}\n```\n\n### Tests and CI\n\n**Test run**: after running a test suite.\n```json\n{\"action\":\"show\",\"id\":\"tests\",\"title\":\"测试结果\",\"subtitle\":\"npm test · 13.1 s\",\"icon\":\"check\",\"tone\":\"danger\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"通过\",\"value\":\"232\",\"tone\":\"success\"},{\"label\":\"失败\",\"value\":\"3\",\"tone\":\"danger\"},{\"label\":\"跳过\",\"value\":\"1\"}]},{\"type\":\"table\",\"columns\":[\"用例\",\"文件\",\"原因\"],\"rows\":[[\"card keeps rows\",\"cards.test.mjs:11\",\"期望 lines，实际 blocks\"],[\"state parsing\",\"cards.test.mjs:72\",\"缺少 subtitle\"],[\"folding\",\"cards.test.mjs:84\",\"undefined.title\"]]}],\"actions\":[{\"id\":\"fix\",\"label\":\"修复这些失败\",\"style\":\"primary\",\"reply\":\"修复这 3 个失败的测试\"},{\"id\":\"rerun\",\"label\":\"只重跑失败的\",\"run\":{\"command\":\"node --test --test-name-pattern=\\\"card keeps rows|state parsing|folding\\\"\"}}]}\n```\n\n**CI pipeline**: the stages of a pipeline or a multi-step build.\n```json\n{\"action\":\"show\",\"id\":\"ci\",\"title\":\"CI · release/1.9.9\",\"subtitle\":\"GitHub Actions · #482\",\"icon\":\"flow\",\"tone\":\"warn\",\"blocks\":[{\"type\":\"steps\",\"items\":[{\"label\":\"install\",\"state\":\"done\",\"value\":\"41 s\"},{\"label\":\"lint\",\"state\":\"done\",\"value\":\"12 s\"},{\"label\":\"test (node 24)\",\"state\":\"failed\",\"value\":\"3 failed\"},{\"label\":\"package\",\"state\":\"todo\"}]},{\"type\":\"callout\",\"tone\":\"warn\",\"text\":\"只有 test 失败，与本地结果一致；修复后推送即可重跑。\"}]}\n```\n\n**Coverage**: coverage or another metric per module.\n```json\n{\"action\":\"show\",\"id\":\"coverage\",\"size\":\"half\",\"title\":\"测试覆盖率\",\"subtitle\":\"整体 81.4% · 目标 85%\",\"icon\":\"chart\",\"blocks\":[{\"type\":\"bars\",\"unit\":\"%\",\"items\":[{\"label\":\"cards\",\"value\":96},{\"label\":\"model\",\"value\":88},{\"label\":\"client\",\"value\":71,\"tone\":\"warn\"},{\"label\":\"ssh\",\"value\":54,\"tone\":\"danger\"}]}],\"note\":\"只统计 lib/ 下的文件\"}\n```\n\n### Review and quality\n\n**Review findings**: review results where the user picks what to fix.\n```json\n{\"action\":\"show\",\"id\":\"review\",\"title\":\"代码审查\",\"subtitle\":\"4 个文件 · 3 个问题\",\"icon\":\"list\",\"blocks\":[{\"type\":\"table\",\"columns\":[\"级别\",\"位置\",\"问题\"],\"rows\":[[\"严重\",\"cards-context.mjs:159\",\"命令绕过所选执行环境\"],[\"一般\",\"cards.mjs:110\",\"校验逻辑重复\"],[\"建议\",\"client.js:969\",\"卡片未按轮次去重\"]]},{\"type\":\"choice\",\"name\":\"fix\",\"label\":\"要修的问题\",\"multiple\":true,\"value\":[\"f1\",\"f2\"],\"options\":[{\"value\":\"f1\",\"label\":\"命令环境\"},{\"value\":\"f2\",\"label\":\"重复校验\"},{\"value\":\"f3\",\"label\":\"轮次去重\"}]}],\"actions\":[{\"id\":\"apply\",\"label\":\"修复选中项\",\"style\":\"primary\",\"reply\":\"修复审查问题：{fix}\"}]}\n```\n\n**Lint and types**: many diagnostics grouped by rule.\n```json\n{\"action\":\"show\",\"id\":\"lint\",\"size\":\"half\",\"title\":\"类型与 Lint\",\"subtitle\":\"tsc + eslint\",\"icon\":\"alert\",\"tone\":\"warn\",\"blocks\":[{\"type\":\"bars\",\"title\":\"按规则\",\"items\":[{\"label\":\"no-unused-vars\",\"value\":18},{\"label\":\"TS2345\",\"value\":7},{\"label\":\"eqeqeq\",\"value\":3}]},{\"type\":\"tags\",\"items\":[{\"label\":\"可自动修复 21\",\"tone\":\"success\"},{\"label\":\"需手动 7\",\"tone\":\"warn\"}]}],\"actions\":[{\"id\":\"autofix\",\"label\":\"自动修复\",\"reply\":\"用项目现有的 lint 脚本修复这些文件，随后检查 diff。\"},{\"id\":\"manual\",\"label\":\"处理剩下的\",\"reply\":\"处理剩下需要手动修的 7 个问题\"}]}\n```\n\n### Git\n\n**Commit**: changes are ready and the user should confirm the commit.\n```json\n{\"action\":\"show\",\"id\":\"commit\",\"size\":\"half\",\"title\":\"准备提交\",\"subtitle\":\"release/next · 领先 origin 0\",\"icon\":\"task\",\"blocks\":[{\"type\":\"rows\",\"items\":[{\"label\":\"改动\",\"value\":\"9 个文件 · +812 −164\"},{\"label\":\"测试\",\"value\":\"235 / 235 通过\"}]},{\"type\":\"choice\",\"name\":\"kind\",\"label\":\"提交类型\",\"value\":\"feat\",\"options\":[{\"value\":\"feat\",\"label\":\"feat\"},{\"value\":\"fix\",\"label\":\"fix\"},{\"value\":\"refactor\",\"label\":\"refactor\"}]}],\"actions\":[{\"id\":\"commit\",\"label\":\"提交\",\"style\":\"primary\",\"reply\":\"按 {kind} 类型提交这些改动\"},{\"id\":\"diff\",\"label\":\"先看 diff\",\"reply\":\"先给我看一下 diff 摘要\"}]}\n```\n\n**Branch cleanup**: stale branches the user can pick to delete.\n```json\n{\"action\":\"show\",\"id\":\"branches\",\"size\":\"half\",\"title\":\"已合并的分支\",\"subtitle\":\"5 个可删除\",\"icon\":\"flow\",\"blocks\":[{\"type\":\"choice\",\"name\":\"branches\",\"label\":\"删除哪些\",\"multiple\":true,\"options\":[{\"value\":\"fix/1.8.9\",\"label\":\"fix/1.8.9\",\"hint\":\"3 周前\"},{\"value\":\"release/1.8.8\",\"label\":\"release/1.8.8\",\"hint\":\"4 周前\"},{\"value\":\"release/1.9.6\",\"label\":\"release/1.9.6\",\"hint\":\"今天\"}]}],\"actions\":[{\"id\":\"delete\",\"label\":\"删除选中分支\",\"style\":\"danger\",\"reply\":\"检查这些分支已合并且没有工作区在使用，再删除已确认的本地分支：{branches}\"}]}\n```\n\n### Dependencies and deploy\n\n**Dependency upgrades**: outdated packages the user can pick to upgrade.\n```json\n{\"action\":\"show\",\"id\":\"deps\",\"title\":\"可升级依赖\",\"subtitle\":\"npm outdated · 4 个\",\"icon\":\"list\",\"blocks\":[{\"type\":\"table\",\"columns\":[\"包\",\"当前\",\"最新\",\"类型\"],\"rows\":[[\"react\",\"18.3.1\",\"19.2.0\",\"大版本\"],[\"vite\",\"6.2.0\",\"6.4.1\",\"小版本\"],[\"zod\",\"3.24.1\",\"3.25.7\",\"小版本\"]]},{\"type\":\"choice\",\"name\":\"deps\",\"label\":\"升级\",\"multiple\":true,\"value\":[\"vite@6.4.1\",\"zod@3.25.7\"],\"options\":[{\"value\":\"react@19.2.0\",\"label\":\"react 19\",\"hint\":\"需迁移\"},{\"value\":\"vite@6.4.1\",\"label\":\"vite\"},{\"value\":\"zod@3.25.7\",\"label\":\"zod\"}]}],\"actions\":[{\"id\":\"install\",\"label\":\"升级并跑测试\",\"style\":\"primary\",\"reply\":\"升级 {deps} 然后跑测试\"}]}\n```\n\n**Deploy decision**: the user must choose between approaches.\n```json\n{\"action\":\"show\",\"id\":\"deploy-plan\",\"title\":\"选择部署方案\",\"icon\":\"server\",\"blocks\":[{\"type\":\"table\",\"columns\":[\"方案\",\"月成本\",\"冷启动\",\"运维\"],\"rows\":[[\"Serverless\",\"$12\",\"~800ms\",\"低\"],[\"单台 VPS\",\"$6\",\"无\",\"中\"],[\"K8s\",\"$70+\",\"无\",\"高\"]]},{\"type\":\"choice\",\"name\":\"plan\",\"value\":\"vps\",\"options\":[{\"value\":\"serverless\",\"label\":\"Serverless\",\"hint\":\"流量低且波动\"},{\"value\":\"vps\",\"label\":\"单台 VPS\",\"hint\":\"推荐\"},{\"value\":\"k8s\",\"label\":\"K8s\",\"hint\":\"多服务\"}]}],\"actions\":[{\"id\":\"go\",\"label\":\"用这个方案\",\"style\":\"primary\",\"reply\":\"部署方案选 {plan}，开始准备\"}]}\n```\n\n**Release**: a deploy or release in progress, with a way back.\n```json\n{\"action\":\"show\",\"id\":\"release\",\"title\":\"发布 v1.9.9\",\"subtitle\":\"生产环境 · 2/3 节点\",\"icon\":\"spark\",\"blocks\":[{\"type\":\"progress\",\"items\":[{\"label\":\"滚动更新\",\"value\":2,\"max\":3}]},{\"type\":\"stats\",\"items\":[{\"label\":\"错误率\",\"value\":\"0.02%\",\"delta\":\"−0.01%\",\"trend\":\"down\",\"tone\":\"success\"},{\"label\":\"p95\",\"value\":\"182 ms\",\"delta\":\"+4 ms\",\"trend\":\"up\"}]}],\"actions\":[{\"id\":\"rollback\",\"label\":\"检查回滚方案\",\"reply\":\"核对目标环境、部署与回滚版本，再给我确认。\"}]}\n```\n\n### Debugging and performance\n\n**Error triage**: something broke: what, where, and the proposed fix.\n```json\n{\"action\":\"show\",\"id\":\"incident\",\"title\":\"启动失败\",\"subtitle\":\"EADDRINUSE · 端口 3000\",\"icon\":\"alert\",\"tone\":\"danger\",\"blocks\":[{\"type\":\"callout\",\"tone\":\"danger\",\"text\":\"端口 3000 已被 node (PID 4821) 占用，新进程无法监听。\"},{\"type\":\"rows\",\"items\":[{\"label\":\"占用者\",\"value\":\"node server.js · 2 小时前启动\"},{\"label\":\"建议\",\"value\":\"结束旧进程后重启\"}]}],\"actions\":[{\"id\":\"owner\",\"label\":\"检查端口占用\",\"reply\":\"确认端口由哪个任务占用，以及它是否是你启动的。\"},{\"id\":\"other\",\"label\":\"换个端口\",\"reply\":\"改用其他端口启动\"}]}\n```\n\n**Benchmark**: before/after performance numbers.\n```json\n{\"action\":\"show\",\"id\":\"bench\",\"title\":\"优化前后对比\",\"subtitle\":\"1,000 次请求 · 本地\",\"icon\":\"chart\",\"tone\":\"success\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"p50\",\"value\":\"38 ms\",\"delta\":\"−41%\",\"trend\":\"down\",\"tone\":\"success\"},{\"label\":\"p95\",\"value\":\"96 ms\",\"delta\":\"−52%\",\"trend\":\"down\",\"tone\":\"success\"},{\"label\":\"内存\",\"value\":\"212 MB\",\"delta\":\"+3%\",\"trend\":\"up\"}]},{\"type\":\"line\",\"title\":\"每轮 p95\",\"unit\":\"ms\",\"points\":[201,198,187,120,101,97,96],\"labels\":[\"r1\",\"r2\",\"r3\",\"r4\",\"r5\",\"r6\",\"r7\"]}]}\n```\n\n**Bundle size**: what a build output is made of.\n```json\n{\"action\":\"show\",\"id\":\"bundle\",\"title\":\"产物体积\",\"subtitle\":\"dist/ · gzip 后 412 KB\",\"icon\":\"chart\",\"blocks\":[{\"type\":\"donut\",\"unit\":\"KB\",\"items\":[{\"label\":\"vendor\",\"value\":238},{\"label\":\"app\",\"value\":104},{\"label\":\"css\",\"value\":41},{\"label\":\"assets\",\"value\":29}]},{\"type\":\"text\",\"text\":\"vendor 里 moment 占 71 KB，换成 dayjs 可省约 65 KB。\"}]}\n```\n\n### Side by side\n\n**Service trio (1 of 3)**: parallel status of sibling services, three thirds in one row.\n```json\n{\"action\":\"show\",\"id\":\"svc-web\",\"size\":\"third\",\"title\":\"web\",\"subtitle\":\":5173\",\"icon\":\"server\",\"tone\":\"success\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"请求/分\",\"value\":\"84\"},{\"label\":\"错误\",\"value\":\"0\",\"tone\":\"success\"}]}]}\n```\n\n**Service trio (2 of 3)**: the second third.\n```json\n{\"action\":\"show\",\"id\":\"svc-worker\",\"size\":\"third\",\"title\":\"worker\",\"subtitle\":\"队列 3 个任务\",\"icon\":\"flow\",\"tone\":\"warn\",\"blocks\":[{\"type\":\"progress\",\"items\":[{\"label\":\"队列\",\"value\":3,\"max\":10,\"tone\":\"warn\"}]}],\"actions\":[{\"id\":\"restart\",\"label\":\"检查 worker\",\"reply\":\"核对 worker 的任务和日志，再决定是否重启。\"}]}\n```\n\n**Service trio (3 of 3)**: the third third.\n```json\n{\"action\":\"show\",\"id\":\"svc-db\",\"size\":\"third\",\"title\":\"postgres\",\"subtitle\":\":5432\",\"icon\":\"server\",\"tone\":\"success\",\"blocks\":[{\"type\":\"rows\",\"items\":[{\"label\":\"连接\",\"value\":\"12 / 100\"},{\"label\":\"迁移\",\"value\":\"最新\"}]}]}\n```\n\n### Plans and time\n\n**Plan approval**: a multi-step plan the user should approve or redirect before you start.\n```json\n{\"action\":\"show\",\"id\":\"plan\",\"title\":\"实现计划\",\"subtitle\":\"预计 5 步 · 改动 6 个文件\",\"icon\":\"task\",\"blocks\":[{\"type\":\"steps\",\"items\":[{\"label\":\"拆分卡片模块\",\"state\":\"todo\"},{\"label\":\"加入交互块\",\"state\":\"todo\"},{\"label\":\"重写 skill\",\"state\":\"todo\"},{\"label\":\"补测试\",\"state\":\"todo\"},{\"label\":\"发布\",\"state\":\"todo\"}]},{\"type\":\"choice\",\"name\":\"scope\",\"label\":\"范围\",\"value\":\"all\",\"options\":[{\"value\":\"all\",\"label\":\"全部\"},{\"value\":\"core\",\"label\":\"只做核心\",\"hint\":\"跳过 skill\"}]}],\"actions\":[{\"id\":\"start\",\"label\":\"开始\",\"style\":\"primary\",\"reply\":\"按计划开始，范围：{scope}\"},{\"id\":\"change\",\"label\":\"我要调整\",\"reply\":\"计划需要调整，先别动手\"}]}\n```\n\n**Reminder**: a scheduled task the user can retime, snooze or cancel.\n```json\n{\"action\":\"show\",\"id\":\"alarm\",\"title\":\"提醒：提交周报\",\"subtitle\":\"每周五 · 下次 11/21 17:30\",\"icon\":\"clock\",\"tone\":\"success\",\"blocks\":[{\"type\":\"field\",\"name\":\"time\",\"label\":\"提醒时间\",\"kind\":\"time\",\"value\":\"17:30\"}],\"actions\":[{\"id\":\"retime\",\"label\":\"改到这个时间\",\"reply\":\"把周报提醒改到每周五 {time}\"},{\"id\":\"cancel\",\"label\":\"取消提醒\",\"style\":\"danger\",\"run\":{\"schedules\":[\"<schedule id from the schedule tool>\"]}}]}\n```",
+      "content": "# Conversation card examples\n\nUse current project data and the active shell. Replace illustrative values and IDs.\n\n### Run and watch\n\n**Dev server**: a server or watcher you started and the user may restart or stop.\n```json\n{\"action\":\"show\",\"id\":\"dev-server\",\"size\":\"half\",\"title\":\"开发服务器\",\"subtitle\":\"运行中 · http://localhost:5173\",\"icon\":\"server\",\"tone\":\"success\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"运行时长\",\"value\":\"1h 42m\"},{\"label\":\"错误\",\"value\":\"0\",\"tone\":\"success\"}]},{\"type\":\"progress\",\"items\":[{\"label\":\"内存\",\"value\":612,\"max\":2048,\"tone\":\"neutral\"}]}],\"actions\":[{\"id\":\"restart\",\"label\":\"重启开发服务\",\"reply\":\"用后台任务 ID 重启你在本会话启动的开发服务。\"},{\"id\":\"stop\",\"label\":\"停止开发服务\",\"style\":\"danger\",\"reply\":\"用后台任务 ID 停止你在本会话启动的开发服务。\"}]}\n```\n\n**Background job**: a long build, download or script running as a background job.\n```json\n{\"action\":\"show\",\"id\":\"job-build\",\"size\":\"half\",\"title\":\"生产构建\",\"subtitle\":\"后台任务 · 已运行 3m 10s\",\"icon\":\"clock\",\"blocks\":[{\"type\":\"progress\",\"items\":[{\"label\":\"模块\",\"value\":1840,\"max\":2310}]},{\"type\":\"rows\",\"items\":[{\"label\":\"当前\",\"value\":\"transforming src/pages/**\"},{\"label\":\"预计\",\"value\":\"约 50 秒\"}]}],\"actions\":[{\"id\":\"log\",\"label\":\"看最近日志\",\"reply\":\"看一下生产构建最近的日志\"}]}\n```\n\n### Tests and CI\n\n**Test run**: after running a test suite.\n```json\n{\"action\":\"show\",\"id\":\"tests\",\"title\":\"测试结果\",\"subtitle\":\"npm test · 13.1 s\",\"icon\":\"check\",\"tone\":\"danger\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"通过\",\"value\":\"232\",\"tone\":\"success\"},{\"label\":\"失败\",\"value\":\"3\",\"tone\":\"danger\"},{\"label\":\"跳过\",\"value\":\"1\"}]},{\"type\":\"table\",\"columns\":[\"用例\",\"文件\",\"原因\"],\"rows\":[[\"card keeps rows\",\"cards.test.mjs:11\",\"期望 lines，实际 blocks\"],[\"state parsing\",\"cards.test.mjs:72\",\"缺少 subtitle\"],[\"folding\",\"cards.test.mjs:84\",\"undefined.title\"]]}],\"actions\":[{\"id\":\"fix\",\"label\":\"修复这些失败\",\"style\":\"primary\",\"reply\":\"修复这 3 个失败的测试\"},{\"id\":\"rerun\",\"label\":\"只重跑失败的\",\"run\":{\"command\":\"node --test --test-name-pattern=\\\"card keeps rows|state parsing|folding\\\"\"}}]}\n```\n\n**CI pipeline**: the stages of a pipeline or a multi-step build.\n```json\n{\"action\":\"show\",\"id\":\"ci\",\"title\":\"CI · release/1.9.9\",\"subtitle\":\"GitHub Actions · #482\",\"icon\":\"flow\",\"tone\":\"warn\",\"blocks\":[{\"type\":\"steps\",\"items\":[{\"label\":\"install\",\"state\":\"done\",\"value\":\"41 s\"},{\"label\":\"lint\",\"state\":\"done\",\"value\":\"12 s\"},{\"label\":\"test (node 24)\",\"state\":\"failed\",\"value\":\"3 failed\"},{\"label\":\"package\",\"state\":\"todo\"}]},{\"type\":\"callout\",\"tone\":\"warn\",\"text\":\"只有 test 失败，与本地结果一致；修复后推送即可重跑。\"}]}\n```\n\n**Coverage**: coverage or another metric per module.\n```json\n{\"action\":\"show\",\"id\":\"coverage\",\"size\":\"half\",\"title\":\"测试覆盖率\",\"subtitle\":\"整体 81.4% · 目标 85%\",\"icon\":\"chart\",\"blocks\":[{\"type\":\"bars\",\"unit\":\"%\",\"items\":[{\"label\":\"cards\",\"value\":96},{\"label\":\"model\",\"value\":88},{\"label\":\"client\",\"value\":71,\"tone\":\"warn\"},{\"label\":\"ssh\",\"value\":54,\"tone\":\"danger\"}]}],\"note\":\"只统计 lib/ 下的文件\"}\n```\n\n### Review and quality\n\n**Review findings**: review results where the user picks what to fix.\n```json\n{\"action\":\"show\",\"id\":\"review\",\"title\":\"代码审查\",\"subtitle\":\"4 个文件 · 3 个问题\",\"icon\":\"list\",\"blocks\":[{\"type\":\"table\",\"columns\":[\"级别\",\"位置\",\"问题\"],\"rows\":[[\"严重\",\"cards-context.mjs:159\",\"命令绕过所选执行环境\"],[\"一般\",\"cards.mjs:110\",\"校验逻辑重复\"],[\"建议\",\"client.js:969\",\"卡片未按轮次去重\"]]},{\"type\":\"choice\",\"name\":\"fix\",\"label\":\"要修的问题\",\"multiple\":true,\"value\":[\"f1\",\"f2\"],\"options\":[{\"value\":\"f1\",\"label\":\"命令环境\"},{\"value\":\"f2\",\"label\":\"重复校验\"},{\"value\":\"f3\",\"label\":\"轮次去重\"}]}],\"actions\":[{\"id\":\"apply\",\"label\":\"修复选中项\",\"style\":\"primary\",\"reply\":\"修复审查问题：{fix}\"}]}\n```\n\n**Lint and types**: many diagnostics grouped by rule.\n```json\n{\"action\":\"show\",\"id\":\"lint\",\"size\":\"half\",\"title\":\"类型与 Lint\",\"subtitle\":\"tsc + eslint\",\"icon\":\"alert\",\"tone\":\"warn\",\"blocks\":[{\"type\":\"bars\",\"title\":\"按规则\",\"items\":[{\"label\":\"no-unused-vars\",\"value\":18},{\"label\":\"TS2345\",\"value\":7},{\"label\":\"eqeqeq\",\"value\":3}]},{\"type\":\"tags\",\"items\":[{\"label\":\"可自动修复 21\",\"tone\":\"success\"},{\"label\":\"需手动 7\",\"tone\":\"warn\"}]}],\"actions\":[{\"id\":\"autofix\",\"label\":\"自动修复\",\"reply\":\"用项目现有的 lint 脚本修复这些文件，随后检查 diff。\"},{\"id\":\"manual\",\"label\":\"处理剩下的\",\"reply\":\"处理剩下需要手动修的 7 个问题\"}]}\n```\n\n### Git\n\n**Commit**: changes are ready and the user should confirm the commit.\n```json\n{\"action\":\"show\",\"id\":\"commit\",\"size\":\"half\",\"title\":\"准备提交\",\"subtitle\":\"release/next · 领先 origin 0\",\"icon\":\"task\",\"blocks\":[{\"type\":\"rows\",\"items\":[{\"label\":\"改动\",\"value\":\"9 个文件 · +812 −164\"},{\"label\":\"测试\",\"value\":\"235 / 235 通过\"}]},{\"type\":\"choice\",\"name\":\"kind\",\"label\":\"提交类型\",\"value\":\"feat\",\"options\":[{\"value\":\"feat\",\"label\":\"feat\"},{\"value\":\"fix\",\"label\":\"fix\"},{\"value\":\"refactor\",\"label\":\"refactor\"}]}],\"actions\":[{\"id\":\"commit\",\"label\":\"提交\",\"style\":\"primary\",\"reply\":\"按 {kind} 类型提交这些改动\"},{\"id\":\"diff\",\"label\":\"先看 diff\",\"reply\":\"先给我看一下 diff 摘要\"}]}\n```\n\n**Branch cleanup**: stale branches the user can pick to delete.\n```json\n{\"action\":\"show\",\"id\":\"branches\",\"size\":\"half\",\"title\":\"已合并的分支\",\"subtitle\":\"5 个可删除\",\"icon\":\"flow\",\"blocks\":[{\"type\":\"choice\",\"name\":\"branches\",\"label\":\"删除哪些\",\"multiple\":true,\"options\":[{\"value\":\"fix/1.8.9\",\"label\":\"fix/1.8.9\",\"hint\":\"3 周前\"},{\"value\":\"release/1.8.8\",\"label\":\"release/1.8.8\",\"hint\":\"4 周前\"},{\"value\":\"release/1.9.6\",\"label\":\"release/1.9.6\",\"hint\":\"今天\"}]}],\"actions\":[{\"id\":\"delete\",\"label\":\"删除选中分支\",\"style\":\"danger\",\"reply\":\"检查这些分支已合并且没有工作区在使用，再删除已确认的本地分支：{branches}\"}]}\n```\n\n### Dependencies and deploy\n\n**Dependency upgrades**: outdated packages the user can pick to upgrade.\n```json\n{\"action\":\"show\",\"id\":\"deps\",\"title\":\"可升级依赖\",\"subtitle\":\"npm outdated · 4 个\",\"icon\":\"list\",\"blocks\":[{\"type\":\"table\",\"columns\":[\"包\",\"当前\",\"最新\",\"类型\"],\"rows\":[[\"react\",\"18.3.1\",\"19.2.0\",\"大版本\"],[\"vite\",\"6.2.0\",\"6.4.1\",\"小版本\"],[\"zod\",\"3.24.1\",\"3.25.7\",\"小版本\"]]},{\"type\":\"choice\",\"name\":\"deps\",\"label\":\"升级\",\"multiple\":true,\"value\":[\"vite@6.4.1\",\"zod@3.25.7\"],\"options\":[{\"value\":\"react@19.2.0\",\"label\":\"react 19\",\"hint\":\"需迁移\"},{\"value\":\"vite@6.4.1\",\"label\":\"vite\"},{\"value\":\"zod@3.25.7\",\"label\":\"zod\"}]}],\"actions\":[{\"id\":\"install\",\"label\":\"升级并跑测试\",\"style\":\"primary\",\"reply\":\"升级 {deps} 然后跑测试\"}]}\n```\n\n**Deploy decision**: the user must choose between approaches.\n```json\n{\"action\":\"show\",\"id\":\"deploy-plan\",\"title\":\"选择部署方案\",\"icon\":\"server\",\"blocks\":[{\"type\":\"table\",\"columns\":[\"方案\",\"月成本\",\"冷启动\",\"运维\"],\"rows\":[[\"Serverless\",\"$12\",\"~800ms\",\"低\"],[\"单台 VPS\",\"$6\",\"无\",\"中\"],[\"K8s\",\"$70+\",\"无\",\"高\"]]},{\"type\":\"choice\",\"name\":\"plan\",\"value\":\"vps\",\"options\":[{\"value\":\"serverless\",\"label\":\"Serverless\",\"hint\":\"流量低且波动\"},{\"value\":\"vps\",\"label\":\"单台 VPS\",\"hint\":\"推荐\"},{\"value\":\"k8s\",\"label\":\"K8s\",\"hint\":\"多服务\"}]}],\"actions\":[{\"id\":\"go\",\"label\":\"用这个方案\",\"style\":\"primary\",\"reply\":\"部署方案选 {plan}，开始准备\"}]}\n```\n\n**Release**: a deploy or release in progress, with a way back.\n```json\n{\"action\":\"show\",\"id\":\"release\",\"title\":\"发布 v1.9.9\",\"subtitle\":\"生产环境 · 2/3 节点\",\"icon\":\"spark\",\"blocks\":[{\"type\":\"progress\",\"items\":[{\"label\":\"滚动更新\",\"value\":2,\"max\":3}]},{\"type\":\"stats\",\"items\":[{\"label\":\"错误率\",\"value\":\"0.02%\",\"delta\":\"−0.01%\",\"trend\":\"down\",\"tone\":\"success\"},{\"label\":\"p95\",\"value\":\"182 ms\",\"delta\":\"+4 ms\",\"trend\":\"up\"}]}],\"actions\":[{\"id\":\"rollback\",\"label\":\"检查回滚方案\",\"reply\":\"核对目标环境、部署与回滚版本，再给我确认。\"}]}\n```\n\n### Debugging and performance\n\n**Error triage**: something broke: what, where, and the proposed fix.\n```json\n{\"action\":\"show\",\"id\":\"incident\",\"title\":\"启动失败\",\"subtitle\":\"EADDRINUSE · 端口 3000\",\"icon\":\"alert\",\"tone\":\"danger\",\"blocks\":[{\"type\":\"callout\",\"tone\":\"danger\",\"text\":\"端口 3000 已被 node (PID 4821) 占用，新进程无法监听。\"},{\"type\":\"rows\",\"items\":[{\"label\":\"占用者\",\"value\":\"node server.js · 2 小时前启动\"},{\"label\":\"建议\",\"value\":\"结束旧进程后重启\"}]}],\"actions\":[{\"id\":\"owner\",\"label\":\"检查端口占用\",\"reply\":\"确认端口由哪个任务占用，以及它是否是你启动的。\"},{\"id\":\"other\",\"label\":\"换个端口\",\"reply\":\"改用其他端口启动\"}]}\n```\n\n**Benchmark**: before/after performance numbers.\n```json\n{\"action\":\"show\",\"id\":\"bench\",\"title\":\"优化前后对比\",\"subtitle\":\"1,000 次请求 · 本地\",\"icon\":\"chart\",\"tone\":\"success\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"p50\",\"value\":\"38 ms\",\"delta\":\"−41%\",\"trend\":\"down\",\"tone\":\"success\"},{\"label\":\"p95\",\"value\":\"96 ms\",\"delta\":\"−52%\",\"trend\":\"down\",\"tone\":\"success\"},{\"label\":\"内存\",\"value\":\"212 MB\",\"delta\":\"+3%\",\"trend\":\"up\"}]},{\"type\":\"line\",\"title\":\"每轮 p95\",\"unit\":\"ms\",\"points\":[201,198,187,120,101,97,96],\"labels\":[\"r1\",\"r2\",\"r3\",\"r4\",\"r5\",\"r6\",\"r7\"]}]}\n```\n\n**Bundle size**: what a build output is made of.\n```json\n{\"action\":\"show\",\"id\":\"bundle\",\"title\":\"产物体积\",\"subtitle\":\"dist/ · gzip 后 412 KB\",\"icon\":\"chart\",\"blocks\":[{\"type\":\"donut\",\"unit\":\"KB\",\"items\":[{\"label\":\"vendor\",\"value\":238},{\"label\":\"app\",\"value\":104},{\"label\":\"css\",\"value\":41},{\"label\":\"assets\",\"value\":29}]},{\"type\":\"text\",\"text\":\"vendor 里 moment 占 71 KB，换成 dayjs 可省约 65 KB。\"}]}\n```\n\n### Side by side\n\n**Service trio (1 of 3)**: parallel status of sibling services, three thirds in one row.\n```json\n{\"action\":\"show\",\"id\":\"svc-web\",\"size\":\"third\",\"title\":\"web\",\"subtitle\":\":5173\",\"icon\":\"server\",\"tone\":\"success\",\"blocks\":[{\"type\":\"stats\",\"items\":[{\"label\":\"请求/分\",\"value\":\"84\"},{\"label\":\"错误\",\"value\":\"0\",\"tone\":\"success\"}]}]}\n```\n\n**Service trio (2 of 3)**: the second third.\n```json\n{\"action\":\"show\",\"id\":\"svc-worker\",\"size\":\"third\",\"title\":\"worker\",\"subtitle\":\"队列 3 个任务\",\"icon\":\"flow\",\"tone\":\"warn\",\"blocks\":[{\"type\":\"progress\",\"items\":[{\"label\":\"队列\",\"value\":3,\"max\":10,\"tone\":\"warn\"}]}],\"actions\":[{\"id\":\"restart\",\"label\":\"检查 worker\",\"reply\":\"核对 worker 的任务和日志，再决定是否重启。\"}]}\n```\n\n**Service trio (3 of 3)**: the third third.\n```json\n{\"action\":\"show\",\"id\":\"svc-db\",\"size\":\"third\",\"title\":\"postgres\",\"subtitle\":\":5432\",\"icon\":\"server\",\"tone\":\"success\",\"blocks\":[{\"type\":\"rows\",\"items\":[{\"label\":\"连接\",\"value\":\"12 / 100\"},{\"label\":\"迁移\",\"value\":\"最新\"}]}]}\n```\n\n### Plans and time\n\n**Plan approval**: a multi-step plan the user should approve or redirect before you start.\n```json\n{\"action\":\"show\",\"id\":\"plan\",\"title\":\"实现计划\",\"subtitle\":\"预计 5 步 · 改动 6 个文件\",\"icon\":\"task\",\"blocks\":[{\"type\":\"steps\",\"items\":[{\"label\":\"拆分卡片模块\",\"state\":\"todo\"},{\"label\":\"加入交互块\",\"state\":\"todo\"},{\"label\":\"重写 skill\",\"state\":\"todo\"},{\"label\":\"补测试\",\"state\":\"todo\"},{\"label\":\"发布\",\"state\":\"todo\"}]},{\"type\":\"choice\",\"name\":\"scope\",\"label\":\"范围\",\"value\":\"all\",\"options\":[{\"value\":\"all\",\"label\":\"全部\"},{\"value\":\"core\",\"label\":\"只做核心\",\"hint\":\"跳过 skill\"}]}],\"actions\":[{\"id\":\"start\",\"label\":\"开始\",\"style\":\"primary\",\"reply\":\"按计划开始，范围：{scope}\"},{\"id\":\"change\",\"label\":\"我要调整\",\"reply\":\"计划需要调整，先别动手\"}]}\n```\n\n**Test handoff**: you delivered and the user will test outside the conversation: wait for them, or go on.\n```json\n{\"action\":\"show\",\"id\":\"handoff\",\"title\":\"交给你测试\",\"subtitle\":\"v0.4.2 已部署到 staging\",\"icon\":\"check\",\"blocks\":[{\"type\":\"rows\",\"items\":[{\"label\":\"改动\",\"value\":\"导入器支持 UTF-16\"},{\"label\":\"自测\",\"value\":\"48 / 48 通过\"},{\"label\":\"请验证\",\"value\":\"上传 samples/utf16.csv\"}]}],\"actions\":[{\"id\":\"wait\",\"label\":\"我去测，先别动\",\"style\":\"primary\",\"reply\":\"我去 staging 测试，测完告诉你。\",\"effect\":\"pause\"},{\"id\":\"next\",\"label\":\"不用等，做下一项\",\"reply\":\"不用等我测试，继续下一项。\"}]}\n```\n\n**Reminder**: a scheduled task the user can retime, snooze or cancel.\n```json\n{\"action\":\"show\",\"id\":\"alarm\",\"title\":\"提醒：提交周报\",\"subtitle\":\"每周五 · 下次 11/21 17:30\",\"icon\":\"clock\",\"tone\":\"success\",\"blocks\":[{\"type\":\"field\",\"name\":\"time\",\"label\":\"提醒时间\",\"kind\":\"time\",\"value\":\"17:30\"}],\"actions\":[{\"id\":\"retime\",\"label\":\"改到这个时间\",\"reply\":\"把周报提醒改到每周五 {time}\"},{\"id\":\"cancel\",\"label\":\"取消提醒\",\"style\":\"danger\",\"run\":{\"schedules\":[\"<schedule id from the schedule tool>\"]}}]}\n```",
       "source": "runtime"
     },
     "cards/card-skill.mjs:CARD_SKILL": "deep-ptc-cards",
-    "cards/card-skill.mjs:CARD_SKILL_CONTENT": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: the call returns at once, so post it last in its run_code program; the conversation then waits, and your next step starts with the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history where they were posted, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.\n- Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. Questions about the task itself go on the task card (`task action=ask`), project settings on a project proposal (`project_cards propose`). Post the card last in its run_code program: the call returns at once and the next model step waits for the answer.\n- Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
+    "cards/card-skill.mjs:CARD_SKILL_CONTENT": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply?, effect? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `effect: \"pause\"` on a reply button (no `run`) means \"wait for me\": pressing it puts execution on hold, and the task does not continue by itself until the user resumes it from the panel. Use it for every \"I'll test / review / do it myself first\" button.\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: the call returns at once, so post it last in its run_code program; the conversation then waits, and your next step starts with the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history where they were posted, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.\n- Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on what it says, then post the card's updated state if it still matters. An answer settles its card; it is not a go-ahead by itself. If the user chose to wait, the message ends with \"The user chose to wait: execution is on hold\": acknowledge in one line and end your turn.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. Questions about the task itself go on the task card (`task action=ask`), project settings on a project proposal (`project_cards propose`). Post the card last in its run_code program: the call returns at once and the next model step waits for the answer.\n- Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- **Waiting after the answer.** An answer ends the card's wait, not the user's. When an option means \"wait for me\" (they will test, review or decide outside the conversation), mark it `effect: \"pause\"`: `{ value: \"wait\", label: \"等我测试\", effect: \"pause\" }`. Choosing it holds execution until the user resumes it; the task card stays confirmed. Keep \"go on\" options plain. If the user asks you to wait in words or on a card without the mark, call `task action=pause` with their reason and end your turn. You can pause; only the user resumes.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
     "cards/card-skill.mjs:CARD_SKILL_DESCRIPTION": "Use ui_card to present development results, charts and progress, or collect a user decision. Covers blocks, layout and button behavior. Load deep-ptc-card-examples only when a scenario needs a template.",
     "cards/card-skill.mjs:CARD_SKILL_REGISTRATION": {
       "name": "deep-ptc-cards",
       "description": "Use ui_card to present development results, charts and progress, or collect a user decision. Covers blocks, layout and button behavior. Load deep-ptc-card-examples only when a scenario needs a template.",
-      "content": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: the call returns at once, so post it last in its run_code program; the conversation then waits, and your next step starts with the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history where they were posted, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.\n- Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. Questions about the task itself go on the task card (`task action=ask`), project settings on a project proposal (`project_cards propose`). Post the card last in its run_code program: the call returns at once and the next model step waits for the answer.\n- Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
+      "content": "# Conversation cards\n\n`ui_card` shows a card to the user at once: inline in the transcript while your turn runs, then at the end of that turn in the chat. In run_code, call it like any other tool.\n\nCombine the parts below to fit the task. Load deep-ptc-card-examples when you need a scenario template.\n\n## When a card earns its place\n- **Show**: the result is a handful of figures, a state, a breakdown, a comparison or progress (test results, coverage, benchmarks, bundle size, CI stages).\n- **Decide**: the user must choose or confirm (deploy plan, which findings to fix, which packages to upgrade, a commit, a plan) — a choice plus a reply button saves them typing.\n- **Control**: something keeps running (dev server, watcher, background job, reminder) and the user may want to restart, stop or retime it.\n\nCreate the display or interactive card as soon as the evidence or decision is ready. Give a short visible update alongside it. Reuse its ID to keep results current.\n\n## Parts\n- Header: `title` (required; a short noun phrase), `subtitle` (one line: scope, command, time, state), `icon` (info, chart, clock, check, alert, task, server, spark, list, flow), `tone` (info, success, warn, danger — the card's overall state; omit for neutral), `size` (full, half, third; see Several cards at once).\n- `blocks`: up to 6, top to bottom.\n  - `stats`: items[{label, value, delta?, trend?: up|down|flat, tone?, hint?}] 1-4\n  - `rows`: items[{label, value}] 1-12\n  - `progress`: items[{label, value, max?, tone?}] 1-6\n  - `bars`: items[{label, value, tone?}] 1-8, unit?, title?\n  - `line`: points[number] 2-48, labels?[string] (same length), unit?, title?\n  - `donut`: items[{label, value}] 2-5, unit?, title?\n  - `steps`: items[{label, state: done|active|todo|failed, value?}] 1-8\n  - `table`: columns[string] 1-5, rows[[string]] 1-8 (each row as long as columns)\n  - `tags`: items[{label, tone?}] 1-10\n  - `text`: text (up to 600 characters)\n  - `choice` (interactive): name, label?, options[{value, label, hint?}] 2-6, multiple?, value? (preselected value or values)\n  - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?\n  - `callout`: text, tone?\n- `note`: footnote (source, caveat, last updated).\n- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply?, effect? }`:\n  - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.\n  - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as \"部署方案选 {plan}\".\n  - `effect: \"pause\"` on a reply button (no `run`) means \"wait for me\": pressing it puts execution on hold, and the task does not continue by itself until the user resumes it from the panel. Use it for every \"I'll test / review / do it myself first\" button.\n  - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.\n  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.\n  - Item tones (neutral, success, warn, danger) mark state only.\n\n## Choosing the form\n| The job | Part |\n|---|---|\n| 1–4 headline numbers, with change | stats (delta + trend) |\n| One measure over time or runs | line |\n| Magnitude or ranking by category | bars, largest first |\n| Parts of one whole (2–5) | donut; more parts → bars |\n| Ratio to a goal or capacity | progress (set max) |\n| Ordered work, pipeline stages, a plan | steps |\n| Several attributes per row | table |\n| Facts about one thing | rows |\n| Labels, flags, counts by kind | tags |\n| The one thing to notice | callout |\n| User picks one/several options | choice (+ a reply or run button) |\n| User adjusts a time, date or number | field (+ a button) |\n\n## Rules\n1. Lead with the answer: stats or a callout first, detail below, buttons last.\n2. One idea per block; two to four blocks is the sweet spot.\n3. One series and one unit per chart; a second measure gets its own block, never a second axis.\n4. Values are short and formatted for reading: \"96.4%\", \"4m 12s\", \"3 / 5\", \"1,284\".\n5. Only real data from your work. Never invent numbers to fill a layout; say what is missing in the note.\n6. Labels follow the user's language; buttons are verbs that say exactly what happens (\"删除选中分支\", not \"确定\").\n7. Use run for narrow actions with a known target. Use reply when execution needs a fresh check, further approval or a judgement call. Control servers and watchers through their managed job IDs.\n8. Preselect the recommended option (`value`) and say why in its hint.\n9. Interactive cards wait, display cards do not. A card with buttons asks the user to decide: the call returns at once, so post it last in its run_code program; the conversation then waits, and your next step starts with the choice. A card without buttons is for showing: post it and continue. Every card shows to the user the moment you post it.\n\n## Several cards at once\nCards sit on a six-column grid in the order you create them. `size` sets the width: `full` (default), `half` (two per row) or `third` (three per row). Narrow windows stack them automatically, so never rely on a pair staying side by side.\n- **Pair**: two related, equally weighted cards as two halves in a row (tests + coverage, server + background job, commit + branch cleanup).\n- **Trio**: three sibling statuses as three thirds (web / worker / database).\n- **Lead and detail**: one full card with the headline or decision first, then halves with supporting detail.\n- Create the cards of one row consecutively. Display cards posted back to back, with no reply text in between, share one row even across separate calls. A lone half takes the full width.\n- Size by content. A half holds up to 4 stat tiles, 6 rows, steps or bars, 4 options, 280 characters of text, 3 short buttons. A third holds one small block (2 stat tiles, 3 rows or one progress meter) and at most one button. Tables, long charts and cards with more than 3 blocks are full.\n- Keep a row consistent: same tone of content, similar height, matching icon style. Three cards or fewer per reply is the norm; more than five is a dashboard nobody reads.\n- To reorder, remove a card and show it again.\n\n## Keeping cards true\n- Cards stay in the conversation history where they were posted, so the user can scroll back and read every card as it was.\n- Give each card a stable, meaningful `id` (\"dev-server\", \"tests\"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.\n- Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.\n- `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.\n- When a reply button or an answer arrives as the user's message, act on what it says, then post the card's updated state if it still matters. An answer settles its card; it is not a go-ahead by itself. If the user chose to wait, the message ends with \"The user chose to wait: execution is on hold\": acknowledge in one line and end your turn.\n- Verify the action result or managed job before reporting completion.\n\n## Asking the user\n- Use `ask_user` for general questions and missing information. Questions about the task itself go on the task card (`task action=ask`), project settings on a project proposal (`project_cards propose`). Post the card last in its run_code program: the call returns at once and the next model step waits for the answer.\n- Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.\n- After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.\n- Never repeat the question in plain text, and never wait or poll for the answer.\n- **Waiting after the answer.** An answer ends the card's wait, not the user's. When an option means \"wait for me\" (they will test, review or decide outside the conversation), mark it `effect: \"pause\"`: `{ value: \"wait\", label: \"等我测试\", effect: \"pause\" }`. Choosing it holds execution until the user resumes it; the task card stays confirmed. Keep \"go on\" options plain. If the user asks you to wait in words or on a card without the mark, call `task action=pause` with their reason and end your turn. You can pause; only the user resumes.\n- A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.\n",
       "source": "runtime"
     },
     "cards/card-skill.mjs:PROJECT_SKILL_REGISTRATION": {
@@ -138,6 +142,13 @@
                 "hint": {
                   "type": "string",
                   "description": "Why or when to pick it."
+                },
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "pause"
+                  ],
+                  "description": "pause: choosing it means \"wait for me\" — execution stays on hold until the user resumes it."
                 }
               }
             }
@@ -193,8 +204,11 @@
     "cards/cards.mjs:STOPPED": "stopped",
     "cards/cards.mjs:STOPPING": "stopping",
     "cards/model-view.mjs:CARD_SOURCE": "deep-ptc-card",
+    "cards/model-view.mjs:HELD_LINE": "The user chose to wait: execution is on hold. Do not change files, run commands, delegate or close the task. Acknowledge in one line and end your turn; only the user resumes it.",
     "cards/model-view.mjs:NO_SESSION": "[dpt:no-session] No active conversation. / 当前没有活动对话。",
+    "cards/model-view.mjs:PAUSABLE_LINE": "These answers settle the card; do not ask them again. Carry on with what they decide. If they ask you to wait or to leave things as they are, call task action=pause with their reason and end your turn.",
     "cards/model-view.mjs:PROJECT_SOURCE": "deep-ptc-project",
+    "cards/model-view.mjs:SETTLED_LINE": "These answers settle the card; do not ask them again. Carry on with what they decide; if they ask you to wait, end your turn.",
     "cards/model-view.mjs:WRONG_MODE": "[dpt:wrong-mode] This command is available in Deep PTC sessions only. / 该功能仅在深度 PTC 会话中可用。",
     "cards/question-tool.mjs:inject": [
       "tools"
@@ -208,7 +222,6 @@
     "context/progress.mjs:ASKING_WITH_CARDS": "## How to ask the user\nAsk with ask_user. It posts a question card (single choice, multiple choice or short text; mark your recommendation) and the user sees it at once, inline in the transcript. The host's ask_user_question is not available in this mode while question cards are on. ask_user returns at once, so post the question last in its run_code program; the conversation then waits, and your next step starts with the decision as a [Card answer: …] message. Never repeat the question in plain text. For a decision tied to a result you are showing, a ui_card with a choice and a reply button works too, and you wait for it the same way. Display cards never wait. Ask as often as the work needs: there is no limit on questions or cards.\nA waiting card ends only in one of two ways: the user answers or operates the card, or the user writes to you in the chat (that settles the card as unanswered, and their message is the decision). Nothing else counts. Job completions, subagent reports, reminders, task continuation notices and other notices may arrive meanwhile: they answer nothing and approve nothing, and Deep PTC holds them until the user acts and delivers them after the user’s answer. If a wait ends any other way (the card could not be shown), do no work that depends on the decision.",
     "context/progress.mjs:HOST_GUIDANCE": "## Where you are running\n- You run inside DeepSeek Harness (DSH), a local agent runtime. DSH owns the session log, the tools, the sandbox and approvals, compaction of long histories, and the desktop and web chat the user sees. You act only through tools: run_code programs that call the SDK bound to this session, plus any tool listed directly. A message the user sends while you work reaches you at the next step boundary.\n- Deep PTC is the agent mode you are in: a DSH plugin built on the official PTC preset. It adds managed background jobs that keep you reachable; the execution environment and shell the user selected; a compact tool catalog (deep_ptc_tools) that finds and loads other plugins' tools and skills on demand; question cards (ask_user) and conversation cards (ui_card) that the user answers and clicks in the chat; this conversation's task card (task), which replaces DSH's goal; the workspace's project cards (project_cards, stored in PROJECT-CARDS.md); and a side panel showing your environment, subagents, jobs, output files, SSH connections and tool state.\n- Everything you need to use these is in this prompt, the SDK declarations and the deep-ptc-* skills. Do not explore the DSH installation, its packages, logs or this plugin's source to learn how they work, and do not probe a tool with trial calls to discover its arguments: read its declaration. For facts about DSH itself (a setting, a feature, a plugin), load deep-ptc-dsh-operations; it points to the dsh-doc skill when available. Explore the host only when the user's task is about the host.\n- The user can switch features off. A tool missing from your SDK is off for this session: use the fallback the relevant section names instead of looking for it.",
     "context/progress.mjs:PROGRESS_GUIDANCE": "# Keeping the user informed\nThe user should be able to tell at any moment what you are doing and how. Before your first tool call in a turn, say in one sentence what you are about to do. Then, every one or two tool steps, write one or two short sentences: what you just found, what you now think, and what you will try next.\nAn update does not need a milestone. A hypothesis, a dead end, a change of plan, or the file you are reading and why are all worth a line. Keep each update short and new; do not repeat earlier updates or narrate trivial reads one by one.\nBefore a long program, wait or subagent run, say what it does and roughly how long it takes. When something needs the user (an approval, a question, a decision), say so in plain words right away.\nHonor an explicit request from the user to work quietly.",
-    "context/prompt-baseline.mjs:BASELINE_EVENT": "plugin:dsh-deep-ptc-mode/prompt-baseline",
     "core/features.mjs:FEATURES": [
       "conversationCards",
       "questionCards",
@@ -269,6 +282,7 @@
       250
     ],
     "core/http-json.mjs:MAX_JSON_BODY": 65536,
+    "core/rc-host.mjs:SIDE_READ_ONLY": "Read-only here. Change the task in the main conversation. / 侧栏对话只读，请回主会话修改任务。",
     "creative/creative-state.mjs:CREATIVE_COMMAND": "deep-ptc-creative",
     "creative/creative-state.mjs:CREATIVE_EVENT": "plugin:dsh-deep-ptc-mode/creative",
     "creative/creative-state.mjs:CREATIVE_KEY": "deepPtcCreative",
@@ -421,11 +435,19 @@
       "claude",
       "antigravity"
     ],
+    "group/group-state.mjs:DELIVERY_STATES": [
+      "recorded",
+      "queued",
+      "delivered",
+      "accepted",
+      "completed",
+      "failed"
+    ],
     "group/group-state.mjs:GROUP_COMMAND": "deep-ptc-group",
     "group/group-state.mjs:GROUP_EVENT": "plugin:dsh-deep-ptc-mode/group",
     "group/group-state.mjs:GROUP_KEY": "deepPtcGroup",
     "group/group-state.mjs:GROUP_TOOL": "deep_group",
-    "group/group-tool.mjs:GROUP_GUIDANCE": "Deep Group is active in this conversation: the user can wake and chat directly with local CLI peers (codex, claude, antigravity) in dedicated tabs beside this chat.\nYou (\"dsh\") are a PEER member of Deep Group, NOT automatically the team leader. Do not take over or override the user’s direct conversations with other CLIs unless asked.\nCommunicate with other Deep Group members using structured cards via the `deep_group` tool:\n- `action=\"status\"` to see which CLIs are awake, recent cards, and active authorizations.\n- `action=\"send_card\"` with `kind=\"reminder\" | \"bug_report\" | \"handoff\" | \"question\"` to notify peers (bug_report / priority=\"high\" auto-wakes an idle recipient).\n- `action=\"delegate_task\"` to propose a task card for another member (requires explicit user authorization via a Deep PTC authorization card unless session-authorized).\n- `action=\"reply_card\"` to acknowledge or report completion on an incoming card addressed to `dsh`.",
+    "group/group-tool.mjs:GROUP_GUIDANCE": "Deep Group is active in this conversation: the user can wake and chat directly with local CLI peers (codex, claude, antigravity) in dedicated tabs beside this chat.\nYou (\"dsh\") are a PEER member of Deep Group, NOT automatically the team leader. Do not take over or override the user’s direct conversations with other CLIs unless asked.\nCommunicate with other Deep Group members using structured cards via the `deep_group` tool:\n- `action=\"status\"` to see which CLIs are awake, recent cards, and active authorizations.\n- `action=\"send_card\"` with `kind=\"reminder\" | \"bug_report\" | \"handoff\" | \"question\"` to notify peers (bug_report / priority=\"high\" auto-wakes an idle recipient).\n- `action=\"delegate_task\"` to propose a task card for another member (requires explicit user authorization via a Deep PTC authorization card unless session-authorized).\n- `action=\"reply_card\"` to acknowledge or report completion on an incoming card addressed to `dsh`.\n- `action=\"team\"` with `op` and `args` for team progress shared with every member: op=list|changes|get to read; claim, start, progress {done,next,needs,evidence}, block, unblock, request, respond, deliver, review, item.create to write. Writes need expectRev for the work item; a conflict returns the latest item to re-check. Nothing here wakes a member.",
     "group/mcp-server.mjs:MCP_TOOLS": [
       {
         "name": "deep_group_read_state",
@@ -647,6 +669,26 @@
         }
       },
       {
+        "name": "deep_group_team",
+        "description": "Team progress shared by every Deep Group member. Read: op=list (filter all|mine|blocked|review), changes {since, wait?}, get {itemId}. Write (args): claim/start {itemId, expectRev}; progress {itemId, done?, next?, needs?:[{who,what}], evidence?}; block {itemId, expectRev, on, what}; unblock; request {kind, to, title, body?, diff?, version?, itemId?}; respond {requestId, state: acknowledged|changes_requested|blocked|done, text?, version?}; deliver {itemId, expectRev, summary, tests?, git?: {worktree?, commit?, base?} | false}; review {itemId, expectRev, deliveryId, verdict: pass|fail|changes, text?}. Give each write an opId so a retry applies once. A conflict returns the latest item: re-read and resubmit. Nothing here wakes another member.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object",
+              "description": "Operation arguments."
+            }
+          }
+        }
+      },
+      {
         "name": "deep_group_list_cards",
         "description": "List recent Deep Group cards, incoming inbox cards, and active session delegation authorizations.",
         "inputSchema": {
@@ -744,7 +786,7 @@
     "preset/freshness.mjs:CHECK_TIMEOUT_MS": 5000,
     "preset/model.mjs:BASE_SNAPSHOT": {
       "source": "@deepseek-ai/dsh-base/cordis.patch.yml",
-      "verifiedUpstream": "0.2.2-rc.5",
+      "verifiedUpstream": "0.3.0-rc.1",
       "bash": {
         "name": "@deepseek-ai/dsh-bash-sandbox",
         "config": {
@@ -895,15 +937,15 @@
     "skill/plugin-skills.mjs:PLUGIN_SKILLS": [
       [
         "dsh-operations",
-        "Navigate DSH and Deep PTC: choose tools, skills, cards, task state or profiles; which cards wait for the user; approvals, quarantined tools and common mistakes."
+        "Navigate DSH and Deep PTC: choose tools, skills, cards, task state or profiles; distinguish waiting for an answer from a lasting task pause, check Deep Group handoffs and recovery."
       ],
       [
         "local-web-testing",
-        "Verify a local web interaction in a real browser: locate controls, trigger the action, check what the user sees and how many requests ran (Playwright)."
+        "Verify a local web interaction in a real browser: check real clicks, duplicate submissions, SSE updates and visible outcomes with Playwright."
       ],
       [
         "frontend-design",
-        "Build frontend pages with reliable interaction states: layout, responsive design, forms and stale requests; includes a runnable async query page."
+        "Build frontend pages with reliable interaction states: React 19, narrow screens, forms, session switching and stale requests. Includes a runnable query page."
       ],
       [
         "ui-visual-design",
@@ -927,7 +969,7 @@
       ],
       [
         "dsh-plugin-dev",
-        "Develop DSH plugins: prompt section vs context cache cost, the PTC SDK schema subset, session projections, slot rendering timing, history replacement, testing a build."
+        "Develop DSH plugins: RC program bindings, step timing, incremental prompts, session-store projections, React slots and build verification."
       ],
       [
         "virtual-dsh-testing",
@@ -986,6 +1028,18 @@
     "tasks/brief-state.mjs:FEEDBACK_START": "\nUser feedback: ",
     "tasks/brief-state.mjs:REVISION_SOURCE": "deep-ptc-brief-revision",
     "tasks/continuation.mjs:DEFAULT_CAP": 256,
+    "tasks/execution-control.mjs:CONTROL_COMMAND": "deep-ptc-task-control",
+    "tasks/execution-control.mjs:CONTROL_VIA": [
+      "panel",
+      "tui"
+    ],
+    "tasks/execution-control.mjs:HELD": "Execution is paused: the user asked to wait. Nothing that changes files, runs commands, delegates work, starts deep sleep or closes the task may run until the user resumes it. Answer in the chat, read and search if needed, then end your turn.",
+    "tasks/execution-control.mjs:STATES": [
+      "ready",
+      "paused",
+      "waiting",
+      "unavailable"
+    ],
     "tasks/task-bodies.mjs:ADJUST_OPS": [
       "add",
       "edit",
@@ -1047,6 +1101,13 @@
       "done",
       "dropped"
     ],
+    "tasks/task-handlers.mjs:TASK_ASK_NEXT": "File what these answers settle with task action=file (quote the chosen option or their text), then propose the card.",
+    "tasks/task-state.mjs:HOLD_SOURCES": [
+      "card",
+      "model",
+      "panel",
+      "tui"
+    ],
     "tasks/task-state.mjs:RECORD_VERSION": 1,
     "tasks/task-state.mjs:STATUSES": [
       "none",
@@ -1059,12 +1120,131 @@
     "tasks/task-state.mjs:TASK_EVENT": "plugin:dsh-deep-ptc-mode/task",
     "tasks/task-state.mjs:TASK_KEY": "deepPtcTask",
     "tasks/task-state.mjs:TASK_TOOL": "task",
-    "tasks/task-text.mjs:TASK_GUIDANCE": "# Task card\nWork that the user asks for runs on a task card: goals, constraints, acceptance checks and context, each one quoting the user's words or marked inferred. Keep it with the task tool.\n- **Ask, file, confirm, then work.** When a message asks for work, first settle what is unclear with task action=ask (questions grouped as goal, detail or requirement). File every item with task action=file: one fact per item, in the user's language, quote their words exactly or set inferred:true for an implicit need. Every task needs at least one acceptance check. Then post the whole card with task action=propose. The user confirms it on the card; only a confirmed card is the task.\n- Until the card is confirmed, nothing that changes files, runs commands or delegates work may run. Reading and searching are fine, and so is asking.\n- **The user writes after confirming.** The card becomes \"was confirmed\": their message may carry new requirements. If it adds or changes anything, file it and propose the card again; if it changes nothing (a question, thanks), post task action=keep. Either way the card is confirmed again before work goes on.\n- **Changing a confirmed card.** When the work shows the card must change (an item cannot be met, a better approach, the user's answer on a card changed the task), post task action=adjust with each row old beside new and why. Set blocked:true when you cannot do what an item asks. Nothing changes until the user applies it.\n- **Progress.** When a step of work is done, prove the acceptance checks it satisfies and record them with task action=progress, each with its evidence. Keep the open list short.\n- **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.\n- **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).\n- Messages tagged [Deep PTC · …] are notices from the plugin, never the user's words: they report state and never approve anything. Only the user's own message or their card answer decides.\n- Delegate with task action=assign to a direct continuable subagent (its name or id from list_agents): its task card arrives confirmed. A subagent passes what the user told it directly to its parent with task action=report.",
+    "tasks/task-text.mjs:TASK_GUIDANCE": "# Task card\nWork that the user asks for runs on a task card: goals, constraints, acceptance checks and context, each one quoting the user's words or marked inferred. Keep it with the task tool.\n- **Ask, file, confirm, then work.** When a message asks for work, first settle what is unclear with task action=ask (questions grouped as goal, detail or requirement). File every item with task action=file: one fact per item, in the user's language, quote their words exactly or set inferred:true for an implicit need. Every task needs at least one acceptance check. Then post the whole card with task action=propose. The user confirms it on the card; only a confirmed card is the task.\n- Until the card is confirmed, nothing that changes files, runs commands or delegates work may run. Reading and searching are fine, and so is asking.\n- **The user writes after confirming.** The card becomes \"was confirmed\": their message may carry new requirements. If it adds or changes anything, file it and propose the card again; if it changes nothing (a question, thanks), post task action=keep. Either way the card is confirmed again before work goes on.\n- **Changing a confirmed card.** When the work shows the card must change (an item cannot be met, a better approach, the user's answer on a card changed the task), post task action=adjust with each row old beside new and why. Set blocked:true when you cannot do what an item asks. Nothing changes until the user applies it.\n- **Progress.** When a step of work is done, prove the acceptance checks it satisfies and record them with task action=progress, each with its evidence. Keep the open list short.\n- **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.\n- **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).\n- **Waiting for the user.** When the user asks you to wait (they will test, review or do something outside), call task action=pause with their reason and end your turn; on a card, mark that option or reply button effect:\"pause\". A hold keeps the card confirmed but stops the conversation from continuing by itself; only the user resumes it. A card answer settles its card; it is not a resume.\n- Messages tagged [Deep PTC · …] are notices from the plugin, never the user's words: they report state and never approve anything. Only the user's own message or their card answer decides.\n- Delegate with task action=assign to a direct continuable subagent (its name or id from list_agents): its task card arrives confirmed. A subagent passes what the user told it directly to its parent with task action=report.",
     "tasks/task-tool-row.mjs:inject": [
       "tools"
     ],
     "tasks/task-tool-row.mjs:name": "deep-ptc-task-tool",
+    "team/team-context.mjs:TEAM_PATH": "/deep-ptc/group/team",
+    "team/team-ops.mjs:BUILTIN_MEMBERS": {
+      "user": {
+        "label": "User",
+        "kind": "user"
+      },
+      "dsh": {
+        "label": "Deep PTC (DSH)",
+        "kind": "dsh"
+      },
+      "codex": {
+        "label": "Codex",
+        "kind": "cli"
+      },
+      "claude": {
+        "label": "Claude Code",
+        "kind": "cli"
+      },
+      "antigravity": {
+        "label": "Antigravity",
+        "kind": "cli"
+      }
+    },
+    "team/team-ops.mjs:DEFAULT_SCOPES": [
+      "read",
+      "report",
+      "request",
+      "review"
+    ],
+    "team/team-ops.mjs:READ_OPS": [
+      "list",
+      "changes",
+      "get"
+    ],
+    "team/team-ops.mjs:RECEIPTS": [
+      "saved",
+      "received",
+      "acknowledged",
+      "changes_requested",
+      "blocked",
+      "done"
+    ],
+    "team/team-ops.mjs:WRITE_OPS": [
+      "item.create",
+      "item.update",
+      "item.close",
+      "claim",
+      "start",
+      "progress",
+      "block",
+      "unblock",
+      "deliver",
+      "review",
+      "merge.record",
+      "trial.record",
+      "request",
+      "request.update",
+      "respond",
+      "request.close",
+      "receipt",
+      "member.add",
+      "member.revoke",
+      "member.repair",
+      "repo.add",
+      "lease.set",
+      "lease.clear",
+      "init"
+    ],
+    "team/team-service.mjs:TOKEN_PREFIX": "dgt.",
+    "team/team-state.mjs:MAX_EVENTS": 600,
+    "team/team-state.mjs:MEMBER_KINDS": [
+      "user",
+      "dsh",
+      "cli",
+      "external"
+    ],
+    "team/team-state.mjs:MERGE_STATES": [
+      "unknown",
+      "merged",
+      "equivalent",
+      "not_merged",
+      "error"
+    ],
+    "team/team-state.mjs:RECEIPTS": [
+      "saved",
+      "received",
+      "acknowledged",
+      "changes_requested",
+      "blocked",
+      "done"
+    ],
+    "team/team-state.mjs:REQUEST_KINDS": [
+      "handoff",
+      "question",
+      "interface_change",
+      "review",
+      "bug",
+      "decision"
+    ],
+    "team/team-state.mjs:SCOPES": [
+      "read",
+      "report",
+      "request",
+      "review",
+      "plan"
+    ],
+    "team/team-state.mjs:TEAM_EVENT": "plugin:dsh-deep-ptc-mode/team",
+    "team/team-state.mjs:TEAM_KEY": "deepPtcTeam",
+    "team/team-state.mjs:VERDICTS": [
+      "pass",
+      "fail",
+      "changes"
+    ],
     "tools/official-names.mjs:OFFICIAL_SCOPE": "@deepseek-ai/",
+    "tools/ptc-root.mjs:inject": [
+      "tools",
+      "systemPrompt",
+      "ptcRuntime"
+    ],
+    "tools/ptc-root.mjs:name": "deep-ptc-program-registry",
     "tools/tool-catalog.mjs:DIRECTORY_TOOL": "deep_ptc_tools",
     "tools/tool-catalog.mjs:RESET_COMMAND": "deep-ptc-reset-tools",
     "tools/tool-catalog.mjs:STATE_EVENT": "plugin:dsh-deep-ptc-mode/tool-state",
@@ -1102,7 +1282,8 @@
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json",
-    "./creative-tool": "./lib/creative/creative-tool.mjs"
+    "./creative-tool": "./lib/creative/creative-tool.mjs",
+    "./ptc-root": "./lib/tools/ptc-root.mjs"
   },
   "failures": [
     "executor: the installed Harness provides no module undefined"
@@ -1176,10 +1357,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -1205,7 +1383,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -1343,21 +1528,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -1444,16 +1631,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -1554,10 +1744,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -1583,7 +1770,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -1721,21 +1915,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -1822,16 +2018,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -1927,10 +2126,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -1956,7 +2152,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -2094,21 +2297,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -2195,16 +2400,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -2306,10 +2514,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -2335,7 +2540,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -2473,21 +2685,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -2574,16 +2788,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -2685,10 +2902,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -2714,7 +2928,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -2852,21 +3073,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -2953,16 +3176,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -3064,10 +3290,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -3093,7 +3316,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -3231,21 +3461,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -3332,16 +3564,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -3437,10 +3672,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -3466,7 +3698,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -3604,21 +3843,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -3705,16 +3946,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -3810,10 +4054,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -3839,7 +4080,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -3977,21 +4225,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -4078,16 +4328,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -4189,10 +4442,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -4218,7 +4468,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -4356,21 +4613,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -4457,16 +4716,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -4562,10 +4824,7 @@
         },
         {
           "id": "tool-fs",
-          "name": "@deepseek-ai/dsh-tool-fs",
-          "config": {
-            "applyPatch": false
-          }
+          "name": "@deepseek-ai/dsh-tool-fs"
         },
         {
           "id": "tool-fs-search",
@@ -4591,7 +4850,14 @@
         },
         {
           "id": "skill-filesystem",
-          "name": "@deepseek-ai/dsh-skill-filesystem"
+          "name": "@deepseek-ai/dsh-skill-filesystem",
+          "config": {
+            "customSkillDirs": [
+              {
+                "__jsExpr": "process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')"
+              }
+            ]
+          }
         },
         {
           "id": "tool-skill",
@@ -4729,21 +4995,23 @@
           }
         },
         {
-          "id": "tool-executor-ptc",
-          "name": "@deepseek-ai/dsh-tool-executor-ptc"
+          "id": "tool-registry-ptc",
+          "name": "dsh-deep-ptc-mode/ptc-root"
         },
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
         },
         {
-          "id": "tool-office",
-          "name": "@deepseek-ai/dsh-tool-office"
+          "id": "tool-document",
+          "name": "@deepseek-ai/dsh-tool-document"
         },
         {
           "id": "tool-plugin-manager",
           "name": "@deepseek-ai/dsh-plugin-manager/tools",
-          "disabled": true
+          "disabled": {
+            "__jsExpr": "!ctx.get('profileContext')"
+          }
         },
         {
           "id": "tool-plugin-market",
@@ -4830,16 +5098,19 @@
                 "name": "@deepseek-ai/dsh-tool-web"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-executor-ptc"
+                "name": "@deepseek-ai/dsh-tool-registry-ptc"
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
               },
               {
-                "name": "@deepseek-ai/dsh-tool-office"
+                "name": "@deepseek-ai/dsh-tool-document"
+              },
+              {
+                "name": "@deepseek-ai/dsh-plugin-manager/tools"
               }
             ],
-            "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
+            "sdkProvider": "@deepseek-ai/dsh-tool-registry-ptc",
             "skillProvider": "@deepseek-ai/dsh-tool-skill"
           }
         },
@@ -5019,6 +5290,13 @@
       "required": true
     },
     {
+      "name": "deep-ptc:team-state",
+      "owner": "index",
+      "order": 130,
+      "interpolate": false,
+      "required": true
+    },
+    {
       "name": "deep-ptc:tool-recovery",
       "owner": "tool-compatibility",
       "order": 122,
@@ -5128,6 +5406,12 @@
       "recordInput": false
     },
     {
+      "name": "deep-ptc-task-control",
+      "owner": "index",
+      "description": "暂停或恢复深度 PTC 任务的自动执行 / Pause or resume the Deep PTC task run",
+      "recordInput": false
+    },
+    {
       "name": "deep-ptc-virtual-dsh",
       "owner": "index",
       "description": "虚拟 DSH 环境 / Virtual DSH",
@@ -5148,7 +5432,7 @@
     {
       "key": "deepPtcCards",
       "owner": "index",
-      "stateVersion": 7
+      "stateVersion": 8
     },
     {
       "key": "deepPtcCreative",
@@ -5187,6 +5471,11 @@
     },
     {
       "key": "deepPtcTask",
+      "owner": "index",
+      "stateVersion": 2
+    },
+    {
+      "key": "deepPtcTeam",
       "owner": "index",
       "stateVersion": 1
     },
@@ -5240,6 +5529,11 @@
     {
       "name": "deep-ptc-primary-source-research",
       "owner": "bundled-skills",
+      "source": "runtime"
+    },
+    {
+      "name": "deep-ptc-project-cards",
+      "owner": "index",
       "source": "runtime"
     },
     {
@@ -5320,9 +5614,9 @@
         "dsh-deep-ptc-mode/ask-user",
         "@deepseek-ai/dsh-tool-todo",
         "@deepseek-ai/dsh-tool-web",
-        "@deepseek-ai/dsh-tool-executor-ptc",
+        "dsh-deep-ptc-mode/ptc-root",
         "@deepseek-ai/dsh-tool-present",
-        "@deepseek-ai/dsh-tool-office",
+        "@deepseek-ai/dsh-tool-document",
         "@deepseek-ai/dsh-plugin-manager/tools",
         "@deepseek-ai/dsh-plugin-market/tools",
         "dsh-deep-ptc-mode/tool-compatibility",
@@ -5364,6 +5658,12 @@
         "name": "conversation.chat.commandview",
         "id": null,
         "key": "deep-ptc-skill-state",
+        "order": null
+      },
+      {
+        "name": "conversation.chat.commandview",
+        "id": null,
+        "key": "deep-ptc-task-control",
         "order": null
       },
       {
@@ -5636,6 +5936,7 @@
         "cardClosedStub": "已关闭 · {title}",
         "cardDismiss": "关闭",
         "cardDismissed": "已关闭",
+        "cardEffectPause": "选后暂停",
         "cardFailed": "执行失败",
         "cardLabel": "对话卡片",
         "cardLast": "上次：{action}",
@@ -5707,6 +6008,12 @@
         "groupCliPathsSaved": "已保存",
         "groupCliPathsTitle": "Deep Group CLI 路径",
         "groupComposeCard": "发团队卡片",
+        "groupDelivery_accepted": "已接收执行",
+        "groupDelivery_completed": "已完成",
+        "groupDelivery_delivered": "已送达",
+        "groupDelivery_failed": "失败",
+        "groupDelivery_queued": "已排队",
+        "groupDelivery_recorded": "已记录",
         "groupDetectedPath": "路径",
         "groupDetectedSource": "来源",
         "groupEffortSection": "对话强度",
@@ -5732,6 +6039,7 @@
         "groupNoEffort": "当前模型为固定对话强度",
         "groupNotFound": "未检测到",
         "groupOpenChat": "进入对话",
+        "groupPausedNotice": "Deep PTC 已暂停：仅接收和展示回报，阻止自动唤醒与派发。",
         "groupPendingAuthTitle": "等你批准（{count}）",
         "groupPerm_acceptEdits": "自动接受修改",
         "groupPerm_autoReview": "自动审查",
@@ -5756,9 +6064,11 @@
         "groupPermMenuTitle": "权限模式",
         "groupPermTriggerAria": "选择权限模式，当前：{perm}",
         "groupPermUnavailable": "没有符合当前限制的权限模式",
+        "groupProcessStillRunning": "外部 CLI 进程仍在运行",
         "groupRecentCards": "跨智能体卡片动态",
         "groupRefreshing": "检测中…",
         "groupReject": "拒绝",
+        "groupRemoteBlocked": "当前为远程执行主机（{host}），不启动本地 CLI。",
         "groupReplyCard": "回复卡片",
         "groupReplyPlaceholder": "写下回复或处理结果…",
         "groupRevoke": "撤销",
@@ -5784,6 +6094,7 @@
         "groupWaking": "唤醒中…",
         "groupWorkspaceBadge": "同工作区：{name}",
         "groupWorkspaceBoundHint": "已自动建立在主对话同工作区下：{path}",
+        "groupWorkspaceUnknown": "当前工作目录不明，未启动本地 CLI。",
         "jobCompleted": "已完成",
         "jobEnded": "已结束",
         "jobFailed": "已失败",
@@ -6017,14 +6328,14 @@
         "skillDesc:deep-ptc-cards": "用对话卡片展示结果、图表和进度，或请你做决定；说明各种块、排版和按钮。",
         "skillDesc:deep-ptc-dsh-operations": "DSH 与深度 PTC 操作导航：选工具、Skill、卡片和任务状态，哪些卡片要等你回答，审批与失效工具。",
         "skillDesc:deep-ptc-dsh-plugin-dev": "DSH 插件开发：提示词段与快照的缓存代价、SDK schema 子集、会话投影、插槽渲染时机、历史替换、测试开发版本。",
-        "skillDesc:deep-ptc-frontend-design": "实现前端页面和可靠的交互状态：排版、响应式、表单和过期请求，附可运行示例。",
-        "skillDesc:deep-ptc-local-web-testing": "在真实浏览器里验证本地网页交互：定位控件、触发操作、核对可见结果和请求次数。",
+        "skillDesc:deep-ptc-frontend-design": "实现前端页面和可靠交互状态：React 19 约束、窄屏焦点、异步错误、防重提与会话切换，附可运行示例。",
+        "skillDesc:deep-ptc-local-web-testing": "在真实浏览器里验证本地网页交互：真实点击、防重复提交、界面状态、长连接页等待与请求次数核对。",
         "skillDesc:deep-ptc-office-delivery": "交付可编辑的办公文件并跨文件对账，附 CSV 转 Excel 和 Word 月报生成器。",
         "skillDesc:deep-ptc-primary-source-research": "用原始资料核验主张、数据、版本和出处，附网页段落定位器。",
         "skillDesc:deep-ptc-project-cards": "维护 PROJECT-CARDS.md：提案与审批、润色、需求与功能记录。",
         "skillDesc:deep-ptc-scientific-figures": "把实验数据做成科学图、统计表和结果卡片，处理单位、误差和缺失值。",
         "skillDesc:deep-ptc-tool-evaluation": "评测模型能否选对工具、填对参数并完成任务：固定用例、可机器核对的结果、新旧版本对照。",
-        "skillDesc:deep-ptc-ui-visual-design": "界面视觉设计：沿用已有设计系统，定颜色、字体、间距与明暗变量，理清层级，避免布局跳动和模板味，附可运行的变量与组件示例。",
+        "skillDesc:deep-ptc-ui-visual-design": "界面视觉设计：沿用已有设计系统与明暗变量，定字阶、层级、状态文字表达与稳定布局，避免模板味，附变量与组件示例。",
         "skillDesc:deep-ptc-virtual-dsh-testing": "在虚拟 DSH 里测试插件、预设、Skill 或配置的改动：带测试包启动、确认加载、在浏览器或请你实际操作验证、迭代、汇报并清理。",
         "skillDesc:deep-ptc-windows-wsl": "Windows 与 WSL 双环境：路径映射与中文路径、互操作、PowerShell 5.1 的坑、编码与换行、两侧 localhost、文件占用。",
         "skillHint": "上下文正在压缩。保留的 Skill 以最新版本留在上下文中；关闭的 Skill 移出上下文，模型需要时会重新加载。历史记录不受影响。",
@@ -6122,14 +6433,34 @@
         "taskConfirmed": "已确认",
         "taskConfirmHint": "确认后模型才会开始动手，并按验收条目交工。",
         "taskConfirmKicker": "请确认任务卡",
+        "taskControlErr_inProgress": "上一条暂停或恢复操作仍在处理中，请稍候。",
+        "taskControlErr_invalid": "无效的任务暂停/恢复参数。",
+        "taskControlErr_noSurface": "缺少可信的操作来源标记。",
+        "taskControlErr_notApplied": "操作未生效，请刷新后重试。",
+        "taskControlErr_notPaused": "当前任务未处于暂停状态。",
+        "taskControlErr_stale": "任务版本已变化，请按最新状态重试。",
+        "taskControlErr_unavailable": "当前会话的任务控制不可用。",
+        "taskControlErr_wrongSession": "会话不匹配，已拒绝跨会话操作。",
+        "taskControlUnavailable": "当前环境未提供任务控制命令通道，仅展示状态。",
+        "taskDelegatedReadonly": "子代理任务只读显示；暂停与恢复由主会话控制。",
         "taskDraft": "草稿（待确认）",
         "taskDropText": "放弃整个任务，归档为已放弃。",
         "taskEvidence": "证据：{evidence}",
+        "taskExecActive": "主任务生效中",
+        "taskExecPaused": "已暂停",
+        "taskExecStopped": "已停止",
+        "taskExecWaiting": "待用户回答",
         "taskGroup_detail": "细节",
         "taskGroup_goal": "目标",
         "taskGroup_requirement": "要求",
         "taskHistory": "历史版本（{count}）",
+        "taskHoldReason": "暂停原因：{reason}",
+        "taskHoldSource_card": "来源：卡片选择",
+        "taskHoldSource_model": "来源：任务暂停",
+        "taskHoldSource_panel": "来源：用户面板",
+        "taskHoldSource_tui": "来源：终端 TUI",
         "taskInferred": "推断",
+        "taskInForce": "主任务仍有效",
         "taskItemCount": "{count} 条",
         "taskItemNote": "这一条要怎么改（可留空）",
         "taskItemNoteFor": "{id} 的修改意见",
@@ -6143,10 +6474,15 @@
         "taskOp_drop": "放弃任务",
         "taskOp_edit": "修改",
         "taskOp_remove": "删除",
+        "taskPauseBtn": "暂停",
+        "taskPausing": "正在暂停…",
         "taskQuote": "原话：「{quote}」",
+        "taskReconfirmBeforeResume": "你在确认后又发了消息，需先重新确认任务卡再恢复。",
         "taskReconfirmKicker": "请重新确认任务卡",
         "taskReject": "拒绝",
         "taskRejected": "已拒绝",
+        "taskResumeBtn": "恢复",
+        "taskResuming": "正在恢复…",
         "taskRevise": "需要修改",
         "taskReviseHint": "写下要改的地方，模型会改好后再请你确认。",
         "taskReviseNote": "整体还要改什么（可留空）",
@@ -6161,6 +6497,7 @@
         "taskStatus_dropped": "已放弃",
         "taskStatus_pending": "待确认",
         "taskStatus_wasConfirmed": "待重新确认",
+        "taskStoppedHint": "上一轮由停止键中止；主任务仍有效，可明确暂停或继续。",
         "taskSwitch": "任务系统",
         "taskSwitchHint": "模型先用任务卡问清目标、细节和要求，你确认后才动手，并按验收条目逐条交工。开启时取代 DSH 的 goal；关闭后恢复 goal。",
         "taskThisConversation": "本对话",
@@ -6171,6 +6508,133 @@
         "taskVia_keep": "沿用",
         "taskVia_new": "确认",
         "taskVia_reconfirm": "重新确认",
+        "taskWaitForResume": "等待你恢复任务",
+        "taskWaitingHint": "当前有卡片在等你回答；请先在卡片中作答。",
+        "teamAccept": "验收通过",
+        "teamBaseMismatch": "基点不是交付提交的祖先",
+        "teamBind": "绑定工作树",
+        "teamBlockedOn": "阻塞：{what}",
+        "teamBound": "已绑定工作树",
+        "teamChangedFiles": "查看交付文件",
+        "teamCheckMerge": "检查合入状态",
+        "teamCreate": "新建",
+        "teamDelivery_accepted": "已验收",
+        "teamDelivery_changes_requested": "已退回",
+        "teamDelivery_rejected": "未通过",
+        "teamDelivery_submitted": "已提交，待验收",
+        "teamDelivery_superseded": "已被新版取代",
+        "teamDependsOn": "依赖 {ids}",
+        "teamDirty": "工作树另有 {n} 个未提交改动，未包含在交付中",
+        "teamDone": "已完成",
+        "teamEmpty": "还没有工作项。新建一项，或让成员通过 deep_group 上报。",
+        "teamEmptyFilter": "此过滤条件下没有工作项。",
+        "teamFiles": "{n} 个文件",
+        "teamFilter_all": "全部",
+        "teamFilter_blocked": "阻塞",
+        "teamFilter_mine": "与我有关",
+        "teamFilter_review": "待验收",
+        "teamFoot": "序号 #{seq} · 成员上报不会唤醒模型；主任务的验收仍由 Deep Assignment Block 决定。",
+        "teamGitChecks": "Git 交付核验",
+        "teamGitHelp": "授权团队读取本机仓库的提交、分支和文件变更。无需 Git 也可以共享进度。",
+        "teamGitMember": "选择成员",
+        "teamGitReadOnly": "只读检查，不会实际合并。结果对应下方标明的目标提交。",
+        "teamGitSetup": "Git 仓库与工作树",
+        "teamHoursAgo": "{n} 小时前",
+        "teamJustNow": "刚刚",
+        "teamKind_bug": "问题报告",
+        "teamKind_decision": "待决策",
+        "teamKind_handoff": "交接",
+        "teamKind_interface_change": "接口变更",
+        "teamKind_question": "提问",
+        "teamKind_review": "复核请求",
+        "teamLeaseHelp": "请先保存工作。更改绑定会停用该成员的旧线程，新任务将在所选目录运行。",
+        "teamLoading": "正在读取团队进度…",
+        "teamMembers": "成员",
+        "teamMerge_equivalent": "疑似已合入（挑选或压缩，待核实）",
+        "teamMerge_error": "合入状态核验失败",
+        "teamMerge_merged": "已合入（祖先关系已证实）",
+        "teamMerge_not_merged": "未合入",
+        "teamMerge_unknown": "合入状态未知",
+        "teamMinutesAgo": "{n} 分钟前",
+        "teamNeeds": "需要",
+        "teamNever": "暂无记录",
+        "teamNewItem": "新工作项标题",
+        "teamNext": "下一步",
+        "teamNoEvents": "暂无时间线",
+        "teamNoProgress": "尚无进度",
+        "teamNoReviewer": "不指定复核",
+        "teamNoVersion": "无版本",
+        "teamObjectsMissing": "本机没有该提交的对象，未自动获取",
+        "teamOffline": "离线，最后活动于 {when}",
+        "teamOnline": "在线",
+        "teamOwner": "负责人 {name}",
+        "teamOwnerPick": "负责人",
+        "teamPair": "配对外部客户端",
+        "teamPairedHint": "{id} 已配对。把下面的配对文件交给该客户端（含凭据，勿外传）：",
+        "teamPairId": "成员 ID",
+        "teamPairLabel": "显示名称",
+        "teamPaths_binary": "二进制文件",
+        "teamPaths_conflicts": "冲突文件",
+        "teamPaths_deletes": "删除",
+        "teamPaths_overlap": "共同修改的路径",
+        "teamPaths_renames": "重命名",
+        "teamPaused": "已暂停",
+        "teamPausedNote": "Deep PTC 已暂停：成员的进度和请求照常保存、显示，但不会自动派发或唤醒任何成员。",
+        "teamPhase_accepted": "已验收",
+        "teamPhase_accepted_merged": "已验收并合入",
+        "teamPhase_active": "进行中",
+        "teamPhase_blocked": "阻塞",
+        "teamPhase_changes_requested": "需修改",
+        "teamPhase_claimed": "已签收",
+        "teamPhase_closed": "已关闭",
+        "teamPhase_delivered": "已交付，待验收",
+        "teamPhase_unclaimed": "未签收",
+        "teamPhase_unknown": "未知",
+        "teamReceipt_acknowledged": "已签收",
+        "teamReceipt_blocked": "受阻",
+        "teamReceipt_changes_requested": "请求修改",
+        "teamReceipt_done": "已完成",
+        "teamReceipt_received": "已收到",
+        "teamReceipt_saved": "已保存",
+        "teamReplyPlaceholder": "回复内容（请求修改时必填）",
+        "teamRepoAdd": "授权仓库",
+        "teamRepoAdded": "仓库已授权",
+        "teamRepoPath": "本机仓库绝对路径",
+        "teamRequestChanges": "请求修改",
+        "teamRespondAck": "签收",
+        "teamRespondChanges": "请求修改",
+        "teamRespondDone": "完成",
+        "teamReviewerPick": "复核人",
+        "teamReviewers": "复核 {names}",
+        "teamReviewNote": "复核说明（请求修改时必填）",
+        "teamRevoke": "撤销",
+        "teamRevoked": "已撤销",
+        "teamRunning": "可执行",
+        "teamStatBlockers": "阻塞",
+        "teamStatExec": "执行",
+        "teamStatItems": "工作项",
+        "teamStatReview": "待验收",
+        "teamStatUser": "等你处理",
+        "teamStatVersion": "任务版本",
+        "teamTab": "团队进度",
+        "teamTarget": "目标分支或提交，如 main",
+        "teamTest_blocked": "受阻",
+        "teamTest_fail": "失败",
+        "teamTest_pass": "通过",
+        "teamTest_skipped": "跳过",
+        "teamTest_unknown": "未注明",
+        "teamTests": "测试：{text}",
+        "teamTreePath": "已有工作树的绝对路径",
+        "teamTrial": "试合并",
+        "teamTrial_clean": "试合并未发现冲突",
+        "teamTrial_conflicts": "试合并存在冲突",
+        "teamTrial_error": "试合并检查失败",
+        "teamUnbind": "解除绑定",
+        "teamUnbound": "已解除绑定",
+        "teamUpdated": "更新于 {when}",
+        "teamWaiting": "等待中",
+        "teamWaitingYou": "等你处理（{count}）",
+        "teamWorking": "处理中…",
         "title": "深度 PTC",
         "toolFailureHint": "以下外部工具调用失败，可能存在适配问题，已在本对话中禁用。任务会优先使用其他可用工具；未进一步排查故障原因。",
         "toolFailures": "工具适配提醒",
@@ -6365,6 +6829,7 @@
         "cardClosedStub": "Closed · {title}",
         "cardDismiss": "Dismiss",
         "cardDismissed": "Dismissed",
+        "cardEffectPause": "Pauses",
         "cardFailed": "Failed",
         "cardLabel": "Conversation cards",
         "cardLast": "Last: {action}",
@@ -6436,6 +6901,12 @@
         "groupCliPathsSaved": "Saved",
         "groupCliPathsTitle": "Deep Group CLI paths",
         "groupComposeCard": "Send group card",
+        "groupDelivery_accepted": "Accepted",
+        "groupDelivery_completed": "Completed",
+        "groupDelivery_delivered": "Delivered",
+        "groupDelivery_failed": "Failed",
+        "groupDelivery_queued": "Queued",
+        "groupDelivery_recorded": "Recorded",
         "groupDetectedPath": "Path",
         "groupDetectedSource": "Source",
         "groupEffortSection": "Reasoning effort",
@@ -6461,6 +6932,7 @@
         "groupNoEffort": "Fixed reasoning effort for this model",
         "groupNotFound": "Not detected",
         "groupOpenChat": "Open chat",
+        "groupPausedNotice": "Deep PTC is paused: incoming reports are recorded and shown, while auto-wake and auto-dispatch are blocked.",
         "groupPendingAuthTitle": "Awaiting your approval ({count})",
         "groupPerm_acceptEdits": "Accept Edits",
         "groupPerm_autoReview": "Auto-review",
@@ -6485,9 +6957,11 @@
         "groupPermMenuTitle": "Permission mode",
         "groupPermTriggerAria": "Select permission mode, current: {perm}",
         "groupPermUnavailable": "No compatible permission mode",
+        "groupProcessStillRunning": "External CLI process still running",
         "groupRecentCards": "Inter-agent card feed",
         "groupRefreshing": "Scanning…",
         "groupReject": "Reject",
+        "groupRemoteBlocked": "Remote execution host ({host}): local CLIs will not launch.",
         "groupReplyCard": "Reply to card",
         "groupReplyPlaceholder": "Write a reply or status update…",
         "groupRevoke": "Revoke",
@@ -6513,6 +6987,7 @@
         "groupWaking": "Waking…",
         "groupWorkspaceBadge": "Workspace: {name}",
         "groupWorkspaceBoundHint": "Automatically bound to the main conversation workspace: {path}",
+        "groupWorkspaceUnknown": "Workspace directory unknown: local CLIs will not launch.",
         "jobCompleted": "Completed",
         "jobEnded": "Ended",
         "jobFailed": "Failed",
@@ -6746,14 +7221,14 @@
         "skillDesc:deep-ptc-cards": "Show results, charts and progress with conversation cards, or ask you to decide; blocks, layout and buttons.",
         "skillDesc:deep-ptc-dsh-operations": "Navigate DSH and Deep PTC: tools, skills, cards and task state; which cards wait for you; approvals and quarantined tools.",
         "skillDesc:deep-ptc-dsh-plugin-dev": "DSH plugin development: prompt section vs snapshot cache cost, SDK schema subset, projections, slot timing, history replacement, testing a build.",
-        "skillDesc:deep-ptc-frontend-design": "Build frontend pages with reliable interaction states: layout, responsive design, forms and stale requests, with a runnable example.",
-        "skillDesc:deep-ptc-local-web-testing": "Verify a local web interaction in a real browser: find controls, act, check what you see and how many requests ran.",
+        "skillDesc:deep-ptc-frontend-design": "Build frontend pages with reliable interaction states: React 19 rules, narrow screens, focus, async errors and session switching, with a runnable example.",
+        "skillDesc:deep-ptc-local-web-testing": "Verify a local web interaction in a real browser: real clicks, duplicate-submit checks, visible updates and network request counts.",
         "skillDesc:deep-ptc-office-delivery": "Deliver editable Office files with cross-file reconciliation, with a CSV to Excel and Word report generator.",
         "skillDesc:deep-ptc-primary-source-research": "Check claims, numbers, versions and citations against primary sources, with a web passage locator.",
         "skillDesc:deep-ptc-project-cards": "Maintain PROJECT-CARDS.md: proposals and approval, polishing, requirement and feature records.",
         "skillDesc:deep-ptc-scientific-figures": "Turn experimental data into scientific figures, statistics tables and result cards, with units, error bars and missing values.",
         "skillDesc:deep-ptc-tool-evaluation": "Evaluate whether a model picks the right tool, fills its arguments and finishes the task: fixed cases, checkable results, version comparison.",
-        "skillDesc:deep-ptc-ui-visual-design": "Interface visual design: reuse the existing system, define colour, type, spacing and light/dark variables, set hierarchy, keep layouts steady and avoid template looks, with a runnable example.",
+        "skillDesc:deep-ptc-ui-visual-design": "Interface visual design: reuse the existing system, define colour, type, spacing and light/dark variables, express states clearly, keep layouts steady and avoid template looks, with a runnable example.",
         "skillDesc:deep-ptc-virtual-dsh-testing": "Test plugin, preset, skill or configuration changes in a virtual DSH: start with a package, check it loaded, verify in the browser or with you, iterate, report and clean up.",
         "skillDesc:deep-ptc-windows-wsl": "Windows and WSL: path mapping and non-ASCII paths, interop, PowerShell 5.1 pitfalls, encodings and line endings, localhost, file locks.",
         "skillHint": "The context is being compacted. Kept skills stay in their latest version; a closed skill leaves the context and the model loads it again when needed. The history stays complete.",
@@ -6851,14 +7326,34 @@
         "taskConfirmed": "Confirmed",
         "taskConfirmHint": "The model starts only after you confirm, and hands over against the acceptance items.",
         "taskConfirmKicker": "Confirm the task card",
+        "taskControlErr_inProgress": "Another pause/resume request is already in progress.",
+        "taskControlErr_invalid": "Invalid pause/resume request.",
+        "taskControlErr_noSurface": "Missing control surface identifier.",
+        "taskControlErr_notApplied": "Control action was not applied; refresh and retry.",
+        "taskControlErr_notPaused": "Task is not currently paused.",
+        "taskControlErr_stale": "Task revision changed; retry against the latest state.",
+        "taskControlErr_unavailable": "Task control is unavailable for this session.",
+        "taskControlErr_wrongSession": "Session mismatch: cross-session control rejected.",
+        "taskControlUnavailable": "Task control command channel is unavailable; status is read-only.",
+        "taskDelegatedReadonly": "Subagent task is read-only; pause and resume are controlled in the main session.",
         "taskDraft": "Draft (awaiting confirmation)",
         "taskDropText": "Give up the whole task and archive it as dropped.",
         "taskEvidence": "Evidence: {evidence}",
+        "taskExecActive": "Task active",
+        "taskExecPaused": "Paused",
+        "taskExecStopped": "Stopped",
+        "taskExecWaiting": "Waiting for answer",
         "taskGroup_detail": "Detail",
         "taskGroup_goal": "Goal",
         "taskGroup_requirement": "Requirement",
         "taskHistory": "Version history ({count})",
+        "taskHoldReason": "Pause reason: {reason}",
+        "taskHoldSource_card": "Source: card choice",
+        "taskHoldSource_model": "Source: task pause",
+        "taskHoldSource_panel": "Source: user panel",
+        "taskHoldSource_tui": "Source: TUI",
         "taskInferred": "Inferred",
+        "taskInForce": "Main task still in force",
         "taskItemCount": "{count} items",
         "taskItemNote": "How should this item change (optional)",
         "taskItemNoteFor": "Change for {id}",
@@ -6872,10 +7367,15 @@
         "taskOp_drop": "Drop task",
         "taskOp_edit": "Change",
         "taskOp_remove": "Remove",
+        "taskPauseBtn": "Pause",
+        "taskPausing": "Pausing…",
         "taskQuote": "You said: \"{quote}\"",
+        "taskReconfirmBeforeResume": "New messages arrived after confirmation; reconfirm the task card before resuming.",
         "taskReconfirmKicker": "Confirm the task card again",
         "taskReject": "Reject",
         "taskRejected": "Rejected",
+        "taskResumeBtn": "Resume",
+        "taskResuming": "Resuming…",
         "taskRevise": "Request changes",
         "taskReviseHint": "Say what to change; the model revises the card and asks you again.",
         "taskReviseNote": "Anything else to change (optional)",
@@ -6890,6 +7390,7 @@
         "taskStatus_dropped": "Dropped",
         "taskStatus_pending": "Awaiting confirmation",
         "taskStatus_wasConfirmed": "Needs reconfirmation",
+        "taskStoppedHint": "The previous turn was stopped by you; the main task remains in force.",
         "taskSwitch": "Task system",
         "taskSwitchHint": "The model first clarifies goals, details and requirements on task cards, starts only after you confirm, and hands the work over item by item. Replaces DSH's goal while on; goal returns when off.",
         "taskThisConversation": "This conversation",
@@ -6900,6 +7401,133 @@
         "taskVia_keep": "Kept",
         "taskVia_new": "Confirmed",
         "taskVia_reconfirm": "Reconfirmed",
+        "taskWaitForResume": "Waiting for you to resume",
+        "taskWaitingHint": "A card is waiting for your answer; answer it directly instead of resuming.",
+        "teamAccept": "Accept",
+        "teamBaseMismatch": "The base is not an ancestor of the delivered commit",
+        "teamBind": "Bind worktree",
+        "teamBlockedOn": "Blocked: {what}",
+        "teamBound": "Worktree bound",
+        "teamChangedFiles": "Show delivered files",
+        "teamCheckMerge": "Check merge status",
+        "teamCreate": "Create",
+        "teamDelivery_accepted": "accepted",
+        "teamDelivery_changes_requested": "changes requested",
+        "teamDelivery_rejected": "failed review",
+        "teamDelivery_submitted": "submitted, awaiting review",
+        "teamDelivery_superseded": "superseded",
+        "teamDependsOn": "Depends on {ids}",
+        "teamDirty": "{n} uncommitted changes in the worktree are not part of this delivery",
+        "teamDone": "Done",
+        "teamEmpty": "No work items yet. Create one, or let members report through deep_group.",
+        "teamEmptyFilter": "No work items match this filter.",
+        "teamFiles": "{n} files",
+        "teamFilter_all": "All",
+        "teamFilter_blocked": "Blocked",
+        "teamFilter_mine": "Mine",
+        "teamFilter_review": "To accept",
+        "teamFoot": "Seq #{seq} · Member reports never wake a model; the Deep Assignment Block still decides acceptance of the main task.",
+        "teamGitChecks": "Verify Git delivery",
+        "teamGitHelp": "Allow the team to inspect commits, branches and file changes in a local repository. Progress sharing also works without Git.",
+        "teamGitMember": "Select member",
+        "teamGitReadOnly": "Read-only checks. Results refer to the target commit shown below.",
+        "teamGitSetup": "Git repositories and worktrees",
+        "teamHoursAgo": "{n} h ago",
+        "teamJustNow": "just now",
+        "teamKind_bug": "Bug",
+        "teamKind_decision": "Decision",
+        "teamKind_handoff": "Handoff",
+        "teamKind_interface_change": "Interface change",
+        "teamKind_question": "Question",
+        "teamKind_review": "Review request",
+        "teamLeaseHelp": "Save work first. Changing a binding retires the previous thread for that member. New tasks use the selected directory.",
+        "teamLoading": "Loading team progress…",
+        "teamMembers": "Members",
+        "teamMerge_equivalent": "Looks merged (cherry-pick or squash; confirm)",
+        "teamMerge_error": "Merge check failed",
+        "teamMerge_merged": "Merged (ancestry verified)",
+        "teamMerge_not_merged": "Not merged",
+        "teamMerge_unknown": "Merge state unknown",
+        "teamMinutesAgo": "{n} min ago",
+        "teamNeeds": "Needs",
+        "teamNever": "never",
+        "teamNewItem": "New work item title",
+        "teamNext": "Next",
+        "teamNoEvents": "No timeline yet",
+        "teamNoProgress": "No progress yet",
+        "teamNoReviewer": "No reviewer",
+        "teamNoVersion": "none",
+        "teamObjectsMissing": "This machine does not have the commit; nothing was fetched",
+        "teamOffline": "offline, last active {when}",
+        "teamOnline": "online",
+        "teamOwner": "Owner {name}",
+        "teamOwnerPick": "Owner",
+        "teamPair": "Pair an external client",
+        "teamPairedHint": "{id} is paired. Give this pairing file to that client (it holds a credential; keep it private):",
+        "teamPairId": "Member id",
+        "teamPairLabel": "Display name",
+        "teamPaths_binary": "Binary files",
+        "teamPaths_conflicts": "Conflicts",
+        "teamPaths_deletes": "Deletions",
+        "teamPaths_overlap": "Overlapping paths",
+        "teamPaths_renames": "Renames",
+        "teamPaused": "Paused",
+        "teamPausedNote": "Deep PTC is paused: member progress and requests are saved and shown, but nothing is dispatched and no member is woken.",
+        "teamPhase_accepted": "Accepted",
+        "teamPhase_accepted_merged": "Accepted and merged",
+        "teamPhase_active": "In progress",
+        "teamPhase_blocked": "Blocked",
+        "teamPhase_changes_requested": "Changes requested",
+        "teamPhase_claimed": "Claimed",
+        "teamPhase_closed": "Closed",
+        "teamPhase_delivered": "Delivered, to accept",
+        "teamPhase_unclaimed": "Unclaimed",
+        "teamPhase_unknown": "Unknown",
+        "teamReceipt_acknowledged": "acknowledged",
+        "teamReceipt_blocked": "blocked",
+        "teamReceipt_changes_requested": "changes requested",
+        "teamReceipt_done": "done",
+        "teamReceipt_received": "received",
+        "teamReceipt_saved": "saved",
+        "teamReplyPlaceholder": "Reply (required to request changes)",
+        "teamRepoAdd": "Authorize repository",
+        "teamRepoAdded": "Repository authorized",
+        "teamRepoPath": "Absolute path to local repository",
+        "teamRequestChanges": "Request changes",
+        "teamRespondAck": "Acknowledge",
+        "teamRespondChanges": "Request changes",
+        "teamRespondDone": "Done",
+        "teamReviewerPick": "Reviewer",
+        "teamReviewers": "Review {names}",
+        "teamReviewNote": "Review note (required to request changes)",
+        "teamRevoke": "Revoke",
+        "teamRevoked": "revoked",
+        "teamRunning": "Running",
+        "teamStatBlockers": "Blockers",
+        "teamStatExec": "Execution",
+        "teamStatItems": "Work items",
+        "teamStatReview": "To accept",
+        "teamStatUser": "Waiting for you",
+        "teamStatVersion": "Task version",
+        "teamTab": "Team progress",
+        "teamTarget": "Target branch or commit, e.g. main",
+        "teamTest_blocked": "blocked",
+        "teamTest_fail": "fail",
+        "teamTest_pass": "pass",
+        "teamTest_skipped": "skipped",
+        "teamTest_unknown": "unstated",
+        "teamTests": "Tests: {text}",
+        "teamTreePath": "Absolute path to an existing worktree",
+        "teamTrial": "Trial merge",
+        "teamTrial_clean": "Trial merge found no conflicts",
+        "teamTrial_conflicts": "Trial merge found conflicts",
+        "teamTrial_error": "Trial merge failed",
+        "teamUnbind": "Unbind",
+        "teamUnbound": "Worktree unbound",
+        "teamUpdated": "Updated {when}",
+        "teamWaiting": "Waiting",
+        "teamWaitingYou": "Waiting for you ({count})",
+        "teamWorking": "Working…",
         "title": "Deep PTC",
         "toolFailureHint": "These external tools failed and may have compatibility issues. They are disabled in this conversation. Continue with working alternatives; no root-cause investigation was performed.",
         "toolFailures": "Tool compatibility notice",
@@ -6962,17 +7590,23 @@
       "data-dpt-bridge",
       "data-dpt-busy",
       "data-dpt-done",
+      "data-dpt-git",
       "data-dpt-group-chat",
       "data-dpt-group-header",
       "data-dpt-group-model",
       "data-dpt-group-model-menu",
+      "data-dpt-group-paused-banner",
       "data-dpt-group-perm",
       "data-dpt-group-perm-menu",
+      "data-dpt-group-remote-banner",
       "data-dpt-group-workspace",
       "data-dpt-hidden-command",
       "data-dpt-panel-open",
       "data-dpt-resizing",
       "data-dpt-send",
+      "data-dpt-task-control",
+      "data-dpt-task-op",
+      "data-dpt-team",
       "data-dpt-ui"
     ],
     "classNames": [
@@ -7107,6 +7741,7 @@
       "dpt-dg-auth-list",
       "dpt-dg-auth-row",
       "dpt-dg-badge",
+      "dpt-dg-banner",
       "dpt-dg-bar-left",
       "dpt-dg-bar-right",
       "dpt-dg-blocks",
@@ -7132,6 +7767,8 @@
       "dpt-dg-composer-input",
       "dpt-dg-composer-wrap",
       "dpt-dg-count",
+      "dpt-dg-deliveries",
+      "dpt-dg-delivery",
       "dpt-dg-effort-box",
       "dpt-dg-effort-chip",
       "dpt-dg-effort-grid",
@@ -7334,13 +7971,24 @@
       "dpt-switch-thumb",
       "dpt-tab-title",
       "dpt-tag",
+      "dpt-task-ctrl-actions",
+      "dpt-task-ctrl-card",
+      "dpt-task-ctrl-title",
+      "dpt-task-ctrl-top",
       "dpt-taskdock",
+      "dpt-taskdock-bar",
       "dpt-taskdock-body",
       "dpt-taskdock-chevron",
+      "dpt-taskdock-ctl",
+      "dpt-taskdock-error",
       "dpt-taskdock-head",
       "dpt-taskdock-label",
       "dpt-taskdock-lead",
       "dpt-taskdock-progress",
+      "dpt-taskdock-reason",
+      "dpt-taskdock-reason-meta",
+      "dpt-taskdock-reason-text",
+      "dpt-taskdock-state",
       "dpt-taskdock-text",
       "dpt-tb",
       "dpt-tb-basis",
@@ -7376,6 +8024,41 @@
       "dpt-tb-tools",
       "dpt-tb-unfiled",
       "dpt-tb-unfiled-label",
+      "dpt-team",
+      "dpt-team-actions",
+      "dpt-team-delivery",
+      "dpt-team-detail",
+      "dpt-team-dot",
+      "dpt-team-empty",
+      "dpt-team-filter",
+      "dpt-team-filters",
+      "dpt-team-foot",
+      "dpt-team-git",
+      "dpt-team-grow",
+      "dpt-team-id",
+      "dpt-team-input",
+      "dpt-team-item",
+      "dpt-team-item-head",
+      "dpt-team-item-meta",
+      "dpt-team-items",
+      "dpt-team-latest",
+      "dpt-team-member-name",
+      "dpt-team-members",
+      "dpt-team-muted",
+      "dpt-team-new",
+      "dpt-team-note",
+      "dpt-team-paired",
+      "dpt-team-phase",
+      "dpt-team-reply",
+      "dpt-team-request",
+      "dpt-team-requests",
+      "dpt-team-stat",
+      "dpt-team-stat-label",
+      "dpt-team-stat-value",
+      "dpt-team-stats",
+      "dpt-team-timeline",
+      "dpt-team-title",
+      "dpt-team-waiting",
       "dpt-tk-after",
       "dpt-tk-before",
       "dpt-tk-lead",

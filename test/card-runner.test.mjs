@@ -10,7 +10,7 @@ test('card commands enter the host pipeline with the owning session and obey the
   const signal = new AbortController().signal;
   const invocation = { agent, signal, commandId: 'button-1', command: 'pwd', description: 'Show working directory' };
   let names = ['bash'];
-  const ctx = { tools: { definitions(scope) { assert.equal(scope, agent); return names.map(name => ({ name })); } } };
+  const ctx = { tools: { getAll(scope) { assert.equal(scope, agent); return names.map(name => ({ name })); } } };
   let result = { value: { kind: 'foreground', exitCode: 0 } };
   class ToolExecutionPipeline { constructor(context) { assert.equal(context, ctx); } }
   const load = async () => ({

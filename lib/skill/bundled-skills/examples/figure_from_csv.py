@@ -55,5 +55,5 @@ columns = ["Group", "n", "Mean", "Sample SD"]
 card = {"action": "show", "id": "measurement-summary", "title": args.metric,
         "blocks": [{"type": "table", "columns": columns,
                     "rows": [[label, str(n), display(avg), display(sd)] for label, n, avg, sd in stats[:8]]}],
-        "footer": f"Showing {min(8,len(stats))}/{len(stats)} groups. Full data: summary.csv; plot: figure.svg."}
+        "note": f"Showing {min(8, len(stats))}/{len(stats)} groups. Full data: summary.csv; plot: figure.svg."}
 (args.out / "card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2), encoding="utf-8")

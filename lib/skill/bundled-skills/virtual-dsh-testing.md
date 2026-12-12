@@ -1,11 +1,15 @@
 # Testing in a virtual DSH
 
-Use this when a change to a DSH plugin, preset, skill or configuration needs to be tried in a real DSH before it reaches the user's own. The virtual DSH is a fresh DSH with the same host version, plugins, skills and settings as the user's, and none of their sessions, workspaces or memory. Everything you do there stays there. Drive it with the `virtual_dsh` tool (deep creative mode); the user watches it in the Deep creative mode section of the side panel, can open it in the right sidebar, and can stop it there at any time.
+Use this when a change to a DSH plugin, preset, skill or configuration needs to be tried in a real DSH before it reaches the user's own. The virtual DSH is a fresh DSH with the same host version, plugins, skills and settings as the user's, and none of their sessions, workspaces or memory. Only the profile is isolated. Files, network actions and external accounts can still have real effects. Drive it with the `virtual_dsh` tool (deep creative mode); the user watches it in the Deep creative mode section of the side panel, can open it in the right sidebar, and can stop it there at any time.
 
 The first `start` posts an approval card with a number of uses (`starts`) the user can adjust. One use runs from `start` to `stop`; restarts and new builds in between are free. Debugging usually takes several uses, so ask for enough at once; a new card appears when they run out. The side panel's button is the user's own channel: what they open there costs you nothing, you may test in it, and closing it is theirs. Only one virtual DSH exists at a time. It copies the user's sign-in and runs with their permission settings: its test sessions can act on this computer, so keep what you ask them to do inside its own workspace.
 
+For Deep PTC 2.9, check the exact DSH RC (0.3.0-rc.1 or later) and Node version (24.x from 24.22.3, or 26.13.1 and above). Use a dedicated temporary workspace and a scripted model when possible. Prefer a clean test profile without credentials. Never send a real delegation for a smoke test without approval. Keep entry URLs and tokens out of logs.
+
 ## 1. Decide what you are proving
 Write down, before you start, the behavior that must work and how you will see it: a tool the model can call, a panel that renders, a setting that changes an outcome, a plugin that coexists with another. Include the existing behavior the change could break. A check you cannot observe is not a check.
+
+Check the live preset and every affected layer. In a fresh session verify first-step bindings, a real card decision, saved state after reopening and one negative case. A successful boot can still hide a disabled optional layer.
 
 ## 2. Build and start
 1. Build the candidate in its development checkout; never test from a directory the user's active profile loads.

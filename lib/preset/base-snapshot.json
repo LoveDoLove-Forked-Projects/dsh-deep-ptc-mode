@@ -1,6 +1,6 @@
 {
   "source": "@deepseek-ai/dsh-base/cordis.patch.yml",
-  "verifiedUpstream": "0.2.2-rc.5",
+  "verifiedUpstream": "0.3.0-rc.1",
   "bash": {
     "name": "@deepseek-ai/dsh-bash-sandbox",
     "config": {

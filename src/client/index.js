@@ -19,7 +19,18 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // Command texts may start with a stable code, `[dpt:<code>] human text` (lib/model-view.mjs). The
   // client acts on the code, never on the wording.
   const COMMAND_CODE = /^\[dpt:([a-z][a-z0-9-]*(?::[a-z0-9-]+)*)\] ?/u;
-  const commandCodeKeys = new Map([['no-session', 'commandNoSession'], ['wrong-mode', 'commandWrongMode']]);
+  const commandCodeKeys = new Map([
+    ['no-session', 'commandNoSession'],
+    ['wrong-mode', 'commandWrongMode'],
+    ['task-control:invalid', 'taskControlErr_invalid'],
+    ['task-control:wrong-session', 'taskControlErr_wrongSession'],
+    ['task-control:no-surface', 'taskControlErr_noSurface'],
+    ['task-control:unavailable', 'taskControlErr_unavailable'],
+    ['task-control:in-progress', 'taskControlErr_inProgress'],
+    ['task-control:not-paused', 'taskControlErr_notPaused'],
+    ['task-control:stale', 'taskControlErr_stale'],
+    ['task-control:not-applied', 'taskControlErr_notApplied'],
+  ]);
   function commandCode(text) { return COMMAND_CODE.exec(typeof text === 'string' ? text : '')?.[1]; }
   function stripCode(text) { return typeof text === 'string' ? text.replace(COMMAND_CODE, '') : ''; }
   function commandText(text, t) {
@@ -219,11 +230,17 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client group-store
   // @client group-cards
   // @client group-header
+  // @client team-view
   // @client group-ui
-  const { GROUP_COMMAND, CLI_IDS: GROUP_CLI_IDS, MEMBER_TAB_KEY: GROUP_TAB_KEY, GROUP_STORE, DeepGroupHeaderButton, GroupChatView } = createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab: openConversationTab });
+  const { GROUP_COMMAND, CLI_IDS: GROUP_CLI_IDS, MEMBER_TAB_KEY: GROUP_TAB_KEY, GROUP_STORE, DeepGroupHeaderButton, GroupChatView, TeamProgressView } = createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab: openConversationTab });
 
   // @client task-panel
-  const { TaskDock, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups });
+  const { TASK_CONTROL_COMMAND_NAME, TaskDock, TaskControlBanner, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups, commandError, waitingVersions });
+  function runTaskControlCommand(child, sessionId, payload) {
+    const execute = child.remote?.commands?.execute;
+    if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
+    return execute(sessionId, `/${TASK_CONTROL_COMMAND_NAME} ` + JSON.stringify({ ...payload, sessionId, via: payload?.via ?? 'panel' }), []);
+  }
   // The task brief's command (2.8.1 and earlier) leaves rows in older logs; they stay hidden.
   const BRIEF_COMMAND_NAME = 'deep-ptc-brief';
 
@@ -291,7 +308,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch { /* kept in memory */ } };
   // @client side-panel
-  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored });
+  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, featureTree, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, TaskControlBanner, projectionValue, readStored, writeStored });
   // @client panel-host
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
@@ -351,6 +368,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
           return execute(sessionId, '/deep-ptc-creative ' + JSON.stringify(payload), []);
         },
+        runTaskControl: payload => runTaskControlCommand(child, sessionId, payload),
       };
       if (jobs?.state && typeof jobs.watchRows === 'function') {
         props.hooks = { jobs: jobs.state };
@@ -489,6 +507,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         // The confirmed task sits in the composer dock beside the host's plan (todo order 0).
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-task', order: 5, locale: 'deep-ptc',
+          inject: sessionId => ({ sessionId, runTaskControl: payload => runTaskControlCommand(child, sessionId, payload) }),
         }, props => h(LocalizedSlot, { ...props, form, component: TaskDock })));
         // A compaction asks which loaded skills stay; the question sits in the dock while the turn waits.
         child.slots.inject('conversation.input.dock', () => child.slots.register({
@@ -512,6 +531,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       () => h('span', { hidden: true, 'data-dpt-hidden-command': 'deep-ptc-virtual-dsh' }));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: BRIEF_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(BRIEF_COMMAND_NAME));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: PROJECT_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(PROJECT_COMMAND_NAME));
+    optional(ctx.slots, { name: 'conversation.chat.commandview', key: TASK_CONTROL_COMMAND_NAME, locale: 'deep-ptc' }, quietCommand(TASK_CONTROL_COMMAND_NAME));
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: GROUP_COMMAND, locale: 'deep-ptc' }, quietCommand(GROUP_COMMAND));
     // Deep Group header button (beside official Agent Team controls): wake local CLIs and review cards.
     optional(ctx.slots, { name: 'conversation.session.header.actions', id: 'deep-ptc-group', order: 30, locale: 'deep-ptc' },
@@ -543,12 +563,26 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
               }
             });
           };
-          syncGroupTabs();
-          SESSIONS.subs.add(syncGroupTabs);
+          // Team progress is there whenever Deep Group is on, with or without an awake CLI.
+          let teamTab;
+          const syncTeamTab = () => {
+            const current = SESSIONS.current();
+            const wanted = current?.preset === 'deep-ptc' && formValue(form, 'deepGroup') !== false;
+            if (wanted && teamTab === undefined) {
+              teamTab = child.slots.inject('conversation.view', () => child.slots.register({
+                name: 'conversation.view', id: 'deep-ptc-team', order: 51, locale: 'deep-ptc', label: () => t('teamTab'),
+              }, props => h(Boundary, null, h(LocalizedSlot, { ...props, component: TeamProgressView }))));
+            } else if (!wanted && teamTab !== undefined) { const stop = teamTab; teamTab = undefined; stop?.(); }
+          };
+          const syncAll = () => { syncGroupTabs(); syncTeamTab(); };
+          syncAll();
+          SESSIONS.subs.add(syncAll);
           GROUP_STORE.awakeSubs.add(syncGroupTabs);
-          const unsubscribe = form?.subscribe?.(syncGroupTabs);
+          const unsubscribe = form?.subscribe?.(syncAll);
           return () => {
-            SESSIONS.subs.delete(syncGroupTabs);
+            SESSIONS.subs.delete(syncAll);
+            teamTab?.();
+            teamTab = undefined;
             GROUP_STORE.awakeSubs.delete(syncGroupTabs);
             unsubscribe?.();
             for (const dispose of tabDisposers.values()) dispose?.();

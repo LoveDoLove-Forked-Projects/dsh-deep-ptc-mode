@@ -121,7 +121,7 @@ test('official declarations remain the source of provenance after arbitrary modu
   const derived = deriveDeepPtc(upstream, { environment: 'wsl' }, 'win32').preset;
   assert.equal(derived.plugins.find(row => row.id === 'tool-fs').name, '@vendor/renamed-file-provider');
   assert.ok(derived.plugins.find(row => row.id === 'tool-compatibility').config.officialModules.some(row => row.name === '@vendor/renamed-file-provider'));
-  assert.equal(derived.plugins.find(row => row.id === 'tool-executor-ptc').name, '@deepseek-ai/dsh-tool-executor-ptc');
+  assert.equal(derived.plugins.find(row => row.id === 'tool-registry-ptc').name, 'dsh-deep-ptc-mode/ptc-root');
 });
 test('runtime hooks never replay, and block a second call before body dispatch', () => {
   const f = setup(), events = new Map(), guards = [];
@@ -350,6 +350,7 @@ test('official rows stay exactly as declared; only the feature rows are wrapped'
   for (const row of preset.plugins) {
     if (row.id === 'tool-skill') { assert.equal(row.disabled, true, 'the official skill row is disabled for the skill manager'); continue; }
     if (row.id === 'command-goal' || row.id === 'tool-goal') { assert.deepEqual(row, { ...original.get(row.id), disabled: true }, 'the task system replaces goal'); continue; }
+    if (row.id === 'tool-registry-ptc') { assert.deepEqual(row, { ...original.get(row.id), name: 'dsh-deep-ptc-mode/ptc-root' }); continue; }
     if (!original.has(row.id) || ['persona', 'tool-bash', 'tool-pwsh', 'tool-jobs', 'tool-ask-user'].includes(row.id)) continue;
     assert.deepEqual(row, original.get(row.id));
   }

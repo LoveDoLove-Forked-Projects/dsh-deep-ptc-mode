@@ -7,6 +7,8 @@ const COMMANDS = [
   ['ptc-change', '逐条选择任务调整卡的更改', runtime => runtime.hooks.change?.()],
   ['ptc-project', '处理项目卡提案', runtime => runtime.hooks.project?.()],
   ['ptc-card', '处理等待中的卡片（提问、任务确认/调整、深睡确认）', runtime => runtime.hooks.card?.()],
+  ['ptc-pause', '持续暂停当前 Deep PTC 任务推进', runtime => { void runtime.taskControl?.('pause'); }],
+  ['ptc-resume', '明确恢复已持续暂停的 Deep PTC 任务', runtime => { void runtime.taskControl?.('resume'); }],
 ];
 
 export function installCommands(ctx, config, runtime) {

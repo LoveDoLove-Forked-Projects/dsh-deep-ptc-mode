@@ -1,16 +1,35 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.8.9** / TUI **2.8.9-tui**
+[中文](README.zh.md) · MIT · **2.9.0** / TUI **2.9.0-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.9) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.9-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.9.0) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.9.0-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task system first asks what is unclear, then files the goals, requirements and acceptance checks in your messages as numbered items with your own words, and the model starts changing things only after you confirm. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Dropping, changing or adding work mid-way goes through an adjustment card with old and new side by side, and applies when you confirm. While a card waits for you, the conversation waits too. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## 2.9.0 · Deep Group team progress and Git handoff
+
+Requires DSH 0.3.0-rc.1 or a later RC. The [external member Skill](skills/deep-group-member/SKILL.md) is included in the package. See [Deep Group team progress](docs/deep-group-team.md).
+
+- **Team progress view**. One page answers who does what, who is blocked by what, what waits for you and which deliveries can be accepted: counts, filters (all, mine, blocked, to accept), owners, phases, the latest report, dependencies, update times, Git deliveries, an expandable timeline with requests and receipts.
+- **Shared by every member**. DSH (`deep_group` action `team`), the CLIs Deep Group launches, and agents you started yourself and paired once (MCP `--pair` or the `team-cli.mjs` helper) read and update the same board. The server decides who is calling; revoke and re-pair from the page. Retries apply once, stale writes return the latest state, a reconnect continues from its cursor, and the board survives a host restart.
+- **No wakeups**. Reports and requests never start a model or a CLI. While Deep PTC is paused they are saved and shown only. A delivered work item never closes the Deep PTC task.
+- **Git handoff**. Repositories you authorize, worktrees bound per member, deliveries frozen at a full commit with files and tests, uncommitted changes flagged as not included, missing objects reported, trial merges that change nothing, and merge state proven by ancestry (cherry-picks and squashes show as "to confirm"). Launched CLIs run in their bound worktree.
+- **Fixes for 2.9.0**. The Deep Group bridge now derives the caller from its credential (a member could act as another member or conversation), card replies are limited to recipients, and the snapshot reports the directory the CLI actually runs in.
+
+## Changes in 2.9.0
+
+Requires a DSH RC starting at `0.3.0-rc.1` and Node `^24.22.3 || >=26.13.1`. Earlier DSH builds, Alpha, Beta and stable channels are unsupported. Keep 2.8.9 on DSH 0.2.2-rc.5.
+
+- **Pause and resume**. In the main Deep PTC conversation, use the task control to hold work while you test. A card option marked `effect: "pause"` requests the same hold. The task remains confirmed. An ordinary reply, an external member's report or an automatic restart cannot release the hold. Explicitly resume when ready. A changed assignment may still require confirmation.
+- **Host integration**. The RC handles per-section system updates. Deep PTC retains task and project deltas, verified program bindings and per-session tool policy. The project card skill loads from the live catalog.
+- **Deep Group** follows the current local checkout. Check an external job separately before assuming it stopped. A pause prevents new dispatch and does not undo work already issued.
+- **Deep sleep** uses the optional host restart signal only within the existing task and budget. Timeline progress cannot approve a task or certify completion.
 
 ## Changes in 2.8.9
 
@@ -644,7 +663,7 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-Requires Node `>=24` and DSH `>=0.2.2-rc.1`. The installer rejects the current package on DSH `0.2.1-rc.5` based on its manifest. macOS/Zsh checks cover configuration, argv and tool mounting.
+For the supported Node and DSH versions see the 2.9.0 requirements above.
 
 ```js
 plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.3.4" })

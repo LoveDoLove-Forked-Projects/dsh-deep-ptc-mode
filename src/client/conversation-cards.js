@@ -186,7 +186,9 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
           onClick: () => toggle(option.value) },
           h('span', { className: 'dpt-cc-option-mark', 'aria-hidden': 'true' }),
           h('span', { className: 'dpt-cc-option-text' },
-            h('span', { className: 'dpt-cc-option-label' }, option.label),
+            option.effect === 'pause'
+              ? h('span', { className: 'dpt-cc-option-label' }, option.label, h('span', { className: 'dpt-tag', 'data-effect': 'pause' }, t('cardEffectPause')))
+              : h('span', { className: 'dpt-cc-option-label' }, option.label),
             option.hint ? h('span', { className: 'dpt-cc-option-hint' }, option.hint) : null));
       }), allowCustom === true ? h('button', { key: ':written answer', type: 'button', className: 'dpt-cc-option', disabled,
         role: 'radio', 'aria-checked': open, onClick: () => { setWriting(true); setValue(''); } },
@@ -319,7 +321,9 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
             'data-primary': action.style === 'primary' ? '' : undefined, 'data-danger': action.style === 'danger' ? '' : undefined,
             disabled: pending || missing.length > 0, 'aria-busy': pending,
             title: missing.length > 0 ? tf(t, 'cardNeeds', { names: missing.join(', ') }) : undefined,
-            onClick: () => { void press(action); } }, action.label ?? t('cardStopDefault'));
+            onClick: () => { void press(action); } }, ...(action.effect === 'pause'
+              ? [action.label ?? t('cardStopDefault'), h('span', { className: 'dpt-tag', 'data-effect': 'pause' }, t('cardEffectPause'))]
+              : [action.label ?? t('cardStopDefault')]));
         })) : null) : null);
   }
 
@@ -493,6 +497,9 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
   // Every pending card shows where it was posted, at once: no card waits hidden behind another, so a
   // decision left open further up (or by an interrupted turn) never holds the next one back.
   const KIND_VIEWS = { question: QuestionCard, 'task-ask': QuestionCard, 'task-confirm': TaskConfirmCard, 'task-adjust': TaskAdjustCard, 'sleep-confirm': SleepConfirmCard };
+  const SIDE_READONLY_KINDS = new Set(['task-confirm', 'task-adjust', 'task-ask', 'sleep-confirm']);
+  const isInherited = (state, version) => (state?.delegated || state?.side) && !(version.posted >= (state.own ?? Infinity));
+  const isSideBlocked = (state, version) => state?.side === true && SIDE_READONLY_KINDS.has(version.kind);
   const viewOf = version => KIND_VIEWS[version.kind] ?? CardView;
 
   /** Whether a version shows now: its feature takes effect. Question cards from older releases name their review. */
@@ -512,8 +519,11 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
     // A card shown again in the same group keeps its place in the grid with its newest state.
     const newest = new Map(here.map(version => [version.id, version]));
     const mine = here.filter(version => newest.get(version.id) === version);
-    const archivedFor = version => state.delegated && !(version.posted >= (state.own ?? Infinity))
-      ? 'subagent' : archivedReason(state, version, latest);
+    const archivedFor = version => isInherited(state, version)
+      ? (state.side ? 'side-inherited' : 'subagent')
+      : isSideBlocked(state, version)
+        ? 'side-readonly'
+        : archivedReason(state, version, latest);
     const keys = mine.filter(version => needsDecision(version) && !archivedFor(version))
       .map(version => 'card:' + version.id + ':' + version.rev);
     const ref = useCardReceipts(sessionId, typeof run === 'function' ? keys : []);
@@ -537,7 +547,7 @@ export function createConversationCards({ React, h, tf, commandError, Boundary, 
     const versions = state?.versions ?? [];
     const latest = new Map(versions.map(version => [version.id, version]));
     return [...latest.values()].filter(version => needsDecision(version) && shown(features, version)
-      && !(state.delegated && !(version.posted >= (state.own ?? Infinity)))).sort((a, b) => a.rev - b.rev);
+      && !isInherited(state, version) && !isSideBlocked(state, version)).sort((a, b) => a.rev - b.rev);
   }
 
   /** One version, live, outside its place in the chat (the waiting dock). */

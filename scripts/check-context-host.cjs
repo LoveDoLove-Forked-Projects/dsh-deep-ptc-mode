@@ -13,7 +13,11 @@ const runtime = createRequire(path.join(root, 'probe.cjs'));
 const load = name => runtime('@deepseek-ai/dsh-' + name);
 const { Context } = runtime('@deepseek-ai/cordis');
 const { LlmAdapter, createUserMessage } = load('llm');
-const { Session, appendPluginRecord } = load('session');
+const { Session } = load('session-store');
+require('node:module').registerHooks({ resolve(specifier, context, next) {
+  if (specifier.startsWith('@deepseek-ai/')) return next(specifier, { ...context, parentURL: pathToFileURL(path.join(root, 'probe.mjs')).href });
+  return next(specifier, context);
+} });
 
 const textOf = message => (message.content ?? []).map(block => block.text ?? '').join('');
 const count = (text, needle) => text.split(needle).length - 1;
@@ -43,12 +47,12 @@ async function check() {
     }
   }
   try {
-    for (const name of ['session', 'session-projection', 'agent', 'llm', 'system-prompt', 'tools', 'tool-executor-native', 'agent-loop', 'token-meter']) {
+    for (const name of ['session-store', 'session-data-persisted', 'session-projection', 'agent', 'llm', 'system-prompt', 'tools', 'tool-registry-native', 'agent-loop', 'token-meter']) {
       await ctx.plugin(load(name).default ?? load(name), {});
     }
     await ctx.plugin(load('compaction-basic').default, { auto: false, summarizationProvider: 'mock', summarizationModel: 'mock' });
     ctx.llm.registerAdapter(['mock'], new Adapter());
-    const modules = installContextModules(ctx, { record: appendPluginRecord });
+    const modules = installContextModules(ctx);
     // Both real prompt layers. The workspace and brief state are fixtures.
     let rule = 'Keep the public API stable.';
     const card = () => ({ id: 'rules', kind: 'setting', title: 'PROJECT_BODY', rev: 1,
@@ -65,7 +69,7 @@ async function check() {
     // A system prompt section that turns on mid-conversation, like a feature or deep creative mode.
     let feature = '';
     ctx.systemPrompt.section({ name: 'probe:feature', order: 20000, interpolate: false, text: () => feature });
-    const agent = await ctx.agentLoop.create('modules', { provider: 'mock', model: 'mock' }, { agentPreset: 'deep-ptc', cwd: __dirname });
+    const { agent } = await ctx.agents.create({ sessionId: 'modules', agentOptions: { provider: 'mock', model: 'mock' }, meta: { agentPreset: 'deep-ptc', cwd: __dirname } });
     const session = agent.session;
     const chats = () => requests.filter(request => request.purpose !== 'compaction');
     async function step() {
@@ -88,7 +92,7 @@ async function check() {
     feature = 'FEATURE_ON: the probe feature is on.';
     const third = await step();
     extends_(second, third, 'feature on');
-    assert.equal(count(third[0].text, 'FEATURE_ON'), 0, 'the system prompt stays frozen');
+    assert.equal(count(third[0].text, 'FEATURE_ON'), 0, 'the earlier prompt stays in history');
     assert.match(third.at(-1).text + third.at(-2).text, /FEATURE_ON/u);
     rule = 'Keep the public API stable; deprecate before removing.';
     const fourth = await step();
@@ -121,7 +125,8 @@ async function check() {
     const next = await step();
     extends_(after, next, 'after the compaction');
 
-    const replay = Session.create(session.id, JSON.parse(JSON.stringify(session.snapshotEvents())), session.header);
+    const data = await ctx.sessionData.create(session.header, { seed: JSON.parse(JSON.stringify(session.snapshotEvents())) });
+    const replay = Session.fromData(data, { mode: 'restore', projections: ctx.sessions.messageProjections });
     assert.deepEqual(replay.deriveMessages(), session.deriveMessages());
     console.log('PASS: ' + chats().length + ' AgentLoop requests each extend the last; one real compaction rebased the system prompt and left one copy of each module; replay matches');
     await checkGate(ctx, agent, chats, await plugin('interaction/gate'), await plugin('interaction/outbox'));
