@@ -344,6 +344,7 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
       return seat ? alignToDevicePixels(seat) : undefined;
     }, []);
     const panel = open && layout ? ReactDOM.createPortal(h('aside', { className: 'dpt-sidecar',
+      'data-plugin': PLUGIN,
       'data-floating': docked ? undefined : '', 'aria-label': t('sideTitle'),
       style: { top: layout.top, right: layout.right, height: layout.height, width: layout.width,
         '--dpt-inset-bottom': layout.inset ? `${layout.inset}px` : undefined } },

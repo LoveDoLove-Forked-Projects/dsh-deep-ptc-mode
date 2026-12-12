@@ -2,6 +2,8 @@
 
 For work on a Windows machine, with or without WSL. Check which shell this session uses (execution-environment section) before applying a rule.
 
+Check the host selection and current worktree before translating paths. A remote directory belongs to that host. Do not run a local PowerShell command against a guessed equivalent or reuse an old CLI thread after a host or checkout switch.
+
 ## Paths
 - Windows `C:\Users\me\file.txt` is `/mnt/c/Users/me/file.txt` in WSL. Convert with `wslpath -u 'C:\path'` and `wslpath -w /mnt/c/path`; quote both forms, since paths often contain spaces and non-ASCII characters (Chinese folder names are common).
 - File tools and a tool's `workdir` take the host (Windows) path. Only the command text inside WSL uses `/mnt/...`.

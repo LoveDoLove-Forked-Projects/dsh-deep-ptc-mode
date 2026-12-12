@@ -7,8 +7,8 @@
   "outboxRuntime": "interaction/outbox.mjs",
   "parentRuntime": "interaction/parent-questions.mjs",
   "projectRuntime": "project/project-context.mjs",
-  "sdkFoldRuntime": "tools/sdk-fold.mjs",
   "sleepRuntime": "sleep/sleep-context.mjs",
   "taskRuntime": "tasks/task-tool.mjs",
+  "teamRuntime": "team/team-context.mjs",
   "virtualRuntime": "creative/virtual-dsh.mjs"
 }

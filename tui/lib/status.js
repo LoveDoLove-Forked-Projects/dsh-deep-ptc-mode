@@ -12,7 +12,8 @@ export function installStatus(ctx, config, runtime) {
     const view = runtime.view;
     const task = view?.task;
     const shown = task?.available && task.status !== 'none';
-    const text = !shown && !view?.waiting ? '' : 'PTC' + (shown ? ' ' + task.label + (task.checks.total ? ' ' + task.checks.done + '/' + task.checks.total : '') : '')
+    const execTag = task?.hold ? ' · 已暂停' : task?.stopped ? ' · 已停止' : '';
+    const text = !shown && !view?.waiting ? '' : 'PTC' + (shown ? ' ' + task.label + (task.checks.total ? ' ' + task.checks.done + '/' + task.checks.total : '') + execTag : '')
       + (view.waiting ? ' · 待处理 ' + view.waiting : '');
     if (text === last) return;
     last = text;

@@ -8,8 +8,11 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
   // Top header button + floating popover (mounted in conversation.session.header.actions).
   function DeepGroupHeaderButton({ sessionId, useProjection, form, t }) {
     const preset = projectionValue(useProjection, 'agentPreset');
+    const taskState = projectionValue(useProjection, 'deepPtcTask');
+    const cardsState = projectionValue(useProjection, 'deepPtcCards');
+    const sideSession = taskState?.side === true || cardsState?.side === true;
     const features = useFeatures(form);
-    const active = preset === 'deep-ptc' && features.effective('deepGroup');
+    const active = preset === 'deep-ptc' && !sideSession && features.effective('deepGroup');
     const { state, clis } = useGroupState(active ? sessionId : undefined, useProjection);
     const [open, setOpen] = React.useState(false);
     const [busyMember, setBusyMember] = React.useState('');
@@ -26,7 +29,7 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
       const updatePos = () => {
         const rect = btnRef.current?.getBoundingClientRect?.();
         if (!rect) return;
-        const width = 360;
+        const width = Math.max(240, Math.min(360, window.innerWidth - 24));
         const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width));
         setAnchor({ top: Math.round(rect.bottom + 6), left: Math.round(left), width });
       };
@@ -109,12 +112,24 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
     const cliRows = CLI_IDS.map(id => {
       const detected = clis.find(row => row.id === id) ?? { id, name: MEMBER_NAME[id], available: false, appOnly: false, path: '', note: '' };
       const runtime = state.members?.[id];
-      return { ...detected, awake: runtime?.awake === true, status: runtime?.status ?? 'sleeping' };
+      return {
+        ...detected,
+        awake: runtime?.awake === true,
+        status: runtime?.status ?? 'sleeping',
+        processRunning: runtime?.processRunning === true,
+      };
     });
+    const wsInfo = state.workspaceInfo;
+    const localBlocked = wsInfo?.localAvailable === false;
+    const localBlockText = localBlocked
+      ? (wsInfo.kind === 'remote' ? tf(t, 'groupRemoteBlocked', { host: wsInfo.host || 'remote' }) : (wsInfo.reason || t('groupWorkspaceUnknown')))
+      : '';
+    const isPaused = state.execution?.state === 'paused' || state.execution?.state === 'unavailable';
 
     const popover = open ? h('div', {
       ref: popRef,
       className: 'dpt-dg-popover',
+      'data-plugin': 'dsh-deep-ptc-mode',
       role: 'dialog',
       'aria-label': t('groupTitle'),
       style: anchor ? { position: 'fixed', top: `${anchor.top}px`, left: `${anchor.left}px`, width: `${anchor.width}px` } : undefined,
@@ -126,17 +141,22 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
       h('button', { type: 'button', className: 'dpt-link', disabled: refreshing, onClick: () => { void refreshClis(); } },
         refreshing ? t('groupRefreshing') : t('projectRefresh'))),
     error ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, error) : null,
+    localBlocked ? h('div', { className: 'dpt-dg-banner', role: 'status', 'data-dpt-group-remote-banner': '' }, localBlockText) : null,
+    isPaused ? h('div', { className: 'dpt-dg-banner', role: 'status', 'data-dpt-group-paused-banner': '' },
+      state.execution?.reason ? `${t('groupPausedNotice')} (${state.execution.reason})` : t('groupPausedNotice')) : null,
     h('section', { className: 'dpt-dg-section' },
       h('div', { className: 'dpt-dg-sec-title' }, t('groupLocalClis')),
       h('ul', { className: 'dpt-dg-cli-list' }, ...cliRows.map(row =>
         h('li', { key: row.id, className: 'dpt-dg-cli-row', 'data-awake': row.awake ? '' : undefined, 'data-available': row.available ? '' : undefined },
           h('div', { className: 'dpt-dg-cli-info', title: row.path || row.note || '' },
-            h('span', { className: 'dpt-agent-dot', 'data-state': row.awake ? (row.status === 'running' ? 'running' : 'completed') : 'idle' }),
+            h('span', { className: 'dpt-agent-dot', 'data-state': row.awake ? ((row.status === 'running' || row.processRunning) ? 'running' : 'completed') : 'idle' }),
             h('div', { className: 'dpt-dg-cli-text' },
               h('span', { className: 'dpt-dg-cli-name' }, row.name),
               h('span', { className: 'dpt-dg-cli-meta' },
                 row.awake
-                  ? (row.status === 'running' ? t('agentRunning') : t('groupAwake'))
+                  ? ((row.status === 'running' || row.processRunning)
+                    ? (isPaused ? t('groupProcessStillRunning') : t('agentRunning'))
+                    : t('groupAwake'))
                   : row.available ? t('groupInstalled') : (row.appOnly ? t('groupAppOnly') : t('groupNotFound'))),
               row.available && row.path ? h('span', { className: 'dpt-dg-cli-meta', title: row.path }, `${t('groupDetectedSource')}: ${row.source || 'path'}`) : null)),
           h('div', { className: 'dpt-dg-cli-btns' },
@@ -144,7 +164,7 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
               ? h(React.Fragment, null,
                 h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary', onClick: () => { setOpen(false); void openMemberTab(row.id); } }, t('groupOpenChat')),
                 h('button', { type: 'button', className: 'dpt-btn', disabled: busyMember === row.id, onClick: () => { void sleepMember(row.id); } }, t('groupSleep')))
-              : h('button', { type: 'button', className: 'dpt-btn', disabled: !row.available || busyMember === row.id, onClick: () => { void wakeMember(row.id); } },
+              : h('button', { type: 'button', className: 'dpt-btn', disabled: localBlocked || !row.available || busyMember === row.id, onClick: () => { void wakeMember(row.id); } },
                 busyMember === row.id ? t('groupWaking') : t('groupWake'))))))),
     pendingCards.length ? h('section', { className: 'dpt-dg-section' },
       h('div', { className: 'dpt-dg-sec-title', 'data-tone': 'warn' }, tf(t, 'groupPendingAuthTitle', { count: pendingCards.length })),

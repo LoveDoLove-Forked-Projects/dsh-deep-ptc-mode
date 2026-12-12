@@ -328,6 +328,7 @@ Work that the user asks for runs on a task card: goals, constraints, acceptance 
 - **Progress.** When a step of work is done, prove the acceptance checks it satisfies and record them with task action=progress, each with its evidence. Keep the open list short.
 - **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.
 - **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).
+- **Waiting for the user.** When the user asks you to wait (they will test, review or do something outside), call task action=pause with their reason and end your turn; on a card, mark that option or reply button effect:"pause". A hold keeps the card confirmed but stops the conversation from continuing by itself; only the user resumes it. A card answer settles its card; it is not a resume.
 - Messages tagged [Deep PTC · …] are notices from the plugin, never the user's words: they report state and never approve anything. Only the user's own message or their card answer decides.
 - Delegate with task action=assign to a direct continuable subagent (its name or id from list_agents): its task card arrives confirmed. A subagent passes what the user told it directly to its parent with task action=report.
 ````
@@ -343,6 +344,7 @@ Work that the user asks for runs on a task card: goals, constraints, acceptance 
 - **Progress.** When a step of work is done, prove the acceptance checks it satisfies and record them with task action=progress, each with its evidence. Keep the open list short.
 - **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.
 - **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).
+- **Waiting for the user.** When the user asks you to wait (they will test, review or do something outside), call task action=pause with their reason and end your turn; on a card, mark that option or reply button effect:"pause". A hold keeps the card confirmed but stops the conversation from continuing by itself; only the user resumes it. A card answer settles its card; it is not a resume.
 - Messages tagged [Deep PTC · …] are notices from the plugin, never the user's words: they report state and never approve anything. Only the user's own message or their card answer decides.
 - Delegate with task action=assign to a direct continuable subagent (its name or id from list_agents): its task card arrives confirmed. A subagent passes what the user told it directly to its parent with task action=report.
 ````
@@ -506,6 +508,21 @@ This project has no setting cards. Start setup yourself in your first visible re
 (empty)
 ````
 
+<!-- piece: Context deep-ptc:team-state (index) — deep-ptc -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:team-state (index) — subagent -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:team-state (index) — ptc -->
+````text
+(empty)
+````
+
 <!-- piece: Context deep-ptc:tool-recovery (tool-compatibility) — deep-ptc -->
 ````text
 (empty)
@@ -622,6 +639,13 @@ Ask the user (in a subagent the user is not talking to: your parent): post a que
                 "hint": {
                   "type": "string",
                   "description": "Why or when to pick it."
+                },
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "pause"
+                  ],
+                  "description": "pause: choosing it means \"wait for me\" — execution stays on hold until the user resumes it."
                 }
               }
             }
@@ -672,8 +696,17 @@ Collaborate as a peer in Deep Group with locally awakened CLIs (codex, claude, a
         "status",
         "send_card",
         "delegate_task",
-        "reply_card"
+        "reply_card",
+        "team"
       ]
+    },
+    "op": {
+      "type": "string",
+      "description": "For action=team: list | changes | get | item.create | claim | start | progress | block | unblock | request | respond | deliver | review | merge.record | trial.record."
+    },
+    "args": {
+      "type": "object",
+      "description": "For action=team: operation arguments, e.g. { itemId, expectRev, done, next } or { since }."
     },
     "to": {
       "type": "string",
@@ -751,6 +784,10 @@ Collaborate as a peer in Deep Group with locally awakened CLIs (codex, claude, a
     "cardId": {
       "type": "string",
       "description": "For reply_card: target card id, e.g. gc-1."
+    },
+    "replyId": {
+      "type": "string",
+      "description": "For reply_card: optional idempotency key to prevent duplicate replies."
     },
     "text": {
       "type": "string",
@@ -863,6 +900,13 @@ Read and maintain the workspace’s settings (user-owned R) and records (F featu
                 "hint": {
                   "type": "string",
                   "description": "Why or when to pick it."
+                },
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "pause"
+                  ],
+                  "description": "pause: choosing it means \"wait for me\" — execution stays on hold until the user resumes it."
                 }
               }
             }
@@ -1127,7 +1171,7 @@ Load the full instructions for a skill. Call it before acting on a task that nam
 
 <!-- piece: Tool task (task-tool) -->
 ````text
-Keep this conversation's task card. ask posts questions grouped as goal, detail or requirement. file adds, rewords or removes draft items (quote the user exactly, or inferred:true) and skips text with no task content. propose posts the whole draft for the user to confirm. keep re-confirms the card after the user wrote without changing anything. adjust proposes rows old beside new on a confirmed card (blocked:true when an item cannot be met; op drop gives the task up). progress records finished checks with evidence. read returns the card, the draft and coverage; source returns a user message's original text. complete returns the checklist, then closes the task once every goal and acceptance item has a passing verdict. assign sends a confirmed task card to a direct continuable subagent (child), or without child returns it as the start of a new subagent’s prompt; report (subagents) passes what the user told you to the parent. sleep posts the deep sleep confirmation card for the confirmed task.
+Keep this conversation's task card. ask posts questions grouped as goal, detail or requirement. file adds, rewords or removes draft items (quote the user exactly, or inferred:true) and skips text with no task content. propose posts the whole draft for the user to confirm. keep re-confirms the card after the user wrote without changing anything. adjust proposes rows old beside new on a confirmed card (blocked:true when an item cannot be met; op drop gives the task up). progress records finished checks with evidence. read returns the card, the draft and coverage; source returns a user message's original text. complete returns the checklist, then closes the task once every goal and acceptance item has a passing verdict. assign sends a confirmed task card to a direct continuable subagent (child), or without child returns it as the start of a new subagent’s prompt; report (subagents) passes what the user told you to the parent. sleep posts the deep sleep confirmation card for the confirmed task. pause puts execution on hold when the user asks you to wait (reason: their words); only the user resumes it.
 
 {
   "type": "object",
@@ -1150,7 +1194,8 @@ Keep this conversation's task card. ask posts questions grouped as goal, detail 
         "complete",
         "assign",
         "report",
-        "sleep"
+        "sleep",
+        "pause"
       ]
     },
     "title": {
@@ -1206,6 +1251,13 @@ Keep this conversation's task card. ask posts questions grouped as goal, detail 
                 "hint": {
                   "type": "string",
                   "description": "Why or when to pick it."
+                },
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "pause"
+                  ],
+                  "description": "pause: choosing it means \"wait for me\" — execution stays on hold until the user resumes it."
                 }
               }
             }
@@ -1319,7 +1371,7 @@ Keep this conversation's task card. ask posts questions grouped as goal, detail 
     },
     "reason": {
       "type": "string",
-      "description": "adjust: why the card should change."
+      "description": "adjust: why the card should change. pause: what the user asked to wait for."
     },
     "blocked": {
       "type": "boolean",
@@ -1810,6 +1862,13 @@ Post or update a card in the conversation: a header, up to 6 blocks (display: st
             ],
             "description": "Send the choice back to you as the user's message: true for a default summary, or a template with {name} placeholders."
           },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "pause"
+            ],
+            "description": "Reply buttons only: pressing it means \"wait for me\" — execution stays on hold until the user resumes it."
+          },
           "keep": {
             "type": "boolean",
             "description": "Deprecated and ignored: every button settles the card after one press. Post a new card when the action may be needed again."
@@ -2251,6 +2310,11 @@ Use current project data and the active shell. Replace illustrative values and I
 {"action":"show","id":"plan","title":"实现计划","subtitle":"预计 5 步 · 改动 6 个文件","icon":"task","blocks":[{"type":"steps","items":[{"label":"拆分卡片模块","state":"todo"},{"label":"加入交互块","state":"todo"},{"label":"重写 skill","state":"todo"},{"label":"补测试","state":"todo"},{"label":"发布","state":"todo"}]},{"type":"choice","name":"scope","label":"范围","value":"all","options":[{"value":"all","label":"全部"},{"value":"core","label":"只做核心","hint":"跳过 skill"}]}],"actions":[{"id":"start","label":"开始","style":"primary","reply":"按计划开始，范围：{scope}"},{"id":"change","label":"我要调整","reply":"计划需要调整，先别动手"}]}
 ```
 
+**Test handoff**: you delivered and the user will test outside the conversation: wait for them, or go on.
+```json
+{"action":"show","id":"handoff","title":"交给你测试","subtitle":"v0.4.2 已部署到 staging","icon":"check","blocks":[{"type":"rows","items":[{"label":"改动","value":"导入器支持 UTF-16"},{"label":"自测","value":"48 / 48 通过"},{"label":"请验证","value":"上传 samples/utf16.csv"}]}],"actions":[{"id":"wait","label":"我去测，先别动","style":"primary","reply":"我去 staging 测试，测完告诉你。","effect":"pause"},{"id":"next","label":"不用等，做下一项","reply":"不用等我测试，继续下一项。"}]}
+```
+
 **Reminder**: a scheduled task the user can retime, snooze or cancel.
 ```json
 {"action":"show","id":"alarm","title":"提醒：提交周报","subtitle":"每周五 · 下次 11/21 17:30","icon":"clock","tone":"success","blocks":[{"type":"field","name":"time","label":"提醒时间","kind":"time","value":"17:30"}],"actions":[{"id":"retime","label":"改到这个时间","reply":"把周报提醒改到每周五 {time}"},{"id":"cancel","label":"取消提醒","style":"danger","run":{"schedules":["<schedule id from the schedule tool>"]}}]}
@@ -2291,9 +2355,10 @@ Create the display or interactive card as soon as the evidence or decision is re
   - `field` (interactive): name, label, kind: time|date|number, value?, min?, max?, step?, unit?
   - `callout`: text, tone?
 - `note`: footnote (source, caveat, last updated).
-- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply? }`:
+- `actions`: up to 4 buttons, each `{ id, label, style?: primary|danger, run?, reply?, effect? }`:
   - `run.command` uses the conversation's active Harness shell tool, working directory and permission policy. After a 30 s foreground wait, it may return a managed background job ID. `run.schedules` deletes those scheduled-task ids.
   - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as "部署方案选 {plan}".
+  - `effect: "pause"` on a reply button (no `run`) means "wait for me": pressing it puts execution on hold, and the task does not continue by itself until the user resumes it from the panel. Use it for every "I'll test / review / do it myself first" button.
   - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.
   - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.
   - Item tones (neutral, success, warn, danger) mark state only.
@@ -2340,7 +2405,7 @@ Cards sit on a six-column grid in the order you create them. `size` sets the wid
 - Give each card a stable, meaningful `id` ("dev-server", "tests"). `show` with that id posts the card's new state and archives the older version where it was: send the full body each time.
 - Only the newest version of a card takes clicks. A card with buttons waits and stays answerable until the user acts on it or writes in the chat instead; then it is settled and its buttons are gone. If a control is still needed after that, show the card again.
 - `remove` closes a card that is no longer true; it collapses to a one-line stub in the history.
-- When a reply button or an answer arrives as the user's message, act on it, then post the card's updated state if it still matters.
+- When a reply button or an answer arrives as the user's message, act on what it says, then post the card's updated state if it still matters. An answer settles its card; it is not a go-ahead by itself. If the user chose to wait, the message ends with "The user chose to wait: execution is on hold": acknowledge in one line and end your turn.
 - Verify the action result or managed job before reporting completion.
 
 ## Asking the user
@@ -2348,15 +2413,18 @@ Cards sit on a six-column grid in the order you create them. `size` sets the wid
 - Ask project-setting questions one at a time: project_cards propose with question and versions (label, items, optional remove/title/category/hint). Task questions go together on one task ask card (goal, detail, requirement). Put concrete alternatives for the same decision on that card. Preselect the option you recommend with `recommended` and say why in its hint. Use a text question only for what options cannot cover.
 - After asking, wait for the answer: the user sees the card inline in the transcript and the conversation resumes when they answer, or when they write in the chat instead (the card is then settled unanswered and their message is the decision). Nothing else ends the wait: notices, job results and reports are held until then. They read `[Card answer: <id> «title»]` followed by one `question_id = value «what the user saw»` line per question; a pressed reply button reads `[Card button: <id> rev N «title» → <button> «label»]`.
 - Never repeat the question in plain text, and never wait or poll for the answer.
+- **Waiting after the answer.** An answer ends the card's wait, not the user's. When an option means "wait for me" (they will test, review or decide outside the conversation), mark it `effect: "pause"`: `{ value: "wait", label: "等我测试", effect: "pause" }`. Choosing it holds execution until the user resumes it; the task card stays confirmed. Keep "go on" options plain. If the user asks you to wait in words or on a card without the mark, call `task action=pause` with their reason and end your turn. You can pause; only the user resumes.
 - A question card is for what you need from the user before you can go on; a display card with a `choice` and a reply button is for a decision about a result you are showing (which findings to fix, which build to keep). Either way, there is no limit on how many cards or questions you post: one idea per card, as many as the work needs.
 
 ````
 
 <!-- piece: Skill deep-ptc-dsh-operations (bundled-skills) -->
 ````text
-Navigate DSH and Deep PTC: choose tools, skills, cards, task state or profiles; which cards wait for the user; approvals, quarantined tools and common mistakes.
+Navigate DSH and Deep PTC: choose tools, skills, cards, task state or profiles; distinguish waiting for an answer from a lasting task pause, check Deep Group handoffs and recovery.
 
-# Navigating Deep PTC and DSH
+# Navigating Deep PTC 2.9 on DSH 0.3 RC
+
+Check the active profile, preset and DSH version. Deep PTC 2.9 accepts RC builds starting at 0.3.0-rc.1. In the persistent Node program, use the current TypeScript declarations and inspect results. Avoid repeating a write when a restart obscures its outcome. Check the current worktree and execution host before any edit.
 
 When the user asks how to use DeepSeek Harness, first tell apart what they want to operate: the current conversation, the user interface, or a plugin. The tools in a conversation are what the current SDK declares; interface locations and supported settings follow the installed host version.
 
@@ -2384,6 +2452,15 @@ A card is shown to the user as soon as it is posted and stays in the conversatio
 
 Answers arrive as `[Card answer: …]` messages and button choices as `[Card button: …]`. Never assume an answer: work that changes files or runs commands is refused while a card waits.
 
+### When the user asks you to wait
+
+A settled question tells you what the user chose. If they want time to test, pause the task using the current task schema and end the turn. Never infer consent from a job result, a member report, a Timeline update or a host recovery notice. Do not poll or send repeated acknowledgements. Explicit user resumption is required. An ordinary answer may allow work to continue within the confirmed scope.
+
+- A confirmed task can still be paused. Timeline is optional. Its progress does not approve changes or establish acceptance. Use the task checklist and record concrete verification results.
+- Deep sleep needs a separate user start decision. Check the active task version and remaining budget after an interruption. Check outstanding effects before retrying.
+- Use Deep Group only in a supported main session. Check each member's workspace, actual delivery and authorization. A saved card alone does not establish that a member acted. In a side conversation, answer the user there and leave changes to the main task in its owning conversation.
+- Team progress (`deep_group` action `team`) is where members report what they finished, what is next and what they need from whom. Read `changes` since your last cursor instead of polling `list`. Send writes with an `opId` and the item's `expectRev`; on `conflict`, re-read and decide again. A `saved` receipt only means the platform has it; `received` means the member read it. A delivered or accepted work item does not close the Deep PTC task, and an `equivalent` merge state still needs the user to confirm.
+
 ### Approvals and quarantined tools
 
 - A shell call with `sandbox_permissions` returns an `approval-N` job id at once, and the user sees the approval prompt at the same time. Tell the user which approval you are waiting for and continue with work that does not depend on it; before ending the turn, read the result once with `job_output` (`wait: true`). A denial or withdrawal is final: do not retry with a different wording.
@@ -2404,13 +2481,13 @@ Answers arrive as `[Card answer: …]` messages and button choices as `[Card but
 
 <!-- piece: Skill deep-ptc-dsh-plugin-dev (bundled-skills) -->
 ````text
-Develop DSH plugins: prompt section vs context cache cost, the PTC SDK schema subset, session projections, slot rendering timing, history replacement, testing a build.
+Develop DSH plugins: RC program bindings, step timing, incremental prompts, session-store projections, React slots and build verification.
 
 # Developing DeepSeek Harness plugins
 
 Read the host's cordis-plugin-development first (and editing-cordis-compositions for presets, agent-experience for tool design; available in deep creative mode). This skill adds the host details those do not cover.
 
-Facts and pitfalls for writing or changing a DSH plugin (server modules and the web client). Check the installed host's `.d.ts` files for exact signatures; this skill tells you where to look and what bites.
+For Deep PTC 2.9 use DSH 0.3.0-rc.1 or a later RC. Confirm the installed runtime and the declarations in its published packages.
 
 ## Shape of a plugin
 - A plugin is an npm package with `dsh` metadata in package.json: `dsh.manifestVersion`, optional `dsh.bundle.patch` (a cordis patch that adds rows to profiles or presets) and `dsh.client` for a web client (`platform: "web"`, `inject` lists the client services it needs).
@@ -2419,17 +2496,21 @@ Facts and pitfalls for writing or changing a DSH plugin (server modules and the 
 - Agent presets are lists of plugin rows; a row's `config` is per row. Rows a preset adds are only active in sessions using that preset; profile-level plugins see every session, so gate them by the session's preset.
 
 ## Prompt text: sections versus context
-- `systemPrompt.section({ name, order, text })` is part of the system prompt. With the common `systemPromptUpdate: "in-history"` route, any change to the rendered system prompt re-appends the WHOLE prompt into history (tens of thousands of uncached tokens, kept in context), and a new turn rewrites the head. Keep section text stable: it may depend on settings, never on per-request state.
+- Give each independent system instruction a stable section name and numeric order. DSH appends an update when the section changes and rebuilds instructions at compaction. Preserve metadata such as order, replacement and retirement when transforming presentation. Never reconstruct the whole prompt from text alone. Verify an unchanged request, a single toggle and a real compaction.
 - `systemPrompt.context({ name, order, text, required })` contributes to one runtime-context snapshot that is appended as a user-role message only when its text changes, replaces earlier snapshots, and is re-sent after compaction removes it. Put changing state (records, cards, reminders) here. Every context is joined into the same snapshot, so a change in any one re-sends all of them: keep each short.
 - A context or section `text` function runs on every request: make it cheap and never throw (return `''` on error).
 
 ## Tools
+
+- In PTC the model calls `run_code`. Inside the program, `tools.<name>` resolves a binding. `ctx.tools.getAll(agent)` enumerates model entries. When owning a PTC root, read its public `bindings(agent, toolStep)`. In execution hooks check `exec.definition`. Avoid private registration tables.
+- Scope tools using `ctx.tools.include(source)` or AgentToolRegistry. Ensure first visibility before ToolStep.capture and prompt assembly, which precede agent/pre-step. Recheck authorization at execution. Use the host pipeline for out-of-step actions. Node PTC retains state between calls by default. Inspect current variables before retrying a failed or interrupted operation.
 - A tool is `{ name, description, parameters (JSON schema), output: { schema, render }, execute(args, exec) }`. `exec.agent.session` is the live session.
 - PTC renders parameters as TypeScript in the run_code SDK only inside a subset: `type` (a single string), `oneOf`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const` and annotations (`description`, `title`, `default`). `minItems`, `maxItems`, `minimum`, `pattern`, type arrays such as `["string","null"]` and similar make the WHOLE tool show as `unknown`, and the model has to guess its arguments. Use `oneOf` for alternatives and put limits in descriptions. Test with the host's `assertSupportedJsonSchema` (dsh-tools) or an equivalent check.
 - Validate arguments yourself in `execute` and throw readable errors: the model reads them and retries.
 
 ## Session state
-- Plugin records: `appendPluginRecord(session, type, data)` from `@deepseek-ai/dsh-session` writes a durable event. `sessionProjections.register({ key, stateVersion, stateSchema, init, apply, wire })` folds every session event (including your records, `turn/start`, `turn/end`, `user/message`, `assistant/message`, `tool/*`) into state; the client reads `wire.view`. A projection rebuilds from the log, so it works for sessions created before the plugin was installed.
+- Use ctx.agents.create / restore paths supplied by the host. A parent ID alone cannot identify a subagent. Check header.origin for side, subagent and rewind. Read workingDirectory and toolExecHosts to locate the current checkout.
+- Plugin records: `appendPluginRecord(session, type, data)` from `@deepseek-ai/dsh-session-store` writes a durable event. `sessionProjections.register({ key, stateVersion, stateSchema, init, apply, wire })` folds every session event (including your records, `turn/start`, `turn/end`, `user/message`, `assistant/message`, `tool/*`) into state; the client reads `wire.view`. A projection rebuilds from the log, so it works for sessions created before the plugin was installed.
 - Keep records small (deltas or the state that changed) and folds pure and defensive: a malformed record must change nothing. Never throw from `apply`, and keep the state's parser tolerant: a parser that rejects a large but valid state disables the projection.
 - Commands: `commands.register({ name, recordInput, handler })`. The handler gets `{ agent, rawInput, signal }` and returns `{ kind: 'success' | 'error', text }`. Start texts the client acts on with a stable code instead of matching human wording.
 
@@ -2439,6 +2520,7 @@ Facts and pitfalls for writing or changing a DSH plugin (server modules and the 
 - `session.surface.nodes` lists the visible seqs; `session.eventAt(seq)` reads an event.
 
 ## Web client
+- Use host React 19. Bind to the public conversation.session.panel.section and conversation.session.panel.environment.row slots. Verify isolated styles, session switches and disposal without assumptions about ancestor DOM nodes.
 - The client is one file the host loads with its declared `inject` services. React and the slot system come from the host; register UI with `ctx.slots.inject(slotName, () => ctx.slots.register({ name, id | key, order, inject }, Component))`.
 - Useful slots: `conversation.chat.turnTail` (end of a turn; rendered only after the turn ENDS), `conversation.input.dock` (full width above the composer, visible while a turn runs), `conversation.composer.dock` (below the composer), `conversation.chat.commandview` (keyed by command name; hide your command rows here), `conversation.chat.node` (keyed by node kind; re-registering a key replaces the host's renderer for every node of that kind), `conversation.view` (extra tabs beside Chat), `settings.section`.
 - Slot components get `useProjection(key)` for session projections; read your projection's view from it. Run your commands with `remote.commands.execute(sessionId, '/name ' + payload, [])`.
@@ -2455,20 +2537,21 @@ Work on a development checkout separate from any directory the active profile wa
 
 <!-- piece: Skill deep-ptc-frontend-design (bundled-skills) -->
 ````text
-Build frontend pages with reliable interaction states: layout, responsive design, forms and stale requests; includes a runnable async query page.
+Build frontend pages with reliable interaction states: React 19, narrow screens, forms, session switching and stale requests. Includes a runnable query page.
 
 # From a use case to a working frontend
 
 First settle who the page serves, its primary action and what done looks like. For a plugin management page, for example, the core is finding the target, seeing the current version, acting and confirming it took effect. In an existing project, start from the closest page, components and color and spacing variables. A new page follows the existing language; a standalone project can pick one deliberate layout and visual direction around its content.
 
 - Lay out with real-length titles, counts, units and button text. Express the information hierarchy through content order, type size, whitespace and alignment. Put status explanations where they change the user's next step. Navigation, submit, cancel and retry must all be wired to real behavior.
-- For data-dense interfaces, first decide which columns the user compares, and align numbers and units; on small screens keep the main task first and give secondary details an accessible way in. A brand or showcase page organizes its first screen around one main visual, keeps the text readable and keeps the layout stable once loaded.
-- A submission must distinguish unsaved, submitting, saved and failed. A failure keeps the input, and repeated clicks do not submit twice; on asynchronous updates, confirm the current object still matches the request.
-- At acceptance, at least walk through the main action, then pick narrow screens, long text, empty states, keyboard use or failure recovery by the page's risks. Record what you actually observed. Load `deep-ptc-local-web-testing` when you need to drive a browser; when developing DSH's own interface, read the actual slots and theme from Cordis Inspect.
+- For data-dense interfaces, first decide which columns the user compares, and align numbers and units; on narrow screens (375px) keep the main task reachable with zero horizontal page scroll and move secondary details into wrap/collapse controls. A brand or showcase page organizes its first screen around one main visual, keeps the text readable and keeps the layout stable once loaded.
+- A submission must distinguish unsaved, submitting (`aria-busy` / disabled), saved and failed. A failure keeps the user's draft input, and repeated clicks in the same tick must not submit twice; on asynchronous updates or session switches, reset transient state and ignore stale responses whose request token or session ID no longer matches the active view.
+- In React 19 / DSH RC plugin UIs, avoid removed APIs (`defaultProps` on function components, `findDOMNode`, string refs), portal fixed overlays out of contained composer/header slots to `document.body`, and set `isolation: isolate` on custom conversation views with sticky headers. Offline React 18 component tests do not prove React 19 runtime behavior.
+- At acceptance, walk through the main action, then check narrow screens, long text, empty states, keyboard focus order and failure recovery by the page's risks. Record what you actually observed. Load `deep-ptc-local-web-testing` when you need to drive a browser; when developing DSH's own interface, read the actual slots and theme with `cordis_inspect`.
 
 ### A runnable slice of interface
 
-Open the attached [build-record example](examples/frontend-states.html) in a browser. Typing `empty` shows no results, typing `error` shows a recoverable error. Search `slow` and switch to `main` at once: even when the old query returns last, the screen should stay on main. When you reuse this implementation, replace lookup with the project's data source and keep the request-token check and the status area. A search may be changed freely; a payment or an order submission keeps its button disabled until the confirmation arrives, and the server uses an idempotency key.
+Open the attached [build-record example](examples/frontend-states.html) in a browser. Typing `empty` shows no results, typing `error` shows a recoverable error while keeping the input and returning focus cleanly. Search `slow` and switch to `main` (or switch context) at once: even when the old query finishes last, the screen stays on the active context. When you reuse this implementation, replace `lookup` with the project's data source and keep the request-token check, context reset and live status area. A search may be changed freely; a destructive or state-changing action locks its button synchronously until the authoritative receipt arrives, and the server enforces idempotency/revision checks.
 
 When the same data becomes two kinds of page: an admin list puts the name and status on one line first, uses tabular figures in numeric columns and puts filters above the list; a public showcase page first decides the claim and the representative image a visitor should take in, then places the call-to-action button. Check the main action and focus order in a browser at 375px and 1280px widths.
 
@@ -2478,16 +2561,16 @@ For visual direction (color, type, spacing, light and dark themes) load `deep-pt
 
 <!-- piece: Skill deep-ptc-local-web-testing (bundled-skills) -->
 ````text
-Verify a local web interaction in a real browser: locate controls, trigger the action, check what the user sees and how many requests ran (Playwright).
+Verify a local web interaction in a real browser: check real clicks, duplicate submissions, SSE updates and visible outcomes with Playwright.
 
 # Verifying a local web interaction
 
-For verifying one specific behavior in a real browser, for example that submitting a form produces exactly one notification. First look for the repository's existing browser test entry point and a usable Playwright environment.
+For verifying one specific behavior in a real browser, for example that clicking a button once or twice rapidly updates the visible state and sends exactly one request. First look for the repository's existing browser test entry point and a usable Playwright environment.
 
-1. Pin down one action and one observable result. Reuse an existing test address when there is one; when you start the service yourself, record this task's background job ID and the address.
-2. Open the page and wait until the target control is visible and enabled. A desktop plugin's page may keep a long-lived connection; wait for a specific control or state instead. Select elements by role, visible name or test ID on the current page.
-3. Perform the action and assert the state the user sees. For duplicate-submission problems, also check how many requests were sent or messages received. Record relevant console errors, failed requests or one screenshot that shows the problem.
-4. Close the pages and temporary services you created. When you deliver, separate the paths actually verified in the browser from the paths only component tests cover.
+1. Pin down one user action and one observable result (visible UI update, network request count, or session-switch isolation). Reuse an existing test address when there is one; when you start the service yourself, record this task's background job ID and the address.
+2. Open the page and wait until the target control is visible and enabled. A DSH or desktop plugin page keeps long-lived SSE/WebSocket connections, so never wait on `networkidle`; wait for a specific control or state instead. Select elements by role, visible name or test ID on the current page.
+3. Perform real clicks or keyboard actions and assert both the visible result and the request count. For duplicate-submission or race-condition checks, double-click or switch sessions mid-flight and confirm no duplicate request fires and no stale response overwrites the active view. Record relevant console errors, failed requests or one screenshot that shows the problem.
+4. Close the pages and temporary services you created. When delivering, explicitly separate paths verified in a real browser (and React 19 RC host) from paths covered only by offline React 18 component tests.
 
 Written for DSH on its own. Workflow reference: [Anthropic's webapp-testing](https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md).
 
@@ -2501,7 +2584,7 @@ Deliver editable Office outputs with cross-file reconciliation; includes a CSV t
 
 First settle what the reader will do with the result. Use a workbook when they need to filter, update and recalculate; a document when they need approval or a lasting argument; a presentation when a decision is explained live. When editing existing material, keep its template, terminology and the editing scope the user set.
 
-Look for `office` in the current skill catalog. When the host provides them, load `office-docx`, `office-xlsx` or `office-pptx` for the task; for recalculation, rendering and export look for `office-recalculate`, `office-render` and `office-export-pdf`. Use the dependency paths they return. Without a provider, use the format libraries the current environment already has, and say which steps you could actually verify.
+On DSH 0.3 RC, look for the unified `office` skill (/office). Check the actual `document_*` tool declarations for conversion, rendering and PDF support before calling them. Use only the formats and backends the session offers. Without a provider, use installed format libraries and state which checks you could run.
 
 Taking "turn the sales sheet into a monthly report" as the example:
 - Confirm the period, the currency, whether amounts include tax, and the refund and deduplication rules. Keep the raw data and reconcile the totals independently, for example the category sums must equal the grand total.
@@ -2513,7 +2596,7 @@ Taking "turn the sales sheet into a monthly report" as the example:
 
 The attached [monthly report generator](examples/office_report.py) uses Python, xlsxwriter and python-docx. The input is a UTF-8 CSV with the columns `id,team,amount`; amounts are in one currency with two decimals, and refunds are negative. Run `python office_report.py sales.csv out`; the output directory should be a new path. The example sums with decimals, reports duplicate transaction IDs with their line numbers, and treats wildcard characters in team names as ordinary characters.
 
-The output report.xlsx has the raw sheet with a frozen header and filters, formulas that reference the raw rows per team, and their initial computed values; report.docx has the total and the team table on the same basis. Read both files back and compare the teams, the row count and the total. Changing an existing amount recalculates directly in Excel; for new transactions or teams, run the generator again. When slides are needed, use this reconciled data directly as the chart input, then follow office-pptx and the rendering flow.
+The output report.xlsx has the raw sheet with a frozen header and filters, formulas that reference the raw rows per team, and their initial computed values; report.docx has the total and the team table on the same basis. Read both files back and compare the teams, the row count and the total. Changing an existing amount recalculates directly in Excel; for new transactions or teams, run the generator again. When slides are needed, use this reconciled data directly as the chart input, then use the slide and rendering instructions from /office.
 
 Reuses the operation skills of the DSH Office provider; for workbook delivery see also [Anthropic's xlsx skill](https://github.com/anthropics/skills/tree/main/skills/xlsx).
 
@@ -2539,6 +2622,25 @@ The attached [HTML passage locator](examples/source_evidence.py) records the fin
 Write conclusions as "claim | original source and passage | degree of support | what is still missing". For example, an announcement that only says "supports hot reload" does not let you conclude "replacing any installed package needs no restart"; go on to the plugin lifecycle documentation for that version, or compare the two installation methods.
 
 Method reference: [the Library of Congress guide to primary sources](https://www.loc.gov/programs/teachers/getting-started-with-primary-sources/).
+
+````
+
+<!-- piece: Skill deep-ptc-project-cards (index) -->
+````text
+Read and maintain PROJECT-CARDS.md using project_cards. Covers approvals, drafts, requirements and feature records.
+
+# Project cards
+Project cards (`project_cards` tool) are stored in PROJECT-CARDS.md. The cards arrive as a Project cards snapshot in the conversation, together with the setup state; only the newest snapshot applies, and earlier snapshots or quotes are historical. Your `project_cards` writes and the user's edits update it. The user's edits in the Project cards view also arrive as `[Project cards: …]` notices that name what changed by id. Setting cards arrive in full; record cards (F features, Q requirements, T completed tasks) arrive as one index line each, so read one with `project_cards read card=<id>` before working in its area. A workspace holds up to 1000 cards; when they exceed the context budget the snapshot names the rest, and `project_cards read` returns them.
+- **Setting cards (R ids) belong to the user.** Never change them directly: `propose` with `card` set to the card id and only the changes (a reworded item keeps its id, a new item has none, deletions go in `remove`; items you leave out stay as they are), plus a short reason. The proposal appears in the main chat at once and the conversation waits for the user to approve or reject it. When the user asks you to polish a draft, keep their meaning, make each item one precise and actionable rule, add nothing they did not ask for, and propose it.
+- **Implemented features (F ids) help prevent regressions.** Before editing an area, read the features card and check the related F records, inspect the current code and identify what behavior to preserve. Retest nearby features that the change could affect. After verification, record the feature’s behavior, its code entry point and a test or verification command when available. Update an existing record when its behavior changes. Correct disputed entries after checking the evidence.
+- **User requirements (Q ids) are yours.** When the user states a lasting requirement (not a one-off instruction), append it. Requirements of the current task belong on the task card, not here.
+- **Completed tasks (T ids)** are archived from the task card when a task is completed or given up; you do not write them. Mark it `done` when satisfied, `superseded` with `by` when a newer one replaces it.
+- **Conflicts**: confirmed R items guide the project. Verify F and Q records against evidence and correct them when needed. Cite the IDs and ask when a meaningful conflict remains.
+- **Setting up**: when the project has no settings, initiate setup in the first visible reply. Ask one concrete question or show a grounded draft. Use existing project documents and the user's answer to propose one card per topic. Check for pending proposals and respect a declined or deferred setup. Resume after the decision.
+- Give each setting card a `category`: stack (stack and environment), conventions (code conventions), constraints (what must not happen), workflow (how you and the user work), product (product decisions), other. One topic per card; the view and the prompt group cards by category.
+- One rule per item, self-contained and checkable. Prefer five sharp items to fifteen vague ones.
+
+- For a polish request, copy the supplied baseVersion and category into the proposal. If the file changed, ask the user to review the current cards before proposing again.
 
 ````
 
@@ -2589,6 +2691,7 @@ Example: to test reading project cards, create two cards with the same title and
 
 - Record each case's input, initial state, allowed tools and acceptance predicate. Cover a normal task, ambiguity, missing information, an empty result and recovery after one failure. Use resettable fake data whenever the case writes.
 - When comparing an old and a new version, fix the model, the settings, the available tools and the test data; start a new conversation for each case. Record completions/runs and the call trace. Models are random: one green run is one sample.
+- Grade the effect, not only the call. A right tool with right arguments can still leave the wrong state: in Deep PTC #93 the model read the user's "wait" answer correctly, yet the run continued by itself three times in three idle windows. Assert the state after the call and what follows over a fixed window (automatic wake-ups, refused writes, the state after a restart), and run the same case on the old version to see it fail first.
 - Attribute a failure to its first deviation: the tool was not found, the wrong object was chosen, an argument was wrong, the result lacked a field, it was misread, or the tool's implementation was wrong. Fix that point and rerun the same cases.
 - Deliver the case table, how it was verified, both versions' results and one representative failing trace. Label static schema checks, simulated calls and real model runs separately.
 
@@ -2602,12 +2705,12 @@ Give an interface a deliberate look: reuse the existing design system, define co
 
 # Interface visual design
 
-For new pages, redesigns, "make it look nicer", color, type and spacing that do not fit together, and light and dark themes that disagree. For interaction states (submitting, failed, stale requests) see `deep-ptc-frontend-design`; load `deep-ptc-local-web-testing` when you need to check in a browser.
+For new pages, redesigns, "make it look nicer", color, type and spacing that do not fit together, and light and dark themes that disagree. Do not load this skill for pure logic, React 19 hook/async state bugs, or browser automation: use `deep-ptc-frontend-design` for interaction states (submitting, failed, stale requests, session switching) and `deep-ptc-local-web-testing` for browser verification.
 
 ## Read the existing design system first
 
 - When the project has design variables, theme files, a component library or conventions in CLAUDE.md/AGENTS.md, follow all of them and only fill the gaps. Priority: the user's explicit request → the project's existing system → your own choice.
-- For a DSH plugin interface, take colors, radii and shadows from the host's `--dsw-*` variables with fallback values, follow the host's light and dark mode, and do not start a separate set of theme colors. Read which variables the host actually uses with Cordis Inspect or DevTools before using them.
+- For a DSH plugin interface, take colors, radii and shadows from the host's `--dsw-*` variables with fallback values, follow the host's light and dark mode, and do not start a separate set of theme colors. Read which variables the host actually uses with `cordis_inspect` or DevTools before using them. Under RC style scoping (`@scope ([data-plugin=...])`), avoid top-level `@import`/`@namespace` and mark portaled overlays with `data-plugin` when opted in.
 - For a standalone project without a system, first write one sentence: who it is for, this page's single job, and the character you want. Then pick one detail that belongs only to this subject as part of the content (real units, the trade's terminology, the field's layout habits), not as decoration.
 
 ## Settle a small, complete set of variables
@@ -2665,12 +2768,16 @@ Test plugin, preset, skill or configuration changes in a virtual DSH with the vi
 
 # Testing in a virtual DSH
 
-Use this when a change to a DSH plugin, preset, skill or configuration needs to be tried in a real DSH before it reaches the user's own. The virtual DSH is a fresh DSH with the same host version, plugins, skills and settings as the user's, and none of their sessions, workspaces or memory. Everything you do there stays there. Drive it with the `virtual_dsh` tool (deep creative mode); the user watches it in the Deep creative mode section of the side panel, can open it in the right sidebar, and can stop it there at any time.
+Use this when a change to a DSH plugin, preset, skill or configuration needs to be tried in a real DSH before it reaches the user's own. The virtual DSH is a fresh DSH with the same host version, plugins, skills and settings as the user's, and none of their sessions, workspaces or memory. Only the profile is isolated. Files, network actions and external accounts can still have real effects. Drive it with the `virtual_dsh` tool (deep creative mode); the user watches it in the Deep creative mode section of the side panel, can open it in the right sidebar, and can stop it there at any time.
 
 The first `start` posts an approval card with a number of uses (`starts`) the user can adjust. One use runs from `start` to `stop`; restarts and new builds in between are free. Debugging usually takes several uses, so ask for enough at once; a new card appears when they run out. The side panel's button is the user's own channel: what they open there costs you nothing, you may test in it, and closing it is theirs. Only one virtual DSH exists at a time. It copies the user's sign-in and runs with their permission settings: its test sessions can act on this computer, so keep what you ask them to do inside its own workspace.
 
+For Deep PTC 2.9, check the exact DSH RC (0.3.0-rc.1 or later) and Node version (24.x from 24.22.3, or 26.13.1 and above). Use a dedicated temporary workspace and a scripted model when possible. Prefer a clean test profile without credentials. Never send a real delegation for a smoke test without approval. Keep entry URLs and tokens out of logs.
+
 ## 1. Decide what you are proving
 Write down, before you start, the behavior that must work and how you will see it: a tool the model can call, a panel that renders, a setting that changes an outcome, a plugin that coexists with another. Include the existing behavior the change could break. A check you cannot observe is not a check.
+
+Check the live preset and every affected layer. In a fresh session verify first-step bindings, a real card decision, saved state after reopening and one negative case. A successful boot can still hide a disabled optional layer.
 
 ## 2. Build and start
 1. Build the candidate in its development checkout; never test from a directory the user's active profile loads.
@@ -2710,6 +2817,8 @@ Work across Windows and WSL: path mapping and Chinese paths, interop, PowerShell
 # Windows and WSL in practice
 
 For work on a Windows machine, with or without WSL. Check which shell this session uses (execution-environment section) before applying a rule.
+
+Check the host selection and current worktree before translating paths. A remote directory belongs to that host. Do not run a local PowerShell command against a guessed equivalent or reuse an old CLI thread after a host or checkout switch.
 
 ## Paths
 - Windows `C:\Users\me\file.txt` is `/mnt/c/Users/me/file.txt` in WSL. Convert with `wslpath -u 'C:\path'` and `wslpath -w /mnt/c/path`; quote both forms, since paths often contain spaces and non-ASCII characters (Chinese folder names are common).

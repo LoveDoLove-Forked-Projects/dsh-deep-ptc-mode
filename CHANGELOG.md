@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0 · 2026-12-12
+
+- DSH 0.3.0-rc.1 起仅支持 RC。迁移会话存储和 PTC 根注册表，使用官方系统指令增量更新，刷新预设与回退快照。Node.js 要求 ^24.22.3 或 >=26.13.1。
+- 修复 #93。显式暂停独立于任务确认。支持卡片暂停选项、任务控制命令和持久状态，阻止无授权的自动续轮。历史卡片若未声明暂停效果，仍需要通过面板或 task pause 表达暂停。
+- Deep Group 对齐新工具入口与工作区。同步 Web、TUI 和内置 Skill，补上项目卡 Skill 的实际注册。
+- 修复 Deep Group 桥接身份：按凭据判定会话与成员，拒绝请求里自报的身份；卡片回复限于收件人，成员不能替用户批准；快照中的 cwd 取宿主当前工作区。
+- 新增团队进度：一页查看谁在做什么、谁被阻塞、谁在等你、哪些交付可验收。DSH、Deep Group 启动的 CLI 和用户自行打开并配对的 Agent 共用同一看板（`deep_group` 的 `team` 动作、MCP `deep_group_team` 与 `--pair`、`lib/team/team-cli.mjs`）。操作 ID、预期修订号、先持久化后回执、游标补齐；配对、撤销与只读观察者。成员上报不唤醒模型，工作项交付不关闭主任务。
+- 新增 Git 交接：仓库授权、成员工作树绑定与解绑、交付冻结、未提交改动提示、对象缺失、只读试合并、按祖先关系核实合入。交付更新后，旧的试合并与合入结果不再沿用。
+- 主包附带独立的 `skills/deep-group-member` Skill，供外部成员使用。
+
+Deep PTC 2.9 targets DSH RC builds from 0.3.0-rc.1 and Node.js ^24.22.3 or >=26.13.1. It migrates session storage, the PTC registry and prompt handling. An explicit hold survives a card answer and prevents automatic continuation until the user resumes (#93). The Deep Group bridge now derives the caller from its credential. New team progress lets DSH, launched CLIs and independently started agents paired once share one board, with Git delivery checks (trial merge and ancestry, read-only). Nothing in it wakes a model; a delivered work item never closes the Deep PTC task. Live use with real Claude Code, Codex and Antigravity clients as external members is still to be tested.
+
 ## 2.8.9 — 2026-12-12
 
 在 Deep Group 的 Codex 页签中，回答进行时按 Enter 或点击「追加」，即可把新要求发到当前回合。「停止」仍可用。若回合已结束或 Codex 拒收，输入框会保留草稿。中文输入法选字时按回车不会误发。

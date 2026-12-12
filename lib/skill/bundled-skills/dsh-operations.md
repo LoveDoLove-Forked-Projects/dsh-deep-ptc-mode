@@ -1,4 +1,6 @@
-# Navigating Deep PTC and DSH
+# Navigating Deep PTC 2.9 on DSH 0.3 RC
+
+Check the active profile, preset and DSH version. Deep PTC 2.9 accepts RC builds starting at 0.3.0-rc.1. In the persistent Node program, use the current TypeScript declarations and inspect results. Avoid repeating a write when a restart obscures its outcome. Check the current worktree and execution host before any edit.
 
 When the user asks how to use DeepSeek Harness, first tell apart what they want to operate: the current conversation, the user interface, or a plugin. The tools in a conversation are what the current SDK declares; interface locations and supported settings follow the installed host version.
 
@@ -25,6 +27,15 @@ A card is shown to the user as soon as it is posted and stays in the conversatio
 | A safe action the user may trigger later (stop a service, rerun) | `ui_card` with a `run` button, plus `keep` when needed | Waits like a question until the first action or the close |
 
 Answers arrive as `[Card answer: …]` messages and button choices as `[Card button: …]`. Never assume an answer: work that changes files or runs commands is refused while a card waits.
+
+### When the user asks you to wait
+
+A settled question tells you what the user chose. If they want time to test, pause the task using the current task schema and end the turn. Never infer consent from a job result, a member report, a Timeline update or a host recovery notice. Do not poll or send repeated acknowledgements. Explicit user resumption is required. An ordinary answer may allow work to continue within the confirmed scope.
+
+- A confirmed task can still be paused. Timeline is optional. Its progress does not approve changes or establish acceptance. Use the task checklist and record concrete verification results.
+- Deep sleep needs a separate user start decision. Check the active task version and remaining budget after an interruption. Check outstanding effects before retrying.
+- Use Deep Group only in a supported main session. Check each member's workspace, actual delivery and authorization. A saved card alone does not establish that a member acted. In a side conversation, answer the user there and leave changes to the main task in its owning conversation.
+- Team progress (`deep_group` action `team`) is where members report what they finished, what is next and what they need from whom. Read `changes` since your last cursor instead of polling `list`. Send writes with an `opId` and the item's `expectRev`; on `conflict`, re-read and decide again. A `saved` receipt only means the platform has it; `received` means the member read it. A delivered or accepted work item does not close the Deep PTC task, and an `equivalent` merge state still needs the user to confirm.
 
 ### Approvals and quarantined tools
 

@@ -30,7 +30,7 @@ export function requiredPeerPackages() {
   const packages = new Set([OFFICIAL_PACKAGE]);
   const patterns = [
     /\bfrom\s+['"](@deepseek-ai\/[^'"]+)['"]/gu,
-    /\bimport\s*\(\s*['"](@deepseek-ai\/[^'"]+)['"]\s*\)/gu,
+    /\b(?:import|importHost)\s*\(\s*['"](@deepseek-ai\/[^'"]+)['"]\s*\)/gu,
   ];
   // Recursive: a module in a folder under lib/ is host code too.
   for (const entry of readdirSync(new URL('lib/', root), { recursive: true })) {
@@ -118,6 +118,10 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
     }
     const candidate = derivedById.get(row.id) ?? derivedRows.find(item => item.name === row.name || item.config?.upstream === row.name);
     assert.ok(candidate, `official row ${row.id ?? row.name} is missing from the derived preset`);
+    if (row.name === '@deepseek-ai/dsh-tool-registry-ptc') {
+      assert.deepEqual(candidate, { ...row, name: 'dsh-deep-ptc-mode/ptc-root' });
+      continue;
+    }
     if (isWrapped(row)) {
       assert.match(candidate.name, /^dsh-deep-ptc-mode\//u);
       assert.equal(candidate.config?.upstream, row.name, `${row.id} loads the official module ${row.name}`);

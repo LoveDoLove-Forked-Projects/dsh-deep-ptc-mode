@@ -70,25 +70,6 @@ test('a change note longer than the whole state is appended as a fresh full reco
   assert.equal(s.last().data.source.base, s.visible()[1].seq);
 });
 
-test('guidance changes are appended against the frozen baseline and the latest note', () => {
-  const s = fixture();
-  const base = { brief: 'Brief rules' };
-  const view = live => ({ id: 'b1', baseline: base, live, names: ['brief', 'creative'] });
-  syncModules(s, { guidance: view({ brief: 'Brief rules' }) });
-  assert.equal(s.seq, 1, 'nothing changed against the baseline');
-  syncModules(s, { guidance: view({ brief: 'Brief rules', creative: 'Deep creative mode is on.' }) });
-  assert.equal(s.last().data.source.kind, GUIDANCE_KIND);
-  assert.match(s.texts()[0], /creative — added:\nDeep creative mode is on\./u);
-  syncModules(s, { guidance: view({ brief: 'Brief rules', creative: 'Deep creative mode is on.' }) });
-  assert.equal(s.seq, 2);
-  syncModules(s, { guidance: view({ brief: 'Brief rules' }) });
-  assert.match(s.texts()[1], /creative — removed/u);
-  // A note written for an older baseline no longer counts.
-  syncModules(s, { guidance: { id: 'b2', baseline: { brief: 'Brief rules' }, live: { brief: 'Brief rules' }, names: ['brief'] } });
-  assert.equal(s.seq, 3);
-  assert.deepEqual(s.ops, ['append', 'append']);
-});
-
 test('the rebase after a compaction leaves one current copy of every module', () => {
   const s = fixture();
   const snapshot = rows => {
@@ -99,7 +80,7 @@ test('the rebase after a compaction leaves one current copy of every module', ()
   snapshot([{ name: 'deep-ptc:brief', text: 'ONLY OURS' }]);
   syncModules(s, { parts: [part('brief', 'B1')] });
   syncModules(s, { parts: [part('brief', 'B2')] });
-  syncModules(s, { parts: [part('brief', 'B2')], guidance: { id: 'g', baseline: {}, live: { x: 'X' }, names: ['x'] } });
+  appendMessage(s, { content: [{ type: 'text', text: 'legacy note' }], source: { kind: GUIDANCE_KIND } });
   appendMessage(s, { content: [{ type: 'text', text: 'draft' }], source: { kind: 'deep-ptc-module' } });
   const one = [{ name: 'alpha', description: 'A' }], two = [...one, { name: 'beta', description: 'B' }];
   appendMessage(s, { content: [{ type: 'text', text: catalogText(one) }], source: catalogSource(one) });
@@ -107,7 +88,7 @@ test('the rebase after a compaction leaves one current copy of every module', ()
   appendMessage(s, { content: [{ type: 'text', text: 'user words' }] });
   const before = s.visible().length;
 
-  syncModules(s, { parts: [part('brief', 'B2')], guidance: { id: 'g2', baseline: { x: 'X' }, live: { x: 'X' }, names: ['x'] } }, { rebase: true });
+  syncModules(s, { parts: [part('brief', 'B2')] }, { rebase: true });
   const texts = s.texts();
   assert.equal(s.visible().length, before + 1);
   assert.match(texts[0], /Working directory: \/w/u);

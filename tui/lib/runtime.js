@@ -42,6 +42,7 @@ export function createRuntime(ctx, options = {}) {
   let timer;
   let viewingTimer;
   let disposed = false;
+  let controlPending = null;
   const listeners = new Set();
   const hooks = { pump: undefined, change: undefined, project: undefined, card: undefined };
 
@@ -102,7 +103,7 @@ export function createRuntime(ctx, options = {}) {
       if (disposed) return;
       const next = typeof sessionId === 'string' ? sessionId : '';
       if (next !== active) {
-        active = next; view = undefined; version += 1;
+        active = next; view = undefined; controlPending = null; version += 1;
         snapshot = { sessionId: active, view, version };
         markViewing(); startViewing(); notify();
       }
@@ -126,6 +127,59 @@ export function createRuntime(ctx, options = {}) {
         toast('Deep PTC：' + (error?.message ?? String(error)));
         return undefined;
       } finally { schedule(); }
+    },
+    canControlTask() {
+      try {
+        const commands = ctx.get('commands', false);
+        const agent = ctx.get('agents', false)?.get?.(active);
+        return typeof commands?.execute === 'function' && agent !== undefined;
+      } catch { return false; }
+    },
+    async taskControl(op) {
+      if (op !== 'pause' && op !== 'resume') return undefined;
+      if (!active) { toast('Deep PTC：当前没有活动会话'); return undefined; }
+      const task = view?.task;
+      if (!task?.available || task.status === 'none') {
+        toast('Deep PTC：当前没有可控制的任务卡');
+        return undefined;
+      }
+      if (task.delegated) {
+        toast('Deep PTC：子代理任务为只读，请在主会话控制暂停或恢复');
+        return undefined;
+      }
+      if (task.side || view?.side) {
+        toast('Deep PTC：侧栏会话不控制主任务暂停或恢复');
+        return undefined;
+      }
+      if (op === 'resume') {
+        if (!task.hold) { toast('Deep PTC：当前任务未处于持续暂停状态'); return undefined; }
+        if (task.status === 'was-confirmed') { toast('Deep PTC：任务卡需要先重新确认再恢复'); return undefined; }
+        if ((view?.cards?.waiting ?? []).some(c => !c.toParent)) { toast('Deep PTC：当前有卡片待回答，请先回答卡片'); return undefined; }
+      } else if (task.hold) {
+        toast('Deep PTC：任务已处于暂停状态');
+        return undefined;
+      } else if (task.status !== 'confirmed') {
+        toast('Deep PTC：仅已确认的任务可暂停');
+        return undefined;
+      }
+      if (controlPending && controlPending.sessionId === active) {
+        toast('Deep PTC：上一条暂停/恢复请求仍在等待回执');
+        return undefined;
+      }
+      const commands = (() => { try { return ctx.get('commands', false); } catch { return undefined; } })();
+      if (typeof commands?.execute !== 'function') {
+        toast('Deep PTC：当前终端未提供命令通道，仅展示状态');
+        return undefined;
+      }
+      const req = { sessionId: active, op, rev: task.rev };
+      controlPending = req;
+      try {
+        const result = await api.action('deep-ptc-task-control', { op, sessionId: active, rev: task.rev, via: 'tui' });
+        if (result?.kind === 'error') toast('Deep PTC：' + (result.text || '操作失败'));
+        return result;
+      } finally {
+        if (controlPending === req) controlPending = null;
+      }
     },
     bindDialogs(handlers) { Object.assign(hooks, handlers); },
     hooks,

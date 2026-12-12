@@ -41,8 +41,8 @@ export function taskStatusOf(state) {
 /** The task projection as the terminal sees it: the card in force (or the draft), its checks and state. */
 export function taskView(state, sessionId = '') {
   const status = taskStatusOf(state);
-  const blank = { available: false, sessionId, status, label: STATUS_LABEL[status], title: '', version: 0, items: [], groups: [],
-    checks: { done: 0, total: 0, open: [] }, draft: false, delegated: false, closed: undefined };
+  const blank = { available: false, sessionId, status, label: STATUS_LABEL[status], title: '', version: 0, rev: 0, items: [], groups: [],
+    checks: { done: 0, total: 0, open: [] }, draft: false, delegated: false, side: false, paused: false, stopped: false, hold: undefined, closed: undefined };
   if (state === null || typeof state !== 'object') return blank;
   const latest = records(state.versions).at(-1);
   const inForce = latest && !(state.closed && state.closed.seq >= latest.seq) ? latest : undefined;
@@ -56,8 +56,13 @@ export function taskView(state, sessionId = '') {
   const goal = items.find(item => item.section === 'goal') ?? items[0];
   const closed = state.closed && typeof state.closed === 'object' && (status === 'done' || status === 'dropped')
     ? { status: state.closed.status, title: clip(state.closed.title, 60), summary: clip(state.closed.summary, 200) } : undefined;
+  const hold = state.hold && typeof state.hold === 'object'
+    ? { reason: clip(state.hold.reason, 200), source: text(state.hold.source) } : undefined;
+  const paused = state.paused === true;
+  const stopped = !hold && paused;
   return { available: true, sessionId, status, label: STATUS_LABEL[status], title: closed?.title || (goal ? clip(goal.text, 60) : ''),
-    version: inForce?.v ?? 0, via: inForce?.via, items, groups, draft: !!state.draft, delegated: state.delegated === true,
+    version: inForce?.v ?? 0, rev: Number.isSafeInteger(state.rev) ? state.rev : 0, via: inForce?.via, items, groups, draft: !!state.draft, delegated: state.delegated === true,
+    side: state.side === true, paused, stopped, hold,
     checks: { done: checks.filter(item => item.done).length, total: checks.length, open: checks.filter(item => !item.done).map(item => item.id) },
     rounds: Number.isSafeInteger(state.rounds) ? state.rounds : 0, closed };
 }
@@ -116,8 +121,10 @@ function cardDetail(version) {
  * first (the order the waiting dock lists them). A question a subagent put to its parent is listed but
  * never answered here: the parent answers it.
  */
+const SIDE_READONLY_KINDS = new Set(['task-confirm', 'task-adjust', 'task-ask', 'sleep-confirm']);
+
 export function cardsView(state) {
-  if (state === null || typeof state !== 'object' || !Array.isArray(state.versions)) return { available: false, latest: undefined, waiting: [], all: [] };
+  if (state === null || typeof state !== 'object' || !Array.isArray(state.versions)) return { available: false, side: false, latest: undefined, waiting: [], all: [] };
   const latest = new Map();
   for (const version of state.versions) {
     if (version === null || typeof version !== 'object') continue;
@@ -126,14 +133,18 @@ export function cardsView(state) {
     const prior = latest.get(id);
     if (prior === undefined || (version.rev ?? 0) >= (prior.rev ?? 0)) latest.set(id, version);
   }
-  // A fork's inherited cards belong to its parent's conversation.
-  const owned = version => !state.delegated || (version.posted ?? 0) >= (state.own ?? 0);
+  // A fork's inherited cards (subagent or /side) belong to its parent's conversation (posted < own).
+  // Side conversations also block main-task and deep-sleep modification cards while keeping independent questions.
+  const isSide = state.side === true;
+  const ownSeq = Number.isSafeInteger(state.own) ? state.own : Infinity;
+  const inherited = version => (state.delegated || isSide) && !((version.posted ?? -1) >= (state.delegated && !Number.isSafeInteger(state.own) ? 0 : ownSeq));
+  const owned = version => !inherited(version) && !(isSide && SIDE_READONLY_KINDS.has(version.kind));
   const all = [...latest.values()].map(version => ({
     id: version.id, rev: version.rev, kind: version.kind ?? 'card', title: clip(version.title, 60), phase: version.phase, waits: waits(version) && owned(version),
   }));
   const waiting = [...latest.values()].filter(version => waits(version) && owned(version)).sort((a, b) => (a.rev ?? 0) - (b.rev ?? 0)).map(cardDetail);
   const mine = waiting.filter(card => !card.toParent);
-  return { available: true, latest: mine[0], waiting, all };
+  return { available: true, side: isSide, latest: mine[0], waiting, all };
 }
 
 export function sleepView(state) {
@@ -158,8 +169,19 @@ export function composeView(values = {}, sessionId = '') {
   const cards = cardsView(values[KEYS.cards]);
   const sleep = sleepView(values[KEYS.sleep]);
   const skills = skillsView(values[KEYS.skills]);
-  return { sessionId, task, project, cards, sleep, skills,
+  const waitingCards = cards.waiting.filter(card => !card.toParent).length;
+  const execution = {
+    kind: task.hold ? 'paused'
+      : waitingCards > 0 ? 'waiting'
+      : task.stopped ? 'stopped'
+      : task.status === 'confirmed' ? 'active'
+      : 'none',
+    reason: task.hold?.reason ?? '',
+    source: task.hold?.source ?? '',
+  };
+  const side = task.side === true || cards.side === true;
+  return { sessionId, side, task, project, cards, sleep, skills, execution,
     balance: { available: false, note: '余额查询在 2.7.4 起已下线' },
-    waiting: cards.waiting.filter(card => !card.toParent).length + (project.pending ? 1 : 0),
+    waiting: waitingCards + (project.pending ? 1 : 0),
     forParent: cards.waiting.filter(card => card.toParent).length };
 }

@@ -133,7 +133,8 @@ test('startGroupBridge enforces bearer auth and mcp-server proxies all 6 tools',
     const unauth = await fetch(`${bridge.url}/v1/context?sessionId=s1&member=codex`);
     assert.equal(unauth.status, 401);
 
-    const cfg = { url: bridge.url, token: bridge.token, sessionId: 's1', member: 'codex' };
+    // Credentials are per member and conversation (no process-wide token).
+    const cfg = { url: bridge.url, token: bridge.issue('s1', 'codex'), sessionId: 's1', member: 'codex' };
     const init = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } }, cfg);
     assert.equal(init.result.serverInfo.name, 'deep-group-mcp');
 
@@ -170,6 +171,7 @@ test('startGroupBridge enforces bearer auth and mcp-server proxies all 6 tools',
     }, cfg);
     assert.equal(replyRes.result.isError, false);
     assert.equal(calls.length, 4);
+    assert.ok(calls.every(([, arg]) => arg.sessionId === 's1' && arg.member === 'codex'), 'the bridge passes the credential holder');
   } finally {
     await bridge.close();
   }

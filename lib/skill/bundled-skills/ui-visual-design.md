@@ -1,11 +1,11 @@
 # Interface visual design
 
-For new pages, redesigns, "make it look nicer", color, type and spacing that do not fit together, and light and dark themes that disagree. For interaction states (submitting, failed, stale requests) see `deep-ptc-frontend-design`; load `deep-ptc-local-web-testing` when you need to check in a browser.
+For new pages, redesigns, "make it look nicer", color, type and spacing that do not fit together, and light and dark themes that disagree. Do not load this skill for pure logic, React 19 hook/async state bugs, or browser automation: use `deep-ptc-frontend-design` for interaction states (submitting, failed, stale requests, session switching) and `deep-ptc-local-web-testing` for browser verification.
 
 ## Read the existing design system first
 
 - When the project has design variables, theme files, a component library or conventions in CLAUDE.md/AGENTS.md, follow all of them and only fill the gaps. Priority: the user's explicit request → the project's existing system → your own choice.
-- For a DSH plugin interface, take colors, radii and shadows from the host's `--dsw-*` variables with fallback values, follow the host's light and dark mode, and do not start a separate set of theme colors. Read which variables the host actually uses with Cordis Inspect or DevTools before using them.
+- For a DSH plugin interface, take colors, radii and shadows from the host's `--dsw-*` variables with fallback values, follow the host's light and dark mode, and do not start a separate set of theme colors. Read which variables the host actually uses with `cordis_inspect` or DevTools before using them. Under RC style scoping (`@scope ([data-plugin=...])`), avoid top-level `@import`/`@namespace` and mark portaled overlays with `data-plugin` when opted in.
 - For a standalone project without a system, first write one sentence: who it is for, this page's single job, and the character you want. Then pick one detail that belongs only to this subject as part of the content (real units, the trade's terminology, the field's layout habits), not as decoration.
 
 ## Settle a small, complete set of variables

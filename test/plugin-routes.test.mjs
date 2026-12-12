@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const home = mkdtempSync(join(tmpdir(), 'deep-ptc-routes-'));
 process.env.DSH_HOME = home;
-const { apply, Config } = await import('../lib/index.mjs');
+const { installLayers: apply, Config } = await import('../lib/index.mjs');
 
 test.after(() => rmSync(home, { recursive: true, force: true }));
 
@@ -38,6 +38,7 @@ test('both plugin routes register once the web server mounts after the plugin', 
     '/deep-ptc/group/options',
     '/deep-ptc/group/state',
     '/deep-ptc/group/stream',
+    '/deep-ptc/group/team',
     '/deep-ptc/notices/open',
     '/deep-ptc/skills',
     '/deep-ptc/sounds',
