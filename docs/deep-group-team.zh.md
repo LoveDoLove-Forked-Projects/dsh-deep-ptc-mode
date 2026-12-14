@@ -2,7 +2,7 @@
 
 [English](deep-group-team.md)
 
-适用于 Deep PTC 2.9.1 与 DSH 0.3.0-rc.1 及后续 RC。
+适用于 Deep PTC 2.9.2 与 DSH 0.3.0-rc.1 及后续 RC。
 
 ## 从界面交接代码
 

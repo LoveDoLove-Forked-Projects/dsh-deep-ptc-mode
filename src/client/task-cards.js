@@ -64,18 +64,21 @@ export function createTaskCards({ React, h, tf, commandError }) {
   // ---- task-confirm -----------------------------------------------------------------------------
   function TaskConfirmCard({ card, archived, run, pending, t }) {
     const live = archived === undefined;
-    const [revising, setRevising] = React.useState(false);
+    const refused = card.requiresHostShutdown === true;
+    const [editing, setRevising] = React.useState(false);
+    const revising = refused || editing;
     const [notes, setNotes] = React.useState({});
     const [note, setNote] = React.useState('');
     const [message, setMessage] = React.useState();
     const result = card.result?.answers;
     const decided = result?.decision === 'confirm' ? t('taskConfirmed') : result?.decision === 'revise' ? t('taskRevising') : undefined;
     async function send(answers) { setMessage(await answer(run, answers, t)); }
-    const kicker = card.mode === 'keep' ? 'taskKeepKicker' : card.mode === 'reconfirm' ? 'taskReconfirmKicker' : 'taskConfirmKicker';
+    const kicker = refused ? 'taskHostRefused' : card.mode === 'keep' ? 'taskKeepKicker' : card.mode === 'reconfirm' ? 'taskReconfirmKicker' : 'taskConfirmKicker';
     const hasRevision = note.trim() !== '' || Object.values(notes).some(text => text.trim() !== '');
     return h('section', { className: 'dpt-cc dpt-cq dpt-tb', 'data-family': 'task', 'data-answered': card.phase === 'answered' ? '' : undefined,
       'data-archived': live ? undefined : archived, 'aria-label': card.title },
       h(Head, { card, icon: TaskIcon, kicker, status: statusOf(card, archived, decided, t), t }),
+      refused ? h('p', { className: 'dpt-tk-host-warning', role: live ? 'alert' : undefined }, t('taskHostWarning')) : null,
       card.note ? h('p', { className: 'dpt-cc-note dpt-tk-lead' }, card.note) : null,
       h(ItemGroups, { items: card.items ?? [], notes, editing: live && revising, t,
         onNote: (id, text) => { setNotes(current => ({ ...current, [id]: text })); setMessage(undefined); } }),
@@ -85,7 +88,7 @@ export function createTaskCards({ React, h, tf, commandError }) {
           onChange: event => { setNote(event.target.value); setMessage(undefined); } })) : null,
       live ? h(Foot, { message, note: t(revising ? 'taskReviseHint' : card.mode === 'keep' ? 'taskKeepHint' : 'taskConfirmHint') },
         revising
-          ? [button(t('taskBack'), () => setRevising(false), { disabled: pending }),
+          ? [refused ? null : button(t('taskBack'), () => setRevising(false), { disabled: pending }),
             button(t('taskSendRevision'), () => { void send({ decision: 'revise', ...note.trim() ? { note } : {}, notes }); }, { primary: true, disabled: pending || !hasRevision })]
           : [button(t('taskRevise'), () => setRevising(true), { disabled: pending }),
             button(t(card.mode === 'keep' ? 'taskKeep' : 'taskConfirm'), () => { void send({ decision: 'confirm' }); }, { primary: true, disabled: pending })])

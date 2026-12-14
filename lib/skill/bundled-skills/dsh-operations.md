@@ -32,7 +32,7 @@ A card is shown to the user as soon as it is posted and stays in the conversatio
 | Information or a decision the user must provide before you continue | an `ask_user` question card (single choice, multiple choice or text; mark the recommended option) | Post it last; your next step starts with the answer |
 | The user chooses among results you show | `ui_card` with a `choice` block and a button with `reply` | Same as above: wait for the choice |
 | Show results, progress or status | `ui_card` display blocks, no buttons | Keep working |
-| A safe action the user may trigger later (stop a service, rerun) | `ui_card` with a `run` button, plus `keep` when needed | Waits like a question until the first action or the close |
+| A safe action the user may trigger later (stop a service, rerun) | Put a `run` button in `ui_card.actions` | Each card settles once. Post a new one to repeat the action. |
 
 Answers arrive as `[Card answer: …]` messages and button choices as `[Card button: …]`. Never assume an answer: work that changes files or runs commands is refused while a card waits.
 

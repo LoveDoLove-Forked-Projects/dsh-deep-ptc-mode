@@ -1,5 +1,11 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 2.9.2 · 2026-12-13
+
+- 延续 2.9.1 的运行要求。终端包 `2.9.2-tui` 精确依赖主包 `2.9.2`。升级后建议在新会话中验证子代理工具声明。
+- 新发卡统一用 `ui_card.actions`。历史卡片继续解析单按钮和旧按钮字段。任务工具新增可选字段 `requiresHostShutdown`，由模型报告对当前宿主的关闭或重启依赖。此功能只约束任务卡流程，不监控系统进程。
+- The task card now accepts a model-reported dependency on shutting down its own host. Historical card records remain readable. Runtime requirements are unchanged.
+
 ## 2.9.1 · 2026-12-12
 
 - 主包与终端包均要求 DSH 0.3.0-rc.1 起的 RC 版本以及 Node.js `^24.22.3 || >=26.13.1`。终端包精确依赖同版主包。桌面与网页 profile 安装主包，dsh-TUI profile 只安装终端包。

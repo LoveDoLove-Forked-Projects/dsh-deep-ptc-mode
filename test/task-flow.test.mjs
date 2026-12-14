@@ -17,6 +17,57 @@ import { apply as applySleep, install as installSleep, sleepRuntime } from '../l
 import { unfiledText } from '../lib/tasks/task-text.mjs';
 import { settingsOf } from '../lib/core/settings.mjs';
 import { FEATURES, featureTree } from '../lib/core/features.mjs';
+import { cardDecisions } from '../lib/cards/decisions.mjs';
+
+test('host shutdown is revision-only even through raw commands and mobile decisions, then a changed scope needs confirmation', async () => {
+  const c = conversation();
+  const restore = installed(c);
+  try {
+    c.say('更新插件');
+    const refused = await c.call({ action: 'file', requiresHostShutdown: true, reason: '需要释放正在使用的文件',
+      items: [{ section: 'goal', text: '更新插件', quote: '更新插件' },
+        { section: 'acceptance', text: '检查版本', inferred: true }] });
+    assert.equal(taskStatus(c.task()), 'pending');
+    const card = latestOf(c.cards(), refused.card);
+    assert.equal(card.requiresHostShutdown, true);
+    assert.equal(card.note, '需要释放正在使用的文件');
+    const [mobile] = cardDecisions(c.cards(), 'zh');
+    assert.equal(mobile.tone, 'danger');
+    assert.deepEqual(mobile.buttons.map(b => b.id), ['revise']);
+    assert.equal((await c.answer(card.id, { decision: 'confirm' })).kind, 'error');
+    assert.equal(currentVersion(c.task()), undefined);
+    const note = '只准备更新包，由我重启';
+    const revision = mobile.build('revise', { revision: note }).payload.answers;
+    assert.equal((await c.answer(card.id, revision)).kind, 'success');
+    await c.call({ action: 'file', items: [{ section: 'context', text: 'Windows', inferred: true }] });
+    const retry = await c.call({ action: 'propose' });
+    assert.equal(latestOf(c.cards(), retry.card).requiresHostShutdown, true);
+    c.say(note);
+    await c.call({ action: 'file', items: [{ id: 'G1', section: 'goal', text: note, quote: note }] });
+    const revised = await c.call({ action: 'propose' });
+    assert.equal(taskStatus(c.task()), 'pending');
+    assert.equal((await c.answer(revised.card, { decision: 'confirm' })).kind, 'success');
+    assert.equal(currentVersion(c.task()).items[0].text, note);
+  } finally { restore(); }
+});
+
+test('discovering host shutdown mid-task stops continuation even after chat interrupts the warning', async () => {
+  const c = conversation();
+  const restore = installed(c);
+  try {
+    await c.call({ action: 'file', items: [{ section: 'goal', text: 'Restart a virtual DSH', inferred: true },
+      { section: 'acceptance', text: 'Check the version', inferred: true }] });
+    const normal = await c.call({ action: 'propose' });
+    assert.equal((await c.answer(normal.card, { decision: 'confirm' })).kind, 'success');
+    const refused = await c.call({ action: 'propose', requiresHostShutdown: true, reason: 'Would interrupt the active host' });
+    assert.equal((await c.answer(refused.card, { decision: 'confirm' })).kind, 'error');
+    c.say('继续');
+    assert.equal(taskStatus(c.task()), 'pending');
+    assert.equal((await c.call({ action: 'read' })).draft.requiresHostShutdown, true);
+    for (const action of ['sleep', 'keep', 'complete', 'assign', 'adjust']) await assert.rejects(c.call({ action }), /revise/);
+    assert.equal(currentVersion(c.task()).v, 1);
+  } finally { restore(); }
+});
 
 const session = { id: 's1', header: { agentPreset: 'deep-ptc' } };
 
@@ -245,6 +296,9 @@ test('deep sleep: the switch, a run and its cap; the user\'s message voids a run
   fold({ type: SLEEP_EVENT, data: sleepRecords.start({ task: 1, rounds: 10, from: 3, card: 'sleep-1', at: 3 }) });
   assert.equal(state.phase, 'running');
   assert.equal(runCap(state), 13);
+  const stopped = foldSleep(state, { type: TASK_EVENT, data: records.draft({ requiresHostShutdown: true, items: [] }, []) });
+  assert.equal(stopped.phase, 'idle');
+  assert.equal(runCap(stopped), undefined);
   fold({ type: 'user/message', data: { source: { kind: CARD_SOURCE } } });
   assert.equal(state.phase, 'running', 'a card answer does not end the run');
   fold({ type: 'user/message', data: { source: { kind: 'user' } } });

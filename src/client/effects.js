@@ -156,9 +156,17 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     const tagged = new Set();
     const highlighted = new Set();
-    let tagFrame = 0, pointerFrame = 0, pointer = null, magnet = null;
+    let tagFrame = 0, pointerFrame = 0, pointer = null, magnet = null, composer;
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refreshPointer);
     function tagSend() {
       tagFrame = 0;
+      const current = document.querySelector(COMPOSER);
+      if (current !== composer) {
+        resize?.disconnect();
+        composer = current;
+        if (composer) resize?.observe(composer);
+        refreshPointer();
+      }
       for (const card of document.querySelectorAll(COMPOSER)) {
         if (card.querySelector('[data-dpt-send]')) continue;
         let best = null, bestRight = -1;
@@ -182,9 +190,14 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
     function track() {
       pointerFrame = 0;
       const event = pointer;
-      pointer = null;
       if (!event || !uiOn()) return;
-      const host = event.target?.closest?.(`[data-row-key^="session:"],${COMPOSER}`);
+      const target = document.elementFromPoint ? document.elementFromPoint(event.x, event.y) : event.target;
+      const host = target?.closest?.(`[data-row-key^="session:"],${COMPOSER}`);
+      for (const previous of highlighted) if (previous !== host) {
+        previous.style.removeProperty('--dpt-mx');
+        previous.style.removeProperty('--dpt-my');
+        highlighted.delete(previous);
+      }
       if (host) {
         const rect = host.getBoundingClientRect();
         host.style.setProperty('--dpt-mx', `${event.x - rect.left}px`);
@@ -202,7 +215,10 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
     }
     function onMove(event) {
       pointer = { x: event.clientX, y: event.clientY, target: event.target };
-      if (!pointerFrame) pointerFrame = requestAnimationFrame(track);
+      refreshPointer();
+    }
+    function refreshPointer() {
+      if (pointer && !pointerFrame) pointerFrame = requestAnimationFrame(track);
     }
     function onDown(event) {
       if (event.button !== 0 || reduce || !uiOn()) return;
@@ -229,10 +245,15 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
     });
     observer.observe(document.body, { childList: true, subtree: true });
     document.addEventListener('pointermove', onMove, { capture: true, passive: true });
+    document.addEventListener('scroll', refreshPointer, { capture: true, passive: true });
+    window.addEventListener('resize', refreshPointer);
     document.addEventListener('pointerdown', onDown, { capture: true, passive: true });
     tagSend();
     return () => {
       observer.disconnect();
+      resize?.disconnect();
+      document.removeEventListener('scroll', refreshPointer, true);
+      window.removeEventListener('resize', refreshPointer);
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerdown', onDown, true);
       if (tagFrame) cancelAnimationFrame(tagFrame);
@@ -260,28 +281,36 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
     const paint = canvas.getContext('2d');
     if (!paint) return () => {};
     document.body.appendChild(canvas);
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const PAD_X = 48, PAD_TOP = 240, PAD_BOTTOM = 24, MAX_PARTS = 160;
     const hues = ['#3370ff', '#5b8cff', '#7fd0ff', '#9dbcff', '#b48cff', '#ffffff'];
-    let box, parts = [], raf = 0, lastEmber = 0;
+    let box, parts = [], raf = 0, lastEmber = 0, anchor;
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (!box && busy()) kick();
+    });
     const busy = () => document.body.hasAttribute('data-dpt-busy');
     let wasBusy = busy();
     function place() {
-      const composer = document.querySelector(COMPOSER)?.getBoundingClientRect();
-      if (!composer || composer.width === 0) { box = undefined; canvas.style.display = 'none'; return; }
+      if (!anchor?.isConnected) {
+        resize?.disconnect();
+        anchor = document.querySelector(COMPOSER);
+        if (anchor) resize?.observe(anchor);
+      }
+      const composer = anchor?.getBoundingClientRect();
+      if (!composer?.width || !composer.height) { box = undefined; canvas.style.display = 'none'; return; }
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const left = Math.max(0, Math.floor(composer.left - PAD_X)), top = Math.max(0, Math.floor(composer.top - PAD_TOP));
       const width = Math.max(1, Math.ceil(Math.min(window.innerWidth, composer.right + PAD_X) - left));
       const height = Math.max(1, Math.ceil(Math.min(window.innerHeight, composer.bottom + PAD_BOTTOM) - top));
-      if (box?.width !== width || box?.height !== height) {
+      if (box?.width !== width || box?.height !== height || box?.dpr !== dpr) {
         canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
         canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
         paint.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       if (box?.left !== left || box?.top !== top) canvas.style.transform = `translate(${left}px,${top}px)`;
-      canvas.style.display = '';
-      box = { left, top, width, height, composer };
+      if (!box) canvas.style.display = '';
+      box = { left, top, width, height, composer, dpr };
     }
-    const kick = () => { if (!raf && !document.hidden) { place(); raf = requestAnimationFrame(frame); } };
+    const kick = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); };
     function burst(x, y, count, power) {
       if (!uiOn()) return;
       for (let index = 0; index < count && parts.length < MAX_PARTS; index++) {
@@ -293,13 +322,16 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
     }
     function frame(now) {
       raf = 0;
+      if (document.hidden) return;
+      // Docks, scrolling and animated sidebars can move the input without resizing it.
+      place();
       if (!box) { parts = []; return; }
       paint.clearRect(0, 0, box.width, box.height);
       // Embers rise from the composer while the agent works.
       if (busy() && now - lastEmber > 35 && parts.length < MAX_PARTS) {
         lastEmber = now;
-        const rect = box.composer;
-        parts.push({ x: rect.left + 12 + Math.random() * (rect.width - 24), y: rect.top + 2, vx: (Math.random() - 0.5) * 0.5,
+        // Embers follow the input, including those already in flight. Click bursts stay in viewport coordinates.
+        parts.push({ fraction: Math.random(), x: 0, y: 2, vx: (Math.random() - 0.5) * 0.5,
           vy: -(0.5 + Math.random() * 1.1), gravity: -0.004, life: 1, decay: 0.009 + Math.random() * 0.01,
           r: 1.8 + Math.random() * 2.4, color: hues[(Math.random() * 4) | 0] });
       }
@@ -312,7 +344,10 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
         paint.globalAlpha = part.life;
         paint.fillStyle = part.color;
         paint.beginPath();
-        paint.arc(part.x - box.left, part.y - box.top, part.r * (0.4 + part.life * 0.6), 0, 6.3);
+        const ember = part.fraction !== undefined;
+        const x = ember ? box.composer.left + 12 + part.fraction * (box.composer.width - 24) : 0;
+        const y = ember ? box.composer.top : 0;
+        paint.arc(x + part.x - box.left, y + part.y - box.top, part.r * (0.4 + part.life * 0.6), 0, 6.3);
         paint.fill();
       }
       parts.length = live;
@@ -347,7 +382,10 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
       if (now) kick();
       wasBusy = now;
     });
-    const onResize = () => { if (raf) place(); };
+    // During remount the loop sleeps until the composer returns.
+    const mounts = new MutationObserver(() => { if (!raf && !box && busy() && !anchor?.isConnected) kick(); });
+    mounts.observe(document.body, { childList: true, subtree: true });
+    const onResize = () => { if (busy()) kick(); };
     const onVisibility = () => { if (!document.hidden && (parts.length || busy())) kick(); };
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVisibility);
@@ -361,6 +399,8 @@ export function createEffects({ PLUGIN, COMPOSER, BUBBLE, SESSIONS }) {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onSend, true);
       observer.disconnect();
+      mounts.disconnect();
+      resize?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       canvas.remove();
     };
