@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.9.5 · 2026-12-14
+
+Windows x64，Node.js 24.22.3，隔离的 DSH 0.3.0-rc.1。
+
+- 主包 655 项、终端 14 项、团队演练 21 项通过。覆盖任命版本、唤醒状态、同伴求助的单次授权、临时卡过期、子代理报告归属、任务版本和暂停约束。
+- 隔离演练使用真实宿主、会话记录、本机桥接、独立客户端进程和临时 Git 仓库。成员决策由脚本模拟。重启后核对会话序号、暂停状态和未读消息。
+- 用 React 组件输出和 Chrome 检查 375 与 1180 像素宽度下的评级、额度和求助审批区域。未用真实付费模型执行任务，也未查询真实账户余额。额度换算使用模拟数据。
+
+The tests use a real isolated host with scripted participants. Live model quality and commercial account balances are outside the test scope.
+
 ## 2.9.2 · 2026-12-13
 
 发布检查使用 Windows、Node.js 24.22.3、npm 11.16.0 与隔离的 DSH 0.3.0-rc.1。另在 Node.js 24.18.0 上做过开发阶段的回归检查。

@@ -1,5 +1,13 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 2.9.5 · 2026-12-14
+
+延续 2.9.2 的 DSH 与 Node.js 要求。桌面和网页安装主包，终端安装固定依赖主包的 2.9.5-tui。升级前已配对的外部客户端需要先读取一次团队状态，才能被视为在线。建议更新外部客户端使用的成员技能及 MCP 接入文件。
+
+独立配对客户端的本地工具执行由客户端自身负责。分享项目卡片前请核对成员权限。实际额度取决于宿主登录状态和客户端事件支持。详情见[团队说明](docs/deep-group-team.zh.md)。
+
+Existing paired clients should read the board to establish presence before assignment. The desktop and web apps provide the leadership and rating controls. Independent clients control their own local execution.
+
 ## 2.9.2 · 2026-12-13
 
 - 延续 2.9.1 的运行要求。终端包 `2.9.2-tui` 精确依赖主包 `2.9.2`。升级后建议在新会话中验证子代理工具声明。

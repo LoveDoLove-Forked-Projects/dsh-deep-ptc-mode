@@ -886,5 +886,26 @@ ${DARK} .dpt-dg-menu{background:var(--dsw-alias-bg-l2,#1e222b);color:var(--dsw-a
 .dpt-team .dpt-dg-error{width:100%;margin:0}
 @media (max-width:640px){.dpt-team{padding:8px 10px max(260px,36vh)}.dpt-team-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.dpt-team-new .dpt-team-input,.dpt-team-new .dpt-btn{flex:1 1 45%}.dpt-team-actions .dpt-btn{min-height:32px}}
 `;
-  return { CARD_CSS, THEME_CSS };
+  const groupStyles = `
+.dpt-settings .dpt-settings-tabs{flex-wrap:wrap}
+.dpt-ratings fieldset,.dpt-lead{border:1px solid var(--dsw-alias-border-l1,#8791a34d);border-radius:10px;padding:10px 12px;min-width:0;margin:8px 0}
+.dpt-ratings legend,.dpt-lead strong{font-weight:600}
+.dpt-ratings fieldset>div,.dpt-ratings>div,.dpt-lead-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.dpt-ratings input,.dpt-lead-row span{flex:1 1 150px}
+.dpt-ratings :is(input,select,button),.dpt-lead :is(input,textarea,select,button){box-sizing:border-box;max-width:100%;min-width:0;padding:6px 9px;font:inherit;color:inherit;background:var(--dsw-alias-bg-base,transparent);border:1px solid var(--dsw-alias-border-l1,#8791a361);border-radius:7px}
+.dpt-ratings button:enabled,.dpt-lead button:enabled{cursor:pointer;color:var(--dsw-alias-label-link,#3774da)}
+.dpt-ratings button:disabled,.dpt-lead button:disabled{opacity:.55}
+.dpt-lead{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.dpt-dg-chat>.dpt-lead,.dpt-group-decisions{margin:0 12px;max-height:28vh;overflow:auto;flex:0 1 auto}
+.dpt-group-decisions:empty{display:none}
+.dpt-lead p{margin:4px 0;white-space:pre-wrap}
+.dpt-lead-briefs article{margin:8px 0;padding:8px;border-inline-start:3px solid var(--dpt-brand,#3370ff)}
+.dpt-lead-briefs form{display:grid;gap:6px;margin-top:6px}
+.dpt-capacities summary{cursor:pointer;padding:6px 0}
+.dpt-capacity,.dpt-capacity form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dpt-capacity{padding:8px 0;border-top:1px solid var(--dsw-alias-border-l1,#8791a34d)}
+.dpt-capacity>div{flex:1 1 118px}
+.dpt-capacity input{width:112px}
+`;
+  return { CARD_CSS: CARD_CSS + groupStyles, THEME_CSS };
 }

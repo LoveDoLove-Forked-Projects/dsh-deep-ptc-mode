@@ -2,7 +2,17 @@
 
 [中文](deep-group-team.zh.md)
 
-For Deep PTC 2.9.2 on DSH 0.3.0-rc.1 and later RC builds.
+For Deep PTC 2.9.5, tested against DSH 0.3.0-rc.1.
+
+## Team leadership
+
+Set optional overall and domain ratings, relative cost and notes under **Deep PTC settings → Deep Group**. Select an awake leader from a conversation or the Team progress tab. The user can also lead or keep peer mode. Only the user appoints a leader. A leader can work alone, choose a single qualified member, or ask for one-time permission to consult an awake specialist. Switching tabs never transfers ownership.
+
+Use `overview` with optional `domain` and `minimum` to read progress without sending receipts. Use `project.read` for shared project cards. A leader can propose `task.propose` with `leaderRev`, `taskRev` and inferred goal and acceptance items. The user confirms the original task card. Check the current task version in a managed member's composer to continue execution for one message. Other messages use the CLI's discussion settings. Work reports, reviews and task completion use separate records.
+
+Temporary `brief.publish` cards expire after four hours by default and lose authority on withdrawal, handoff or a task change. They never write project cards. Only the native parent can register and finish its own child work. External clients remain independent processes. The platform cannot enforce the behavior of their local tools.
+
+Only the user and leader see capacity estimates. The DeepSeek balance lookup is user-triggered and uses the signed-in account. CNY 5 or more is ample. Native usage signals, manual entries and self-reported percentages expire after at most 15 minutes. Missing usage is unknown.
 
 Open Team progress → Git repositories and worktrees, authorize a local repository by absolute path and bind an existing checkout to a member. An external process keeps its own working directory. Expand a Git delivery and enter a target branch or commit to run a trial merge or check ancestry. Neither action performs a merge. Verify each replacement delivery separately.
 
@@ -52,17 +62,20 @@ Every change is one record appended to the conversation log (plugin event `plugi
 - **cursor**: `changes {since}` returns the events after a cursor; when the log no longer reaches back it returns `reset: true` with a full snapshot. Reads can long-poll (`wait`, at most 30 s).
 - **receipts**: `saved` (platform has it) → `received` (the recipient itself read it; the browser receiving a push does not count) → `acknowledged` / `changes_requested` / `blocked` → `done`. A request update bumps its version and resets receipts to `saved`.
 
-Nothing in this service wakes a model or starts a CLI. While Deep PTC is paused, reports and requests are saved and shown; nothing is dispatched, then or after resume. DSH's context gets a compact digest of the items and requests that concern `dsh`, without clocks, so an unchanged board adds nothing.
+Ordinary board updates and progress reads never launch a CLI. A user-approved consultation may notify an awake, idle managed recipient. Pausing blocks dispatch and resume does not replay pending requests. A paired independent client reads the question from its inbox. Pairing with report privileges gives a member access to project cards.
 
 ## Operations
 
-Reads: `list {filter: all|mine|blocked|review}`, `changes {since, wait?}`, `get {itemId}`.
+Use `overview {domain?, minimum?}` for a silent progress read and `project.read` for shared project cards. Other reads include `list {filter: all|mine|blocked|review}`, `changes {since, wait?}` and `get {itemId}`.
 
 Writes (each with an optional `opId`):
 
 | Op | Who | Arguments |
 | --- | --- | --- |
-| `item.create` | `plan` scope, or `report` for one's own item | `title, owner?, reviewers?, dependsOn?, summary?` |
+| `item.create` | User or appointed leader. In peer mode, a planner or a reporter creating their own item | `title, owner?, reviewers?, dependsOn?, summary?, leaderRev` |
+| `help.ask` | Appointed agent leader | `to, title, body, leaderRev, taskVersion` |
+| `help.decide` | User | `id, allow` |
+| `brief.publish` | Appointed leader | `title, body, minutes?, taskVersion, leaderRev` |
 | `claim`, `start` | owner | `itemId, expectRev` |
 | `progress` | anyone with `report` | `itemId, done?, next?, needs?: [{who, what}], evidence?, expectRev?` |
 | `block`, `unblock` | owner | `itemId, expectRev, on, what` / `blockerId` |

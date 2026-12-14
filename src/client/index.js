@@ -561,7 +561,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
                   order: 52 + idx,
                   locale: 'deep-ptc',
                   label: () => t(GROUP_TAB_KEY[member]),
-                }, props => h(Boundary, null, h(LocalizedSlot, { ...props, member, component: GroupChatView }))));
+                }, props => h(Boundary, null, h(LocalizedSlot, { ...props, member, component: GroupChatView,
+                  taskDock: options => h('div', { className: 'dpt-group-decisions' }, h(WaitingDock, { ...options, form,
+                    run: (id, action, extra) => runCardCommand(child, options.sessionId, { id, action, ...extra }, 'dock') })) }))));
                 tabDisposers.set(member, dispose);
               } else if (!wanted && existing !== undefined) {
                 tabDisposers.delete(member);

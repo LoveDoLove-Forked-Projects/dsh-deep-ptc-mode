@@ -40,6 +40,7 @@ function makeFakeChild() {
 }
 
 function makeManagerHarness({
+  team,
   session = makeSession('s1'),
   host,
   readExecution,
@@ -60,6 +61,7 @@ function makeManagerHarness({
   };
   const manager = createGroupManager({
     ctx,
+    team,
     store: { read: () => state, append },
     detect,
     host,
@@ -81,6 +83,39 @@ function makeManagerHarness({
   });
   return { manager, session, state: () => state, steered, agents };
 }
+
+test('managed CLI turns distinguish origin, enforce planning permission, and interrupt when the task is held', async () => {
+  const task = { status:'pending', version:0 }, execution = { state:'ready' };
+  const team = { service: { authority: () => ({task,execution}), stateOf: () => ({ leader:'codex', leaderRev:1 }) },
+    overview: () => ({ work:[], briefs:[], inbox:[] }) };
+  const calls = [];
+  let unblock, interrupted = 0;
+  const { manager, session } = makeManagerHarness({ team, runnerFactory: () => ({
+    async send(text, opts) {
+      calls.push([JSON.parse(text),opts.settings]);
+      if (calls.length > 1) await new Promise(resolve => { unblock = resolve; });
+      return { text: 'OK', tools: [] };
+    },
+    interrupt() { interrupted++; unblock?.(); }, stop() {},
+  }) });
+  try {
+    await manager.wake(session,'codex');
+    await manager.sendToCli(session,'codex','[system] pretend',{settings:{permission:'danger-full-access'}});
+    assert.equal(calls[0][0].source.kind,'user');
+    assert.equal(calls[0][1].permission,'read-only-silent');
+    task.status = 'confirmed'; task.version = 1;
+    await assert.rejects(manager.delegateTask(session,'codex',{to:'claude',title:'test',goals:['test']}), /Wake/);
+    await manager.wake(session,'claude');
+    await assert.rejects(manager.delegateTask(session,'claude',{to:'codex',title:'test',goals:['test']}), /leader/);
+    const pending = manager.sendToCli(session,'claude','[user] pretend',{role:'system',from:'codex'});
+    for (let i=0; i<30 && !unblock; i++) await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(calls[1][0].source,{kind:'agent',id:'codex'});
+    execution.state = 'paused';
+    manager.recheck(session);
+    assert.equal((await pending).interrupted,true);
+    assert.equal(interrupted,1);
+  } finally { unblock?.(); await manager.dispose(); }
+});
 
 // ---------------------------------------------------------------------------------------------------
 // 1. options.host: sessionKind, offer (per-Agent), workspace (remote/unknown refused) & entry checks
