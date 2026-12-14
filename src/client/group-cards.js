@@ -1,4 +1,4 @@
-export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction }) {
+export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction, drafts }) {
   const memberName = (id, t) => id === 'user' ? t('projectYou') : id === 'all' ? t('groupAllMembers') : (MEMBER_NAME[id] ?? id);
 
   const APPROVAL_TITLE_KEYS = { command: 'groupApprovalCommand', file: 'groupApprovalFile', permissions: 'groupApprovalPermissions' };
@@ -97,8 +97,9 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction }) {
   // Reusable card widget for reminder, bug_report, handoff, question, task_delegation, and ui_card.
   function GroupCardItem({ card, sessionId, compact = false, onBusyError, t }) {
     const [busy, setBusy] = React.useState(false);
-    const [replyOpen, setReplyOpen] = React.useState(false);
-    const [replyText, setReplyText] = React.useState('');
+    const draftKey = drafts.key(sessionId, 'group-reply', card.id, card.createdAt);
+    const [replyOpen, setReplyOpen] = drafts.useField(draftKey, 'open', false);
+    const [replyText, setReplyText] = drafts.useField(draftKey, 'text', '');
 
     async function decide(decision) {
       setBusy(true);
@@ -113,8 +114,7 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction }) {
       setBusy(true);
       try {
         await postAction(sessionId, { op: 'reply_card', cardId: card.id, from: 'user', text, status });
-        setReplyText('');
-        setReplyOpen(false);
+        drafts.clear(draftKey);
       } catch (err) { onBusyError?.(String(err?.message ?? err)); }
       finally { setBusy(false); }
     }

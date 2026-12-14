@@ -181,6 +181,9 @@ test('an incoming edit preserves the draft and merges untouched rows on request'
   try {
     await act(async () => buttons(view, 'projectEdit')[0].props.onClick());
     await act(async () => view.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'Local draft' } }));
+    await act(async () => view.update(React.createElement(entry.render, { ...entry.slot.inject('other'), useProjection: () => initial })));
+    assert.equal(view.root.findAllByProps({ placeholder: 'projectItemPlaceholder' }).length, 0);
+    await act(async () => view.update(null));
     const latest = { ...initial, fileVersion: 'beta', cards: initial.cards.map(card => card.id === 'stack'
       ? { ...card, rev: 2, category: 'conventions', items: [card.items[0], { ...card.items[1], text: 'External update' }] }
       : card) };

@@ -1,4 +1,4 @@
-export function createConversationCards({ lifecycle, React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard }) {
+export function createConversationCards({ lifecycle, React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, cardDrafts }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in
@@ -205,7 +205,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
       h(CardIcon, { name: TONE_ICON[block.tone] ?? 'info' }), h('span', null, block.text));
   };
 
-  // Interactive blocks. Their values live in the card view until a button sends them; the server
+  // Interactive blocks. Their values stay in the client until a button sends them; the server
   // validates them again before anything runs.
   function ChoiceBlock({ block, value, setValue, disabled, allowCustom, t }) {
     const [writing, setWriting] = React.useState(false);
@@ -314,11 +314,11 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
     return h('button', { type: 'button', className: 'dpt-cc-stub', 'aria-expanded': false, onClick: () => setOpen(true) }, tf(t, 'cardClosedStub', { title: card.title }));
   }
 
-  function CardView({ card, size = card.size, archived, run, pending, t }) {
+  function CardView({ card, size = card.size, archived, run, pending, t, draftKey }) {
     const blocks = Array.isArray(card.blocks) ? card.blocks
       : Array.isArray(card.lines) && card.lines.length > 0 ? [{ type: 'rows', items: card.lines }] : [];
     const actions = Array.isArray(card.actions) ? card.actions : [];
-    const [values, setValues] = React.useState(() => initialValues(card));
+    const [values, setValues] = cardDrafts.useField(draftKey, 'values', () => initialValues(card));
     const [message, setMessage] = React.useState();
     const live = archived === undefined;
     const errors = Array.isArray(card.result?.errors) ? card.result.errors : [];
@@ -398,8 +398,8 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
         onChange: e => setValue({ custom: e.target.value }) }) : null);
   }
 
-  function QuestionCard({ card, archived, run, pending, t, onAnswer, kicker, children }) {
-    const [draft, setAnswers] = React.useState(() => initialAnswers(card));
+  function QuestionCard({ card, archived, run, pending, t, onAnswer, kicker, children, draftKey }) {
+    const [draft, setAnswers] = cardDrafts.useField(draftKey, 'answers', () => initialAnswers(card));
     const answers = card.result?.answers ?? draft;
     const [message, setMessage] = React.useState();
     const live = archived === undefined;
@@ -447,7 +447,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
           question.optional ? h('span', { className: 'dpt-cq-optional' }, t('questionOptional')) : null),
         children,
         h(QuestionField, { question, value: answers[question.id], answered, disabled: pending || !live, review: card.review, t,
-          setValue: value => { setAnswers({ ...answers, [question.id]: value }); setMessage(undefined); } })))),
+          setValue: value => { setAnswers(current => ({ ...current, [question.id]: value })); setMessage(undefined); } })))),
       message ? h('p', { className: 'dpt-cc-errors', role: 'alert' }, message) : null,
       live ? h('footer', { className: 'dpt-cc-foot' },
         h('p', { className: 'dpt-cc-note' }, missing.length > 0 ? tf(t, 'questionRemaining', { count: missing.length }) : t('questionReady')),
@@ -455,7 +455,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
           h('button', { type: 'submit', className: 'dpt-cc-btn', 'data-primary': '', disabled: pending || missing.length > 0, 'aria-busy': pending }, t('questionSubmit')))) : null);
   }
 
-  function DecisionCard({ kind, title, text, review, selected, children, onDecide, outcome, feedback, allowYes = true, t }) {
+  function DecisionCard({ kind, title, text, review, selected, children, onDecide, outcome, feedback, allowYes = true, t, draftKey }) {
     const [busy, setBusy] = React.useState(false);
     const variants = review?.options;
     const candidates = variants?.map(option => ({ value: option.value, label: option.label,
@@ -470,12 +470,9 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
       setBusy(true);
       try { return await onDecide(answer); } finally { setBusy(false); }
     }
-    return h(QuestionCard, { card, archived: outcome, kicker: kind === 'brief' ? 'briefTitle' : 'projectTab',
+    return h(QuestionCard, { card, draftKey, archived: outcome, kicker: kind === 'brief' ? 'briefTitle' : 'projectTab',
       onAnswer: submit, pending: busy, t }, children);
   }
-
-  // Inputs restart from the card's own values whenever the model posts a new version.
-  const versionKey = version => `${version.id}:${version.rev}`;
 
   // ---- Layout -----------------------------------------------------------------------------------
   // Pair consecutive displays in order. Decisions and explicit full widths
@@ -521,6 +518,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
   }
 
   function ConversationCards({ anchor, sessionId, useProjection, run, form, t }) {
+    const versionKey = version => cardDrafts.ledgerKey(sessionId, version) ?? `${version.id}:${version.rev}`;
     const state = useProjection('deepPtcCards');
     const features = useFeatures(form);
     const [busy, setBusy] = React.useState();
@@ -534,6 +532,9 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
     const keys = mine.filter(version => needsDecision(version) && !archivedFor(version))
       .map(version => 'card:' + version.id + ':' + version.rev);
     const ref = useCardReceipts(sessionId, typeof run === 'function' ? keys : []);
+    React.useEffect(() => {
+      for (const version of here) if (archivedFor(version)) cardDrafts.clear(cardDrafts.ledgerKey(sessionId, version));
+    }, [sessionId, state, anchor]);
     if (!mine.length) return null;
     const guarded = version => async (action, extra) => {
       setBusy(versionKey(version));
@@ -544,7 +545,8 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
       ...mine.map(version => {
         const archived = archivedFor(version);
         if (version.phase === 'dismissed') return h(ClosedStub, { key: versionKey(version), card: version, t });
-        const props = { key: versionKey(version), card: version, size: sizes.get(version), archived, pending: busy === versionKey(version), t, run: guarded(version) };
+        const props = { key: versionKey(version), draftKey: archived ? undefined : cardDrafts.ledgerKey(sessionId, version),
+          card: version, size: sizes.get(version), archived, pending: busy === versionKey(version), t, run: guarded(version) };
         return h(viewOf(version), props);
       }));
   }
@@ -555,8 +557,8 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
   }
 
   /** One version, live, outside its place in the chat (the waiting dock). */
-  function CardVersion({ version, run, pending, t }) {
-    return h(viewOf(version), { card: version, size: 'full', archived: undefined, pending, t, run });
+  function CardVersion({ version, sessionId, run, pending, t }) {
+    return h(viewOf(version), { draftKey: cardDrafts.ledgerKey(sessionId, version), card: version, size: 'full', archived: undefined, pending, t, run });
   }
 
   return { ConversationCards, DecisionCard, layoutSizes, waitingVersions, CardVersion };

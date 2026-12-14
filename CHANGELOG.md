@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.6 · 2026-12-14
+
+桌面和网页端切换会话时保留未发送的卡片输入，包括自定义回答、任务修改意见、项目卡片编辑和团队回复。聊天区与等待栏同步。不同会话和卡片修订版本分别保存，提交失败可以重试。草稿只在当前客户端内存中保留。2.9.6-tui 同步更新内核依赖。
+
+Unsent card drafts now survive conversation switches on desktop and web. Chat and the waiting dock share edits for the same card revision. A failed submission keeps the draft for retry.
+
 ## 2.9.5 · 2026-12-14
 
 - **Deep Group 负责人**　从成员对话或团队进度选择已唤醒的负责人，支持自己带队和平级协作。换任时核对任命版本，保留工作记录。休眠成员不能接收新派工。

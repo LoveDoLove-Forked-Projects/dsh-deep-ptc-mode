@@ -4,7 +4,9 @@
 // where the browser always acts as the user. A button is disabled while its request is in flight,
 // so one click is one request.
 
-export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
+import { createCardDrafts } from './card-drafts.js';
+
+export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, drafts = createCardDrafts({ React }) }) {
   const API_TEAM = '/deep-ptc/group/team';
   const FILTERS = ['all', 'mine', 'blocked', 'review'];
   const PHASE_TONE = { blocked: 'warn', changes_requested: 'warn', delivered: 'accent', accepted: 'ok', accepted_merged: 'ok', closed: 'muted', unclaimed: 'muted' };
@@ -94,8 +96,9 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
 
   function Leadership({ team, member, sessionId, t }) {
     const { busy, error, run, setError } = useRunner(sessionId);
-    const [title, setTitle] = React.useState('');
-    const [body, setBody] = React.useState('');
+    const briefKey = drafts.key(sessionId, 'team-brief', team?.leaderRev, team?.task?.version);
+    const [title, setTitle] = drafts.useField(briefKey, 'title', '');
+    const [body, setBody] = drafts.useField(briefKey, 'body', '');
     const [now, setNow] = React.useState(Date.now);
     const cards = (team?.briefs ?? []).filter(b => b.expiresAt > now);
     const expiry = Math.min(...cards.map(b => b.expiresAt), ...(team?.roster ?? []).map(m => m.quota?.until).filter(at => at > now));
@@ -140,7 +143,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
           h('p', null, b.body), h('button', { disabled: !!busy, onClick: () => send('brief.withdraw', { id: b.id, expectRev: b.rev }) }, t('teamWithdraw')))),
         !member && leader === 'user' && ready ? h('form', { onSubmit: async event => {
           event.preventDefault();
-          if (await send('brief.publish', { title, body, taskVersion: team.task.version })) { setTitle(''); setBody(''); }
+          if (await send('brief.publish', { title, body, taskVersion: team.task.version })) drafts.clear(briefKey);
         } }, h('input', { value: title, required: true, maxLength: 100, placeholder: t('teamBriefTitle'), onChange: e => setTitle(e.target.value) }),
         h('textarea', { value: body, required: true, maxLength: 2400, placeholder: t('teamBriefBody'), onChange: e => setBody(e.target.value) }),
         h('button', { disabled: !!busy }, t('teamBriefPost'))) : null) : null);
@@ -243,14 +246,17 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
 
   function ItemRow({ team, item, sessionId, open, onToggle, t }) {
     const { busy, error, run } = useRunner(sessionId);
-    const [note, setNote] = React.useState('');
     const latest = item.latest;
     const delivery = item.deliveries?.at(-1);
+    const reviewKey = drafts.key(sessionId, 'team-review', item.id, delivery?.id);
+    const [note, setNote] = drafts.useField(reviewKey, 'note', '');
     const outdated = !!item.taskVersion && team.task?.status === 'confirmed' && team.task.version !== item.taskVersion;
     const canReview = delivery?.status === 'submitted' && !outdated;
     const events = (team.events ?? []).filter(e => e.itemId === item.id).slice(-20);
     const requests = (team.requests ?? []).filter(r => r.itemId === item.id);
-    const review = verdict => run(`review-${verdict}`, { op: 'review', itemId: item.id, expectRev: item.rev, deliveryId: delivery.id, commit: delivery.git?.commit, verdict, text: note, opId: opId('rv') });
+    const review = async verdict => {
+      if (await run(`review-${verdict}`, { op: 'review', itemId: item.id, expectRev: item.rev, deliveryId: delivery.id, commit: delivery.git?.commit, verdict, text: note, opId: opId('rv') })) drafts.clear(reviewKey);
+    };
     const phaseLabel = t(`teamPhase_${item.phase}`) || item.phase;
     return h('li', { className: 'dpt-team-item', 'data-phase': item.phase, 'data-open': open ? '' : undefined },
       h('button', { type: 'button', className: 'dpt-team-item-head', 'aria-expanded': open, onClick: onToggle },
@@ -290,9 +296,12 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
 
   function RequestRow({ team, request, sessionId, t }) {
     const { busy, error, run } = useRunner(sessionId);
-    const [text, setText] = React.useState('');
+    const replyKey = drafts.key(sessionId, 'team-request', request.id, request.version);
+    const [text, setText] = drafts.useField(replyKey, 'text', '');
     const mine = request.recipients?.user && request.status === 'open' && !['done'].includes(request.recipients.user.state);
-    const answer = state => run(state, { op: 'respond', requestId: request.id, state, text, version: request.version, opId: opId('rs') });
+    const answer = async state => {
+      if (await run(state, { op: 'respond', requestId: request.id, state, text, version: request.version, opId: opId('rs') })) drafts.clear(replyKey);
+    };
     const receipts = Object.entries(request.recipients ?? {}).map(([who, r]) => `${nameOf(team, who)}：${t(`teamReceipt_${r.state}`) || r.state}`).join(' · ');
     return h('li', { className: 'dpt-team-request', 'data-mine': mine ? '' : undefined },
       h('div', null, h('b', null, `${request.id} `), `${t(`teamKind_${request.kind}`) || request.kind} · ${nameOf(team, request.from)} → `, request.to?.map(x => nameOf(team, x)).join('、'), request.version ? ` · v${request.version}` : ''),
