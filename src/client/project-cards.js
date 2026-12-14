@@ -1,4 +1,5 @@
-export function createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode = () => undefined, stripCode = text => text, projectionValue, useFormValue, useCardReceipts, openTab = () => false, TaskSection }) {
+export function createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode = () => undefined, stripCode = text => text, projectionValue, useFormValue, useCardReceipts, cardDrafts, openTab = () => false, TaskSection }) {
+  const proposalKey = (sessionId, state, p) => cardDrafts.key(sessionId, 'proposal', state?.path, p.id, p.baseRev, p.rev, p.anchor);
   const PROJECT_COMMAND_NAME = 'deep-ptc-project';
   async function runProjectCommand(child, sessionId, payload) {
     const execute = child.remote?.commands?.execute;
@@ -38,9 +39,9 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
   const PROJECT_CATEGORIES = ['stack', 'conventions', 'constraints', 'workflow', 'product', 'other'];
   const draftOf = card => ({ title: card?.title ?? '', category: card?.category ?? 'other', items: (card?.items ?? []).map(item => typeof item === 'string' ? { text: item } : { id: item.id, text: item.text }) });
 
-  function ItemRows({ card, t, onQuestion }) {
-    const [asking, setAsking] = React.useState();
-    const [text, setText] = React.useState('');
+  function ItemRows({ card, t, onQuestion, draftKey }) {
+    const [asking, setAsking] = cardDrafts.useField(draftKey, 'asking');
+    const [text, setText] = cardDrafts.useField(draftKey, 'text', '');
     if (card.items.length === 0) return h('p', { className: 'dpt-pv-empty-line' }, t('projectNoItems'));
     const tasks = card.kind === 'tasks';
     const items = tasks ? [...card.items].reverse() : card.items;
@@ -51,7 +52,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
         tasks && taskParts(item.text).detail ? h('span', { className: 'dpt-pv-note' }, taskParts(item.text).detail) : null,
         tasks ? h('span', { className: 'dpt-pv-status', 'data-state': item.status }, t(item.status === 'dropped' ? 'briefStateDropped' : 'briefStateDone'))
           : item.status && item.status !== 'active' ? h('span', { className: 'dpt-pv-status' }, tf(t, STATUS_LABEL[item.status], { by: item.by ?? '' })) : null,
-        asking === item.id ? h('form', { className: 'dpt-pv-ask', onSubmit: event => { event.preventDefault(); if (!text.trim()) return; onQuestion(item, text.trim()); setAsking(undefined); setText(''); } },
+        asking === item.id ? h('form', { className: 'dpt-pv-ask', onSubmit: async event => { event.preventDefault(); if (text.trim() && await onQuestion(item, text.trim())) cardDrafts.clear(draftKey); } },
           h('input', { className: 'dpt-cc-input', autoFocus: true, value: text, placeholder: t('projectQuestionPlaceholder'), onChange: event => setText(event.target.value) }),
           h('button', { type: 'submit', className: 'dpt-cc-btn', 'data-primary': '', disabled: !text.trim() }, t('projectSend')),
           h('button', { type: 'button', className: 'dpt-cc-btn', 'data-ghost': '', onClick: () => setAsking(undefined) }, t('projectCancel'))) : null),
@@ -102,11 +103,11 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
 
   const newDraftId = () => `d-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-  function CardEditor({ initial, latest, file, busy, suggestions = [], t, onSubmit, onCancel, onDelete, onPolish, onDismissPolish, submitLabel }) {
-    const [base, setBase] = React.useState(initial);
+  function CardEditor({ initial, latest, file, busy, suggestions = [], t, onSubmit, onCancel, onDelete, onPolish, onDismissPolish, submitLabel, draftKey, editorId }) {
+    const [base, setBase] = cardDrafts.useField(draftKey, 'base', initial);
     const card = base.card;
-    const [draft, setDraft] = React.useState(() => card ? draftOf(card) : { ...draftOf(card), items: [{ text: '' }] });
-    const draftId = React.useRef(newDraftId()).current;
+    const [draft, setDraft] = cardDrafts.useField(draftKey, 'editor', () => card ? draftOf(card) : { ...draftOf(card), items: [{ text: '' }] });
+    const draftId = React.useRef(editorId ?? newDraftId()).current;
     const [polishBy, setPolishBy] = React.useState('subagent');
     const suggestion = suggestions.find(row => row.id === draftId);
     const polishing = suggestion?.state === 'working';
@@ -184,7 +185,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
         shown && card.kind === 'setting' ? h('button', { type: 'button', className: 'dpt-cc-btn', disabled: busy, onClick: () => onRollback(shown) }, tf(t, 'projectRollback', { rev: shown.rev })) : null));
   }
 
-  function ProjectCard({ card, versions, busy, act, t, onEdit, file }) {
+  function ProjectCard({ card, versions, busy, act, t, onEdit, file, sessionId }) {
     const [history, setHistory] = React.useState();
     const userOwned = card.kind === 'setting';
     const Icon = KIND_ICON[card.kind] ?? KIND_ICON.setting;
@@ -200,12 +201,13 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
           userOwned ? h('button', { type: 'button', className: 'dpt-pv-link', disabled: busy, onClick: () => onEdit(card) }, t('projectEdit')) : null) : null),
       h('div', { className: 'dpt-cc-body' }, history !== undefined ? h(HistoryPanel, { card, versions, busy, t, onClose: () => setHistory(undefined),
           onRollback: version => { void act({ ...history, op: 'rollback', card: card.id, rev: version.rev }, 'projectMsgRollback', { title: card.title, rev: version.rev }).then(done => { if (done) setHistory(undefined); }); } })
-        : h(ItemRows, { card, t, onQuestion: userOwned || card.kind === 'tasks' ? undefined : (item, question) => { void act.question(card, item, question); } })));
+        : h(ItemRows, { card, t, draftKey: cardDrafts.key(sessionId, 'item-question', file.path, card.id, card.rev),
+          onQuestion: userOwned || card.kind === 'tasks' ? undefined : (item, question) => act.question(card, item, question) })));
   }
 
-  function ProposalRow({ proposal, card, busy, act, t, settled, previewOnly }) {
-    const [editing, setEditing] = React.useState(false);
-    const [feedback, setFeedback] = React.useState(null);
+  function ProposalRow({ proposal, card, busy, act, t, settled, previewOnly, draftKey }) {
+    const [editing, setEditing] = cardDrafts.useField(draftKey, 'editing', false);
+    const [feedback, setFeedback] = cardDrafts.useField(draftKey, 'feedback', null);
     const outcome = settled ? proposal.outcome : undefined;
     const beforeItems = settled ? (Array.isArray(proposal.before) ? proposal.before : []) : (card?.items ?? []);
     const preview = settled ? (Array.isArray(proposal.after) ? proposal.after : []) : (Array.isArray(proposal.preview) ? proposal.preview : []);
@@ -215,7 +217,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     const created = settled ? proposal.created === true : card === undefined;
     if (editing && !settled && !proposal.stale) {
       return h(CardEditor, { initial: { card: { title, category: proposal.category, items: proposal.items ?? preview } }, file: {}, t, busy,
-        submitLabel: 'projectApproveEdits', onCancel: () => setEditing(false),
+        draftKey, submitLabel: 'projectApproveEdits', onCancel: () => cardDrafts.clear(draftKey),
         onSubmit: (_base, draft) => act({ op: 'approve', proposal: proposal.id, edit: draft }, 'projectMsgApprove', { id: proposal.id, title: draft.title }) });
     }
     return h('article', { className: 'dpt-pv-proposal', 'data-outcome': outcome },
@@ -257,7 +259,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
           onClick: () => { void act({ op: 'approve', proposal: proposal.id }, 'projectMsgApprove', { id: proposal.id, title }); } }, t('projectApprove'))));
   }
 
-  function ProjectDecision({ proposal, card, act, busy, t }) {
+  function ProjectDecision({ proposal, card, act, busy, t, draftKey }) {
     const choose = answer => {
       const op = answer?.custom ? 'rethink' : answer === 'no' ? 'reject' : 'approve';
       const key = { rethink: 'projectMsgRethink', approve: 'projectMsgApprove', reject: 'projectMsgReject' }[op];
@@ -266,7 +268,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
         key, { id: proposal.id, title: chosen?.title ?? proposal.title, feedback: answer?.custom ?? '' });
     };
     return h(DecisionCard, { kind: 'project', title: tf(t, 'projectContentQuestion', { title: proposal.title }), text: proposal.title, review: proposal.review,
-      allowYes: !proposal.stale, t, onDecide: choose },
+      draftKey, allowYes: !proposal.stale, t, onDecide: choose },
       proposal.review?.options ? proposal.review.options.map(option => h('details', { key: option.value },
         h('summary', null, tf(t, 'versionPreview', { label: option.label })),
         h('p', { className: 'dpt-cc-note' }, t('projectCat_' + option.category)),
@@ -313,12 +315,14 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
       try {
         const outcome = projectOutcome(await run(payload), t);
         setMessage(outcome.error ?? '');
+        const proposal = open.find(row => row.id === payload.proposal);
+        if (proposal && !outcome.error) cardDrafts.clear(proposalKey(sessionId, state, proposal));
         if (key && !outcome.error && !outcome.notified && !await reply(tf(t, key, { ...values, change: changeNote(outcome.text) }))) setMessage(t('cardReplyFailed'));
       } catch (error) { setMessage(String(error?.message ?? error)); } finally { setBusy(false); }
     };
     return h('section', { ref, className: 'dpt-pv-group', 'aria-label': t('projectProposals') },
       ...settledRows.map(row => h(SettledProposal, { key: row.id + ':' + (row.rev ?? ''), row, t })),
-      ...open.map(row => h(ProjectDecision, { key: row.id, proposal: row, card: state.cards.find(card => card.id === row.card), act, busy, t })),
+      ...open.map(row => h(ProjectDecision, { key: row.id, draftKey: proposalKey(sessionId, state, row), proposal: row, card: state.cards.find(card => card.id === row.card), act, busy, t })),
       message ? h('p', { role: 'alert' }, message) : null);
   }
 
@@ -326,7 +330,8 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     const state = projectionValue(useProjection, 'deepPtcProject');
     const [busy, setBusy] = React.useState(false);
     const [message, setMessage] = React.useState();
-    const [editing, setEditing] = React.useState();
+    const editorKey = cardDrafts.key(sessionId, 'project-editor', state?.path);
+    const [editing, setEditing] = cardDrafts.useField(editorKey, 'editing');
     const delegated = projectionValue(useProjection, 'deepPtcTask')?.delegated;
     React.useEffect(() => { if (!delegated) void run?.({ op: 'refresh' }); }, [delegated]);
     if (delegated) return null;
@@ -334,8 +339,8 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     const cards = Array.isArray(state?.cards) ? state.cards : [];
     const proposals = Array.isArray(state?.proposals) ? state.proposals : [];
     const fileBasis = { path: state?.path, baseVersion: state?.fileVersion };
-    const beginEdit = card => setEditing({ ...fileBasis, card });
-    const closeEdit = done => { if (done) setEditing(undefined); };
+    const beginEdit = card => setEditing({ initial: { ...fileBasis, card }, id: newDraftId() });
+    const closeEdit = done => { if (done) cardDrafts.clear(editorKey); };
     const say = async (key, values) => {
       const sent = await reply?.(tf(t, key, values));
       if (sent === false) setMessage(t('cardReplyFailed'));
@@ -347,6 +352,8 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
       try {
         const outcome = projectOutcome(await run(payload), t);
         if (outcome.error) { setMessage(outcome.error); return false; }
+        const proposal = proposals.find(row => row.id === payload.proposal);
+        if (proposal) cardDrafts.clear(proposalKey(sessionId, state, proposal));
         if (messageKey && !outcome.notified) {
           const details = { ...values, change: changeNote(outcome.text) };
           await say(messageKey, details);
@@ -359,7 +366,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     act.question = async (card, item, question) => {
       const outcome = projectOutcome(await run({ op: 'question', card: card.id, item: item.id, question }).catch(() => undefined), t);
       if (outcome.error) { setMessage(outcome.error); return; }
-      if (!outcome.notified) await say('projectMsgQuestion', { title: card.title, id: item.id, text: item.text, question });
+      return outcome.notified || await say('projectMsgQuestion', { title: card.title, id: item.id, text: item.text, question });
     };
     // Guided setup happens in the main conversation: the model asks with question cards there, and
     // the request reaches it at once even mid-task. The editor here never involves the model.
@@ -419,11 +426,12 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
       (state?.warnings ?? []).length > 0 ? h('p', { className: 'dpt-pv-warn' }, tf(t, 'projectWarnings', { count: state.warnings.length })) : null,
       proposals.length > 0 ? h('section', { className: 'dpt-pv-group', 'aria-label': t('projectProposals') },
         h('h3', { className: 'dpt-pv-group-title' }, t('projectProposals'), h('span', { className: 'dpt-pv-count' }, proposals.length)),
-        ...proposals.map(proposal => h(proposal.review ? ProjectDecision : ProposalRow, { key: proposal.id, proposal, card: cards.find(card => card.id === proposal.card), busy, act, t }))) : null,
+        ...proposals.map(proposal => h(proposal.review ? ProjectDecision : ProposalRow, { key: proposalKey(sessionId, state, proposal),
+          draftKey: proposalKey(sessionId, state, proposal), proposal, card: cards.find(card => card.id === proposal.card), busy, act, t }))) : null,
       editing ? h('section', { className: 'dpt-cc dpt-pv-card dpt-pv-editing', 'data-family': 'project', 'data-kind': 'setting' },
-        h(CardEditor, { initial: editing, latest: cards.find(card => card.id === editing.card?.id), file: fileBasis, busy, t,
+        h(CardEditor, { key: editing.id, editorId: editing.id, draftKey: editorKey, initial: editing.initial, latest: cards.find(card => card.id === editing.initial.card?.id), file: fileBasis, busy, t,
           suggestions: Array.isArray(state?.suggestions) ? state.suggestions : [], onPolish: polish, onDismissPolish: dismissPolish,
-          onCancel: () => setEditing(undefined),
+          onCancel: () => closeEdit(true),
           onDelete: ({ card, ...basis }) => { void act({ ...basis, op: 'delete', card: card.id, baseRev: card.rev }, 'projectMsgDelete', { title: card.title }).then(closeEdit); },
           onSubmit: (base, draft) => { void submit(base, draft).then(closeEdit); } })) : null,
       cards.length === 0 && !editing ? h('section', { className: 'dpt-pv-empty' },
@@ -439,7 +447,7 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
         .filter(group => group.cards.length > 0)
         .map(group => h('section', { key: group.key, className: 'dpt-pv-group', 'aria-label': group.label },
           h('h3', { className: 'dpt-pv-group-title' }, group.label, h('span', { className: 'dpt-pv-tally' }, group.cards.length)),
-          h('div', { className: 'dpt-pv-grid' }, ...group.cards.map(card => h(ProjectCard, { key: card.id, card, onEdit: beginEdit, file: fileBasis,
+          h('div', { className: 'dpt-pv-grid' }, ...group.cards.map(card => h(ProjectCard, { key: card.id, sessionId, card, onEdit: beginEdit, file: fileBasis,
             versions: Array.isArray(state?.history?.[card.id]) ? state.history[card.id] : [], busy: busy || editing !== undefined, act, t }))))));
   }
   return { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline };

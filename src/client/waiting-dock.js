@@ -1,17 +1,17 @@
 // The waiting bar above the input box (#69): every card that waits for the user, listed straight from
 // the ledger projection, answerable here. It never depends on the card being drawn in the chat.
-export function createWaitingDock({ React, h, tf, projectionValue, useFeatures, waitingVersions, CardVersion }) {
+export function createWaitingDock({ React, h, tf, projectionValue, useFeatures, waitingVersions, CardVersion, cardDrafts }) {
   const KIND_LABEL = { card: 'waitKind_card', question: 'waitKind_question', 'task-ask': 'waitKind_taskAsk',
     'task-confirm': 'waitKind_taskConfirm', 'task-adjust': 'waitKind_taskAdjust', 'sleep-confirm': 'waitKind_sleep' };
 
-  function WaitingDock({ useProjection, run, form, t }) {
+  function WaitingDock({ sessionId, useProjection, run, form, t }) {
     const state = projectionValue(useProjection, 'deepPtcCards');
     const features = useFeatures(form);
-    const [open, setOpen] = React.useState();
+    const [open, setOpen] = cardDrafts.useField(cardDrafts.key(sessionId, 'waiting'), 'open');
     const [busy, setBusy] = React.useState();
     const list = state ? waitingVersions(state, features) : [];
     if (!list.length || typeof run !== 'function') return null;
-    const key = version => version.id + ':' + version.rev;
+    const key = version => cardDrafts.ledgerKey(sessionId, version) ?? version.id + ':' + version.rev;
     const current = list.find(version => key(version) === open);
     const bound = version => async (action, extra) => {
       setBusy(key(version));
@@ -29,7 +29,7 @@ export function createWaitingDock({ React, h, tf, projectionValue, useFeatures, 
           h('span', { className: 'dpt-wait-name' }, version.title || version.id),
           h('span', { className: 'dpt-wait-action' }, t(open === key(version) ? 'waitCollapse' : 'waitAnswer')))))),
       current ? h('div', { className: 'dpt-wait-card' },
-        h(CardVersion, { key: key(current), version: current, run: bound(current), pending: busy === key(current), t })) : null);
+        h(CardVersion, { key: key(current), sessionId, version: current, run: bound(current), pending: busy === key(current), t })) : null);
   }
 
   return { WaitingDock };
