@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.2 · 2026-12-13
+
+- **子代理权限**　普通委派的 `run_code` 不再向模型展示提权参数。对子代理已具备的权限，保留宿主校验。需要更高权限时提示子代理请主代理处理，避免原样重试。
+- **宿主保护**　如果模型预计需要关闭或重启当前对话所在的 DSH，任务卡以红字说明风险并请求修改。原卡不能直接确认，已开始的任务回到待确认状态，无人值守运行结束。可改为准备更新、由用户手动重启。独立测试实例不受此限制。
+- **输入框特效（#97）**　运行中的粒子随任务条、等待条和侧栏引起的布局变化同步移动。卡片换版时淡入，避免上下跳动。
+- **卡片接口（#98）**　模型使用 `actions` 声明按钮。移除模型可见的旧 `stop` 和 `actions[].keep` 参数，旧记录仍可读取。
+- **终端版**　`2.9.2-tui` 固定依赖 `2.9.2` 内核。宿主关闭风险通过任务面板和修改对话框提示。
+
+### English
+
+Delegated calls keep their existing sandbox permissions. Requests for wider access go back to the parent. When the model anticipates a shutdown of the active DSH host, the card requests revised scope before work can continue. Composer particles follow layout changes. New cards declare buttons through `actions`, while older saved cards remain readable.
+
 ## 2.9.1 · 2026-12-12
 
 - **任务确认和取消**　修复尚未创建草稿时可以绕过任务确认执行命令的问题。桌面和网页的任务条新增「取消任务」，确认后结束任务，保留历史。正在运行的外部进程可能仍需单独停止。目标和验收项需要证据，任务换版后重新确认深度睡眠。

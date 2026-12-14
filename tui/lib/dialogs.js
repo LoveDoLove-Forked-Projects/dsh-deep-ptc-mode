@@ -128,6 +128,12 @@ export function createDialogs(ctx, config, runtime) {
 
   // The task confirmation card: the items as they will be recorded, then confirm or revise.
   async function confirmCard(version) {
+    if (version.requiresHostShutdown) {
+      const text = await note('警告：我不能关闭或重启当前 DSH 宿主，请修改任务', '例如，仅准备更新，由我手动重启');
+      if (!text) return false;
+      await answer(version, { decision: 'revise', note: text });
+      return true;
+    }
     const lines = version.items.slice(0, 6).map(item => item.id + ' ' + cut(item.text, 50)).join(' / ');
     const title = (version.mode === 'keep' ? '沿用当前任务卡「' : '确认任务卡「') + cut(version.title, 40) + '」？' + (lines ? ' ' + lines : '');
     const picked = await select(title, [{ id: 'confirm', label: version.mode === 'keep' ? '沿用，继续工作' : '确认' }, { id: 'revise', label: '修改（写下要改的地方）' }]);

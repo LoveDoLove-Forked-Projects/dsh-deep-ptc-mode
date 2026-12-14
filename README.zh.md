@@ -1,14 +1,14 @@
 # 深度 PTC 模式
 
-[English](README.md) · MIT · [桌面与网页 2.9.1](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.1) · [终端 2.9.1-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.1-tui)
+[English](README.md) · MIT · [桌面与网页 2.9.2](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.2) · [终端 2.9.2-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.2-tui)
 
 Deep PTC 在 DeepSeek Harness 官方 PTC 预设上增加任务确认、交互卡片和多代理协作。先核对目标、约束和验收条件，执行中可插话、暂停或取消，交付时逐项查看证据。Deep Group 支持与 Codex、Claude Code 和 Antigravity 协作。
 
-[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.1/tui/README.md)
+[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.2/tui/README.md)
 
-## 2.9.1 使用指南
+## 2.9.2 使用指南
 
-**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@2.9.1`。终端安装 `dsh-deep-ptc-tui@2.9.1-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
+**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@2.9.2`。终端安装 `dsh-deep-ptc-tui@2.9.2-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
 
 - **确认与插话**　直接打字会把等待中的旧卡锁定为「未回复」。即使消息写着“选 B”，也要在重新发出的卡片上提交。旧卡和旧通知不能替新卡作答。
 - **暂停与取消**　任务条可展开查看进度和证据。暂停后由你恢复。点「取消任务」会显示调整卡，点「确认取消」才结束任务。已有改动保留，外部进程需另行停止。任务换版后，深度睡眠需要重新授权。
@@ -445,7 +445,8 @@ Skill 的去留改在压缩时决定，每轮结束不再询问。压缩触发�
 - **交互块**：`choice` 选项（单选或多选，可预选推荐项）、`field` 时间/日期/数字输入。
 - **动态展示**支持 `explorer`。用 `tabs` 切换总览、图表和明细，用 `slider` 比较离散场景。明细表支持筛选和排序。切换视图只影响本地展示，不发送消息，也不代表同意操作。
 - **排版**优先把连续展示的两张卡放在同一行。卡片区不足 580 像素时改为单列，单独一张占整行。指定 `size: "full"` 可让复杂图表独占一行。提问、确认与操作卡独占一行，旧版明确指定的三卡组合继续可用。
-- **按钮**：`run` 在宿主上真正执行（删除定时任务，或在**你选的执行环境**里运行一条命令）；`reply` 把用户的选择作为下一条消息发给模型；两者可同时使用。按下任一按钮，卡片立即结算并显示结果，按钮不再可点；需要再执行一次时，模型会重新发一张卡片（`keep` 已废弃并被忽略）。
+- **按钮**统一使用 `actions`。按钮可以用 `run` 删除定时任务或在所选执行环境中运行命令，也可以用 `reply` 把选择发给模型，或同时执行两者。点击后卡片立即结算，重复操作需要重新发卡。
+- **宿主保护**。模型判断后续步骤可能需要关闭或重启承载当前对话的 DSH 时，会显示红色警告并请求修改任务。原卡不能直接确认，修改范围并重新确认后才能继续。独立测试实例不受影响。
 - **安全**：命令里的 `{name}` 只能由时间、日期、数字和卡片自己声明的选项值填充，任意文本到不了命令行；服务端会再次校验。危险操作用 `danger` 样式。
 - **操作结果**由服务端生成 `[Deep PTC result]` 消息，包含卡片类型、编号、修订号、用户操作及对应数据。聊天插话会让原待答卡变成“未回复”，只有在新卡上提交才算确认。任务取消后保留历史，空闲时将取消结果写入下一次模型可读的会话上下文。
 - **设计**：展示卡、提问卡、任务卡和特点卡片共用一套外壳（图标、小标题、标题、状态胶囊、底栏），按颜色区分：提问蓝、任务绿、特点卡片橙。跟随宿主明暗主题；图表配色经过色盲安全校验，每个数值都直接印出，不只靠颜色表达。需要互动的卡片即时出现、同时可操作，处理结果留在原轮次。
@@ -675,15 +676,15 @@ Deep PTC 可以把其他插件提供的能力接进同一项任务：用 **DrawA
 
 ## 安装和升级
 
-运行环境请遵照本文开头的 2.9.1 版本要求。
+运行环境请遵照本文开头的 2.9.2 版本要求。
 
 本地目录或构建产物可通过插件管理器安装：
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.1" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.2" })
 // 也可从本地目录或安装包安装：
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.1.tgz"
+// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.2.tgz"
 ```
 
 GitHub 地址：`github:lishize20040802-rgb/dsh-deep-ptc-mode`。该地址安装远端实际内容；本地升级不会自动发布到 GitHub/npm。

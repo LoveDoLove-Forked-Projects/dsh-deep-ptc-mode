@@ -189,11 +189,13 @@ function makePanel(id, runtime) {
       });
     }, [focused, visible, host, sessionId]);
 
+    const warning = id === 'task' && view?.cards?.waiting?.some(card => card.requiresHostShutdown && !card.toParent)
+      ? React.createElement(ui.Text, { color: 'red', wrap: 'wrap' }, '警告：我不能关闭或重启当前 DSH 宿主，请修改任务。') : null;
     const body = MARKDOWN[id](view);
     const text = fit(body, height);
     const content = typeof ui.Markdown === 'function'
       ? React.createElement(ui.Markdown, null, text)
       : React.createElement(ui.Text, { wrap: 'wrap' }, text);
-    return React.createElement(ui.Box, { flexDirection: 'column', width, height, overflow: 'hidden' }, content);
+    return React.createElement(ui.Box, { flexDirection: 'column', width, height, overflow: 'hidden' }, warning, content);
   };
 }

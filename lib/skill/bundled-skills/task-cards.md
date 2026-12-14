@@ -1,5 +1,7 @@
 # Task cards
 
+Before accepting or continuing work, consider indirect dependencies too. If the task may require closing or restarting the current DSH host, stop and request changes with `task({action:"propose", requiresHostShutdown:true, reason:"…"})`. Explain which step conflicts and propose a safe scope such as preparing the update and leaving the restart to the user. Wait for revision and a new confirmation. Never delegate host shutdown. A separate virtual DSH or test service is independent.
+
 Use the Deep PTC task tool for assigned work, including investigation and review. Ordinary conversation needs no task. Read the current task after a handoff or if the latest version is unclear.
 
 - Ask only unresolved requirements with `task action=ask`, grouped as goal, detail and requirement. File goals, constraints, acceptance checks and context with `action=file`, quoting the user's actual words or setting `inferred:true`. Then `action=propose` and wait for the task confirmation. An ordinary answer, plan or typed “yes” cannot approve a task.

@@ -6,6 +6,18 @@ import { BLOCK_TYPES, MAX_BLOCKS, blockSchema, fillPlaceholders, readValues } fr
 import { CARD_EXAMPLES_REGISTRATION, CARD_SKILL_REGISTRATION } from '../lib/cards/card-skill.mjs';
 import { cardMarkdown, cardView } from '../lib/cards/card-text.mjs';
 import { waitsFor } from '../lib/interaction/bodies.mjs';
+import { cardToolDefinition } from '../lib/cards/card-tools.mjs';
+
+test('ui_card advertises one way to add buttons and still reads old sessions', () => {
+  const { properties } = cardToolDefinition().parameters;
+  assert.equal('stop' in properties, false);
+  assert.equal('keep' in properties.actions.items.properties, false);
+  assert.ok(properties.actions.items.properties.run);
+  const old = readCardInput({ title: 'Legacy', subtitle: 'old card', stop: { command: 'echo done' },
+    actions: [{ label: 'Answer', reply: true, keep: true }] });
+  assert.equal(old.card.actions[0].run.command, 'echo done');
+  assert.equal(old.card.actions[1].reply, true);
+});
 
 const card = body => {
   const parsed = readCardInput(body);

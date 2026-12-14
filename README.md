@@ -1,14 +1,14 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 2.9.1](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.1) · [Terminal 2.9.1-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.1-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 2.9.2](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.2) · [Terminal 2.9.2-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.2-tui)
 
 Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.1/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.2/tui/README.md)
 
-## Using 2.9.1
+## Using 2.9.2
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@2.9.1` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@2.9.1-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@2.9.2` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@2.9.2-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
@@ -447,7 +447,8 @@ The model posts cards in the chat transcript with the `ui_card` tool. Cards are 
 - **Interactive blocks**: `choice` (single or multiple, with a preselected recommendation) and `field` (time, date or number).
 - **Interactive displays** use an `explorer` with tabs or a discrete slider. Users can filter and sort its tables locally. Browsing does not submit a decision or wake the model.
 - **Layout** pairs consecutive display cards by default. Below 580 px of available card space they stack. A trailing unpaired card, a decision or an explicit full-width card gets its own row. Explicit legacy triples remain supported.
-- **Buttons**: `run` really runs on the host (deletes scheduled tasks, or runs one command in **your selected execution environment**); `reply` sends the user's choice to the model as their next message; a button can do both. Every button settles the card and shows the outcome, so a pressed button cannot be pressed again; when the action is needed again, the model posts a new card (`keep` is deprecated and ignored).
+- **Buttons** use `actions` even for a single choice. A button can use `run` to delete scheduled tasks or run a command in the selected environment, `reply` to send the choice to the model, or both. Each click settles the card. Repeating an action requires a new card.
+- **Host availability**. If the model anticipates having to close or restart the DSH host running this chat, the task card requests changes and disables confirmation. Revise the scope and confirm a fresh card. Independent test hosts are unaffected.
 - **Safety**: `{name}` placeholders in a command are filled only from times, dates, numbers and option values the card declared, so free text never reaches a shell; the server validates them again. Destructive buttons use the `danger` style.
 - **Model input** includes a server-generated `[Deep PTC result]` receipt for submitted decisions. A typed interruption locks pending revisions as unanswered. Confirm on the replacement card. Cancelling an idle task records its result in the next model input without restarting work.
 - **Design**: display, question, task and project cards share one shell (icon, kicker, title, status pill, footer), coloured by family: blue questions, green tasks, orange project cards. It follows the host's light and dark themes; the chart palette is validated for colour-vision deficiency and every value is printed, so colour never carries meaning alone. Interactive cards appear as soon as they are requested and all pending ones can be answered at once.
@@ -675,13 +676,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 2.9.1 requirements above.
+For the supported Node and DSH versions see the 2.9.2 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.1" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.2" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.1.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.2.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.

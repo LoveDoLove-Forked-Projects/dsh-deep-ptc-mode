@@ -125,6 +125,9 @@ test('task confirmation, adjustment and the deep sleep card each answer with the
   let h = dialogHarness(waitingView({ ...base, id: 't1', kind: 'task-confirm', mode: 'new', title: '导入器' }), ['confirm']);
   await h.dialogs.pump();
   assert.deepEqual(h.actions[0][1].answers, { decision: 'confirm' });
+  h = dialogHarness(waitingView({ ...base, id: 't1', kind: 'task-confirm', requiresHostShutdown: true }), ['只准备更新包']);
+  await h.dialogs.pump();
+  assert.deepEqual(h.actions[0][1].answers, { decision: 'revise', note: '只准备更新包' });
   h = dialogHarness(waitingView({ ...base, id: 't1', kind: 'task-confirm', mode: 'new', title: '导入器' }), ['revise', '还要检查日志']);
   await h.dialogs.pump();
   assert.deepEqual(h.actions[0][1].answers, { decision: 'revise', note: '还要检查日志' });

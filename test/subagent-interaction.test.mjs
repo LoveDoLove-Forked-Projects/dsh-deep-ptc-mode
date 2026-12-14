@@ -12,6 +12,55 @@ import { outboxRuntime } from '../lib/interaction/outbox.mjs';
 import { isValidInteraction } from '../lib/interaction/sources.mjs';
 import { blankTask, currentVersion, foldTask, taskStatus } from '../lib/tasks/task-state.mjs';
 import { interventionRuntime } from '../lib/interaction/intervention.mjs';
+import { delegatedRegistry } from '../lib/interaction/subagent-sandbox.mjs';
+import { createApprovalJobs } from '../lib/environment/approval-jobs.mjs';
+import { directRuntime } from '../lib/interaction/subagent-direct.mjs';
+
+test('the delegated run_code declaration omits permission controls without changing the host or a directly contacted child', () => {
+  const entry = { name: 'run_code', parameters: { properties: { code: {}, timeoutMs: {}, sandbox_permissions: {}, justification: {} } } };
+  const Registry = delegatedRegistry(class {
+    get(name) { if (name === entry.name) return entry; }
+    getAll() { return [entry]; }
+  });
+  const registry = new Registry();
+  const copy = registry.getAll(child)[0];
+  assert.equal(copy, registry.get('run_code', child));
+  assert.equal(copy.origin, entry);
+  assert.deepEqual(Object.keys(copy.parameters.properties), ['code', 'timeoutMs']);
+  assert.equal(registry.getAll(parent)[0], entry);
+  assert.ok(entry.parameters.properties.sandbox_permissions);
+  const prior = directRuntime.read;
+  try {
+    directRuntime.read = () => ({ direct: 2 });
+    assert.equal(registry.getAll(child)[0], entry);
+  } finally { directRuntime.read = prior; }
+});
+
+test('outer and nested non-widening calls reach host validation, escalation never queues a child approval', () => {
+  const hooks = new Map();
+  let mode = 'workspace-write';
+  const ctx = { on: (key, fn) => hooks.set(key, fn), get: key => key === 'sandboxPolicy' ? {
+    resolve: ({ session }) => { assert.equal(session, child.session); return { mode }; },
+  } : undefined };
+  installSubagentInteraction(ctx);
+  const jobs = createApprovalJobs();
+  const pre = exec => hooks.get('tools/pre-execute')(exec, () => ({ kind: 'allow' }));
+  for (const name of ['run_code', 'pwsh', 'bash', 'zsh']) {
+    const exec = { name, agent: child, arguments: { sandbox_permissions: 'workspace-write', justification: 'test', command: 'Get-Location' } };
+    for (mode of ['workspace-write', 'danger-full-access']) {
+      assert.equal(pre(exec).kind, 'allow');
+      assert.equal(jobs.intercept(ctx, exec), undefined);
+    }
+    for (mode of ['read-only', undefined]) {
+      assert.match(pre(exec).reason, /omit sandbox_permissions.*ask_user/);
+      if (name !== 'run_code') assert.match(jobs.intercept(ctx, exec), /ask_user/);
+    }
+    assert.equal(pre({ ...exec, agent: parent }).kind, 'allow');
+    assert.equal(pre({ ...exec, arguments: {} }).kind, 'allow');
+    assert.equal(pre({ ...exec, arguments: { sandbox_permissions: 'use_default' } }).kind, 'deny');
+  }
+  assert.deepEqual(jobs.list(child.id), []);
+});
 
 const parent = { id: 'main', session: { id: 'main', header: { agentPreset: 'deep-ptc' } } };
 const child = { id: 'child', session: { id: 'child', header: { agentPreset: 'deep-ptc', parentSession: parent.id, label: 'importer' } } };
