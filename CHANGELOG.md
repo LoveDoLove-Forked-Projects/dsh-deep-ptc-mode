@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.5 · 2026-12-14
+
+- **Deep Group 负责人**　从成员对话或团队进度选择已唤醒的负责人，支持自己带队和平级协作。换任时核对任命版本，保留工作记录。休眠成员不能接收新派工。
+- **评级与成本**　在 Deep PTC 设置的 Deep Group 栏目编辑综合分、领域评分、相对成本和备注。负责人可查询适合单独完成或交给一名成员执行的方案。额度未知时如实显示，DeepSeek 人民币余额满 5 元视为充裕。
+- **协作与审批**　查看团队进度无需发送消息。负责人向同伴求助需用户逐次批准。平台记录用户、成员和系统的来源，限制子代理报告归属。
+- **任务与知识**　团队复用 Deep Assignment Block 的任务确认、暂停和验收。成员可读项目卡片，负责人发布的临时团队卡会过期且不写入项目文件。团队写入在回执前等待宿主刷新存储，修复刚保存就重启时丢失最近变更的问题。
+- **终端版**　2.9.5-tui 精确依赖 2.9.5 内核。设置与团队交互界面由桌面和网页端提供。
+
+### English
+
+Appoint an awake leader or keep peer mode. Rate members by domain and cost, compare available capacity, and approve individual consultations. Shared progress, temporary team cards and versioned assignments now use the same task controls. The host flushes team changes before acknowledging them.
+
 ## 2.9.2 · 2026-12-13
 
 - **子代理权限**　普通委派的 `run_code` 不再向模型展示提权参数。对子代理已具备的权限，保留宿主校验。需要更高权限时提示子代理请主代理处理，避免原样重试。

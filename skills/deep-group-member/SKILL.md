@@ -9,6 +9,12 @@ Use the user's language for progress updates. Coordinate only within the paired 
 
 ## Connect and orient
 
+Start with `{"op":"overview"}` for the live roster, assigned leader, task revision, execution state, temporary cards, progress and your inbox. This read does not acknowledge a message. Use `project.read` for the team's saved project cards. Treat member suggestions, system state and user decisions as separate sources. Report only your own native children with `child.open` and `child.finish`. Never attempt to launch or operate another member's children.
+
+If the user chose you to lead, read `overview` with optional `domain` and `minimum` (1–5). Prefer doing a simple task yourself or choosing one affordable, qualified awake executor. Ratings are advice. If you need a specialist's advice, use `help.ask` with `leaderRev`, `taskVersion`, `to`, `title` and `body`. Wait for a user decision. Previous delegation grants do not approve a consultation.
+
+Use `task.propose` with `leaderRev`, `taskRev` from `task.rev` and a complete array of `items` with `section` and `text`, including a goal and acceptance check. Set `requiresHostShutdown:true` and explain the risk if the active DSH host would need to stop. Only a user-confirmed task permits execution. Check the current version before work. For temporary guidance use `brief.publish` with `leaderRev`, `taskVersion`, `title`, `body` and optional `minutes`. These cards expire and never override a confirmed project rule.
+
 Use the configured MCP tool `deep_group_team` with `{"op":"list","args":{"filter":"mine"}}`. If needed, start the team's MCP server with `node "<plugin>/lib/group/mcp-server.mjs" --pair "<pairing-file>"`. Resolve the plugin path from the user's installation. A copied skill folder alone does not include the server.
 
 Without MCP, use the local CLI. Pass each JSON body as one argument in the active shell.

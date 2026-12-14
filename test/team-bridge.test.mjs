@@ -114,6 +114,9 @@ test('pair from the browser, work through the CLI helper and MCP, revoke, then r
   const logText = JSON.stringify([...log.records.values()]);
   assert.equal(logText.includes(alpha.json.result.token), false);
 
+  assert.equal((await host.browser({ op: 'item.create', title: 'Offline', owner: 'x-alpha' })).status, 409);
+  await cli(alphaFile, 'overview');
+  await cli(betaFile, 'overview');
   const created = await host.browser({ op: 'item.create', title: '修复窄屏恢复按钮', owner: 'x-alpha', reviewers: ['x-beta'], opId: 'c1' });
   assert.equal(created.status, 200);
 
@@ -180,6 +183,7 @@ test('while Deep PTC is paused, reports and requests are saved and shown; nothin
   const host = await startHost({ log, files, readExecution: () => exec });
   t.after(() => host.stop());
   const a = (await host.browser({ op: 'pair', id: 'x-alpha', label: '甲' })).json.result.pairingFile;
+  await cli(a, 'overview');
   await host.browser({ op: 'item.create', title: 'X', owner: 'x-alpha', opId: 'c' });
   exec = { state: 'paused', reason: 'hold' };
   await cli(a, 'request', JSON.stringify({ kind: 'handoff', to: ['codex'], title: '接手 UI', opId: 'h1' }));
@@ -197,9 +201,10 @@ test('a launched CLI uses its own bridge credential for team progress; DSH uses 
   const files = tempFiles(t);
   const host = await startHost({ log, files });
   t.after(() => host.stop());
-  await host.browser({ op: 'item.create', title: 'Codex 的事', owner: 'codex', reviewers: ['dsh'], opId: 'c' });
   const groupApi = (await import('../lib/group/group-context.mjs')).groupRuntime.api;
+  assert.equal((await host.browser({ op: 'item.create', title: 'Asleep', owner: 'codex' })).status,409);
   await groupApi.manager.wake(host.session, 'codex');
+  assert.equal((await host.browser({ op: 'item.create', title: 'Codex 的事', owner: 'codex', reviewers: ['dsh'], opId: 'c' })).status,200);
   await groupApi.manager.sendToCli(host.session, 'codex', 'hi');
   // The runner's per-member credential (the same one its process environment carries).
   const env = mcpServerEnv(await groupApi.manager.ensureBridge(), host.session.id, 'codex');

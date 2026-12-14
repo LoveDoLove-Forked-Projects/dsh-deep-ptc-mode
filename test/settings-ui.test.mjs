@@ -271,7 +271,7 @@ test('the skill manager lists skills and switches model visibility', async () =>
   }
 });
 
-test('the settings page switches between the basic, skill and card modules', async () => {
+test('the settings page switches between basic, skill, card and Deep Group modules', async () => {
   const entries = new Map([['settings.section', []]]);
   const fixture = setup('win32', 'zh', entries, {
     fetch: async () => ({ ok: true, json: async () => ({ skills: [], origin: 'builtin' }) }),
@@ -282,18 +282,21 @@ test('the settings page switches between the basic, skill and card modules', asy
   try {
     const tabs = () => view.root.findAll(node => node.props.role === 'tab');
     const panels = () => view.root.findAll(node => node.props.role === 'tabpanel');
-    assert.deepEqual(tabs().map(tab => tab.props.children), ['基础设置', 'Skill 管理', '卡片功能管理']);
-    assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [true, false, false]);
-    assert.deepEqual(panels().map(panel => panel.props.hidden), [false, true, true]);
+    assert.deepEqual(tabs().map(tab => tab.props.children), ['基础设置', 'Skill 管理', '卡片功能管理', 'Deep Group']);
+    assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [true, false, false, false]);
+    assert.deepEqual(panels().map(panel => panel.props.hidden), [false, true, true, true]);
     assert.ok(panels()[0].findAllByType('select').length > 0, 'the basic module holds the environment form');
     await act(async () => tabs()[1].props.onClick());
-    assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [false, true, false]);
-    assert.deepEqual(panels().map(panel => panel.props.hidden), [true, false, true]);
+    assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [false, true, false, false]);
+    assert.deepEqual(panels().map(panel => panel.props.hidden), [true, false, true, true]);
     assert.ok(panels()[1].findAllByType('p').length > 0, 'the skill module keeps its own content mounted');
     await act(async () => tabs()[2].props.onClick());
-    assert.deepEqual(panels().map(panel => panel.props.hidden), [true, true, false]);
+    assert.deepEqual(panels().map(panel => panel.props.hidden), [true, true, false, true]);
     assert.equal(panels()[2].findAllByProps({ role: 'switch' }).length, 8, 'the card module holds the feature tree: cards, questions, tasks, deep sleep, proposals, mobile, notice answers, project cards');
+    await act(async () => tabs()[3].props.onClick());
+    assert.deepEqual(panels().map(panel => panel.props.hidden), [true, true, true, false]);
+    assert.equal(panels()[3].findAllByProps({ className: 'dpt-ratings' }).length,1);
     await act(async () => tabs()[0].props.onKeyDown({ key: 'ArrowRight', preventDefault() {} }));
-    assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [false, true, false]);
+    assert.deepEqual(tabs().map(tab => tab.props['aria-selected']), [false, true, false, false]);
   } finally { await act(async () => view.unmount()); }
 });

@@ -1,5 +1,5 @@
-// Settings → Deep PTC: the plugin manager card, and the settings page's three modules (basic, skills,
-// cards) with their sections: environment card, notices, appearance, capsule and panel placement,
+// Settings → Deep PTC: the plugin manager card and four modules (basic, skills,
+// cards, Deep Group) with their sections: environment card, notices, appearance, capsule and panel placement,
 // diagnostics, the skill list and the card switches.
 export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement }) {
   function Card({ view, form, t }) {
@@ -298,9 +298,9 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
 
   // The settings page in three modules. Only the active panel is visible; the others stay mounted so
   // an unsaved environment draft and the skill filter survive a switch.
-  const SETTINGS_TABS = ['basic', 'skills', 'cards'];
+  const SETTINGS_TABS = ['basic', 'skills', 'cards', 'group'];
 
-  const SETTINGS_TAB_LABEL = { basic: 'settingsTabBasic', skills: 'settingsTabSkills', cards: 'settingsTabCards' };
+  const SETTINGS_TAB_LABEL = { basic: 'settingsTabBasic', skills: 'settingsTabSkills', cards: 'settingsTabCards', group: 'settingsTabGroup' };
 
   function SettingsTabs({ tab, onChange, t }) {
     const refs = React.useRef([]);
@@ -380,13 +380,75 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
         h('button', { type: 'submit', disabled, style: { justifySelf: 'start', padding: '7px 16px' } }, t(saving ? 'saving' : 'groupCliPathsSave'))));
   }
 
+  function Ratings({ form, t }) {
+    const subscribe = React.useCallback(fn => form.subscribe(fn), [form]);
+    const read = React.useCallback(() => form.getSnapshot(), [form]);
+    const state = React.useSyncExternalStore(subscribe, read, read);
+    const [draft, edit] = React.useState(null);
+    const [extra, setExtra] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [message, report] = React.useState('');
+    if (state.status !== 'ready') return null;
+    const value = draft?.rows ?? state.value.groupRatings ?? [];
+    const members = { dsh: 'DSH', codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity' };
+    const external = value.map(r => r.member).filter(id => /^x-[a-z0-9][a-z0-9-]{1,30}$/.test(id));
+    const locked = busy || !state.writable;
+    const change = rows => { report(''); edit({ rows, revision: draft?.revision ?? state.revision }); };
+    const update = (member, patch) => change([...value.filter(r => r.member !== member),
+      { member, score: 0, cost: 'unknown', skills: [], note: '', ...value.find(r => r.member === member), ...patch }]);
+    const rating = (label, n, set, optional) => h('select', { 'aria-label': label, value: n || 0, disabled: locked,
+      onChange: e => set(Number(e.target.value)) }, optional ? h('option', { value: 0 }, t('teamUnrated')) : null,
+      ...[1,2,3,4,5].map(i => h('option', { key: i, value: i }, i + ' / 5')));
+    async function save() {
+      if (!draft || busy) return;
+      setBusy(true);
+      try {
+        for (const row of value) {
+          const names = row.skills.map(s => s.name.trim());
+          if (names.some(n => !n) || new Set(names).size !== names.length) { report('teamInvalidSkill'); return; }
+        }
+        const ok = await form.mutate([{ op: 'set', path: ['groupRatings'], value }], draft.revision);
+        if (!ok) throw new Error();
+        edit(null); report('teamSaved');
+      } catch { report('teamSaveFailed'); } finally { setBusy(false); }
+    }
+    return h('section', { className: 'dpt-ratings' },
+      h('h3', null, t('teamRatings')), h('p', { className: 'dpt-side-note' }, t('teamRatingsHint')),
+      ...[...Object.keys(members), ...external].map(member => {
+        const row = value.find(r => r.member === member) ?? { skills: [] };
+        const skills = row.skills ?? [];
+        const name = members[member] ?? member;
+        const setSkill = (index, next) => update(member, { skills: skills.map((s, i) => i === index ? { ...s, ...next } : s) });
+        return h('fieldset', { key: member, disabled: locked },
+          h('legend', null, name),
+          h('div', null, rating(name + ' ' + t('teamScore'), row.score, score => update(member, { score }), true),
+            h('select', { value: row.cost ?? 'unknown', 'aria-label': name + ' ' + t('teamCost'),
+              onChange: e => update(member, { cost: e.target.value }) },
+              ...['unknown','low','medium','high'].map(k => h('option', { key: k, value: k }, t('teamCost_' + k)))),
+            h('input', { value: row.note ?? '', maxLength: 240, placeholder: t('teamNote'), 'aria-label': name + ' ' + t('teamNote'),
+              onChange: e => update(member, { note: e.target.value }) })),
+          ...skills.map((s, i) => h('div', { key: i },
+            h('input', { value: s.name, maxLength: 32, 'aria-label': t('teamDomain'), placeholder: t('teamDomain'),
+              onChange: e => setSkill(i, { name: e.target.value }) }),
+            rating(name + ' ' + s.name, s.score, score => setSkill(i, { score }), false),
+            h('button', { type: 'button', 'aria-label': t('teamRemove'), onClick: () => update(member, { skills: skills.filter((_, j) => i !== j) }) }, '×'))),
+          h('button', { type: 'button', disabled: skills.length >= 10, onClick: () => update(member, { skills: [...skills, { name: '', score: 3 }] }) }, t('teamAddSkill')),
+          external.includes(member) ? h('button', { type: 'button', onClick: () => change(value.filter(r => r.member !== member)) }, t('teamRemove')) : null);
+      }),
+      h('div', null, h('input', { value: extra, placeholder: t('teamExternalId'), 'aria-label': t('teamExternalId'), disabled: locked, onChange: e => setExtra(e.target.value) }),
+        h('button', { type: 'button', disabled: locked || value.length >= 80 || !/^x-[a-z0-9][a-z0-9-]{1,30}$/.test(extra) || external.includes(extra),
+          onClick: () => { update(extra, {}); setExtra(''); } }, t('teamAddExternal'))),
+      h('div', null, h('button', { type: 'button', disabled: locked || !draft, onClick: save }, t('teamSaveRatings')),
+        draft ? h('button', { type: 'button', disabled: busy, onClick: () => { edit(null); report(''); } }, t('teamReload')) : null,
+        message ? h('span', { role: 'status' }, t(message)) : null));
+  }
+
   function BasicSettings({ form, t }) {
     return h(React.Fragment, null,
       h('section', { 'aria-label': t('environment') },
         form ? h(Card, { form, t }) : h('p', { className: 'dpt-side-note' }, t('readOnly'))),
       h('section', { 'aria-label': t('modesSection') }, h('h3', null, t('modesSection')),
         ...rows(form, t, [['creativeMode', 0], ['virtualDsh', 1], ['deepGroup', 0]])),
-      form ? h(GroupCliPathsSection, { form, t }) : null,
       h('section', { 'aria-label': t('soundSection') }, h('h3', null, t('soundSection')),
         ...rows(form, t, [['sounds', 0], ['notifySound', 1], ['notifyDone', 1]]),
         h(NotifyPopupRow, { form, t }),
@@ -402,7 +464,9 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       h(SettingsTabs, { tab, onChange: setTab, t }),
       h(SettingsPanel, { id: 'basic', tab }, h(BasicSettings, { form, t })),
       h(SettingsPanel, { id: 'skills', tab }, h(SkillsSettingsSection, { form, t })),
-      h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })));
+      h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })),
+      h(SettingsPanel, { id: 'group', tab }, form ? h(React.Fragment, null, h(Ratings, { form, t }),
+        h(GroupCliPathsSection, { form, t })) : h('p', null, t('readOnly'))));
   }
 
   const SettingsIcon = ({ size = 16 }) => h('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },

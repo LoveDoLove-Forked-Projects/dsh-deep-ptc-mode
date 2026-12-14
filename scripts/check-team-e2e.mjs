@@ -171,11 +171,41 @@ try {
   step('token-not-in-log', !logText.includes(JSON.parse(fs.readFileSync(A, 'utf8')).token), `${sessionDir.length} log file(s) scanned`);
 
   await asUser(sessionId, { op: 'repo.add', path: repo, opId: 'repo-1' });
+  const overview = async file => (await client(file, ['overview'])).value;
+  await overview(A);
+  await overview(B);
+  const elected = await asUser(sessionId, { op: 'leader.set', leader: 'x-alpha', leaderRev: 0 });
+  assert.equal(elected.ok, true);
+  const board = await overview(A);
+  assert.equal(board.leader, 'x-alpha');
+  const proposal = await client(A, ['task.propose', JSON.stringify({ leaderRev: board.leaderRev, taskRev: board.task.rev,
+    items: [{ section: 'goal', text: '修复窄屏恢复按钮并调研控件规范' }, { section: 'acceptance', text: '验证 375px 布局' }] })]);
+  const pending = await overview(A);
+  assert.equal(pending.task.status, 'pending');
+  assert.equal(pending.decision.id, proposal.value.card);
+  const line = '/deep-ptc-card-act ' + JSON.stringify({ action: 'answer', id: pending.decision.id, rev: pending.decision.rev,
+    via: 'dock', sessionId, answers: { decision: 'confirm' } });
+  await http.call('commands/execute', { agentId: sessionId, line, submittedAttachments: [] }, AbortSignal.timeout(30_000));
+  const running = await overview(A);
+  assert.equal(running.task.status, 'confirmed', JSON.stringify(running.decision));
+  await client(A, ['brief.publish', JSON.stringify({ title: '临时约定', body: '以 375px 为验收宽度', leaderRev: running.leaderRev, taskVersion: running.task.version })]);
+  const peer = await overview(B);
+  const sleeping = await client(A, ['item.create', JSON.stringify({ leaderRev: board.leaderRev, owner: 'codex', title: 'No implicit wake' })], { allowFail: true });
+  step('asleep', sleeping.code !== 0 && !peer.roster.find(m => m.id === 'codex').awake, 'the server rejected a sleeping assignee');
+  const help = await client(A, ['help.ask', JSON.stringify({ leaderRev: board.leaderRev, taskVersion: running.task.version,
+    to: 'x-beta', title: 'Review plan', body: 'Is the proposed breakpoint sufficient?' })]);
+  assert.equal((await overview(B)).inbox.length, 0);
+  const approved = await asUser(sessionId, { op: 'help.decide', id: help.value.id, allow: true });
+  const question = (await overview(B)).inbox[0];
+  step('help', approved.ok && question.approval === help.value.id && question.source.id === 'x-alpha', 'only the approved question entered the peer inbox');
+  await client(B, ['respond', JSON.stringify({ requestId: question.id, state: 'done', text: 'OK' })]);
+  step('leader-task', peer.briefs.length === 1 && !peer.ratings && running.decision.source.kind === 'user', 'paired leader proposed, user confirmed in the ledger, peer saw temporary card');
   const w1 = await asUser(sessionId, { op: 'item.create', title: '修复窄屏恢复按钮', owner: 'x-alpha', reviewers: ['x-beta'], opId: 'item-1' });
   assert.equal(w1.ok, true, JSON.stringify(w1.error));
   const watchB = watcher(B);
   await wait(800);
   const claim = await client(A, ['claim', JSON.stringify({ itemId: 'W1', expectRev: 1, opId: 'a-claim' })]);
+  await client(A, ['start', JSON.stringify({ itemId: 'W1', expectRev: claim.value.rev })]);
   const lease = await client(A, ['lease.set', JSON.stringify({ path: wtA, opId: 'a-lease' })]);
   const tProg = Date.now();
   const prog = await client(A, ['progress', JSON.stringify({ itemId: 'W1', done: '复现完成', next: '尚未修改代码', evidence: '375px 下按钮被裁切', opId: 'a-p1' })]);
@@ -198,6 +228,8 @@ try {
   step('E2E-2-answered', afterAnswer && (await viewAsUser(sessionId)).data?.requests?.find(r => r.id === rid)?.status === 'closed', `request ${rid} closed after the answer`);
   const paused = await control(sessionId, 'pause');
   const pausedView = (await viewAsUser(sessionId)).data;
+  const blocked = await client(A, ['deliver', JSON.stringify({ itemId: 'W1', expectRev: pausedView.items[0].rev, git: false, summary: 'blocked' })], { allowFail: true });
+  step('pause-blocks-delivery', blocked.code !== 0, 'a paused client may still discuss but cannot deliver');
   const qPaused = await client(B, ['request', JSON.stringify({ kind: 'handoff', to: ['x-alpha', 'codex'], title: '暂停期间的交接请求', itemId: 'W1', opId: 'b-q2' })]);
   const viewP = (await viewAsUser(sessionId)).data;
   const rp = viewP.requests.find(r => r.id === qPaused.value.requestId);
@@ -265,6 +297,7 @@ try {
   // a no-Git research task
   await asUser(sessionId, { op: 'item.create', title: '调研：窄屏控件规范', owner: 'x-beta', reviewers: ['x-alpha'], opId: 'item-2' });
   await client(B, ['claim', JSON.stringify({ itemId: 'W2', expectRev: 1, opId: 'b-c2' })]);
+  await client(B, ['start', JSON.stringify({ itemId: 'W2', expectRev: 2 })]);
   await client(B, ['progress', JSON.stringify({ itemId: 'W2', done: '读完三份规范', next: '写结论', needs: [{ who: 'x-alpha', what: '确认最小点击区' }], opId: 'b-p2' })]);
   const h2 = await client(B, ['request', JSON.stringify({ kind: 'question', to: ['x-alpha'], title: '最小点击区按 32px？', itemId: 'W2', opId: 'b-q3' })]);
   await client(A, ['respond', JSON.stringify({ requestId: h2.value.requestId, state: 'acknowledged', text: '收到，按 32px', opId: 'a-r3' })]);

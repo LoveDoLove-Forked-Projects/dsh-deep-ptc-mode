@@ -178,6 +178,26 @@ async function withSettings(f, body) {
   try { await body(view); } finally { await act(async () => view.unmount()); }
 }
 const radios = view => view.root.findAllByProps({ role: 'radio' });
+
+test('Deep Group settings persist per-member skill, overall and cost together at the form revision', async () => {
+  const f = fixture({ snapshot: windows() });
+  await withSettings(f, async view => {
+    const tab = view.root.findByProps({ id: 'deep-ptc-settings-tab-group' });
+    await act(async () => tab.props.onClick());
+    assert.equal(tab.props['aria-selected'],true);
+    const change = async (node,value) => act(async () => node.props.onChange({ target: { value } }));
+    await change(view.root.findByProps({ 'aria-label': 'Codex teamScore' }), '2');
+    await change(view.root.findByProps({ 'aria-label': 'Codex teamCost' }), 'low');
+    const box = view.root.findAllByType('fieldset').find(b => b.findAllByType('legend').some(l => l.children[0] === 'Codex'));
+    await act(async () => box.findByProps({ children: 'teamAddSkill' }).props.onClick());
+    await change(box.findByProps({ 'aria-label': 'teamDomain' }), 'Testing');
+    await change(box.findByProps({ 'aria-label': 'Codex Testing' }), '5');
+    await act(async () => view.root.findByProps({ children: 'teamSaveRatings' }).props.onClick());
+    assert.deepEqual(plain(f.writes.at(-1).ops), [{ op:'set', path:['groupRatings'], value:[
+      {member:'codex',score:2,cost:'low',note:'',skills:[{name:'Testing',score:5}]},
+    ] }]);
+  });
+});
 const checked = view => radios(view).find(node => node.props['aria-checked']).props.children;
 const text = view => JSON.stringify(view.toJSON());
 const visibleText = node => typeof node === 'string' ? node : node.children.map(visibleText).join(' ');

@@ -723,11 +723,11 @@ Collaborate as a peer in Deep Group with locally awakened CLIs (codex, claude, a
     },
     "op": {
       "type": "string",
-      "description": "For action=team: list | changes | get | item.create | claim | start | progress | block | unblock | request | respond | deliver | review | merge.record | trial.record."
+      "description": "Team: overview (no receipt) | project.read | list | changes | get | item.create | item.update | item.close | claim | start | progress | block | unblock | request | request.update | respond | deliver | review | merge.record | trial.record | brief.publish | brief.withdraw. A selected leader uses leaderRev from overview for planning and taskVersion, title, body, minutes for temporary cards."
     },
     "args": {
       "type": "object",
-      "description": "For action=team: operation arguments, e.g. { itemId, expectRev, done, next } or { since }."
+      "description": "For action=team: overview {domain?} includes current assignment, blockers, recommendations and sender identity. child.open {itemId,expectRev,title} and child.finish {itemId,expectRev,childId,summary} record your own native child work. No cross-member spawn."
     },
     "to": {
       "type": "string",

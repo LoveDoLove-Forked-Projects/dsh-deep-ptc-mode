@@ -41,6 +41,23 @@ function render(team) {
 
 const textOf = node => node == null ? '' : typeof node === 'string' ? node : Array.isArray(node) ? node.map(textOf).join('') : (node.children ?? []).map(textOf).join('');
 
+test('only awake members appear as leader choices and a help decision targets one request', async () => {
+  const team = { ...teamView(blankTeam()), leader: 'dsh', leaderRev: 7, task: {status:'confirmed',version:2},
+    execution:{state:'ready'}, roster:[{ id:'codex', awake:true, eligible:true }, {id:'claude', awake:false, eligible:false}],
+    help: [{id:'H1',from:'dsh',to:'codex',status:'pending',title:'Review',body:'Please check the API'}] };
+  const { view, posts, release } = render(team);
+  try {
+    const select = view.root.findAllByType('select').find(s => s.findAllByType('option').some(o => o.children.includes(zh.teamPeer)));
+    assert.deepEqual(select.findAllByType('option').map(o=>o.props.value),['','user','dsh','codex']);
+    const approve = view.root.findByProps({ children: zh.teamAllowHelp });
+    await act(async () => { void approve.props.onClick(); });
+    assert.equal(posts[0].body.op,'help.decide');
+    assert.equal(posts[0].body.id,'H1');
+    assert.equal(posts[0].body.allow,true);
+    await act(async () => release());
+  } finally { view.unmount(); }
+});
+
 const state = teamWith([
   ['user', { op: 'init', teamId: 'tm-test' }],
   ['user', { op: 'item.create', title: '修复窄屏恢复按钮，标题很长很长很长很长很长很长很长很长很长很长很长很长', owner: 'codex', reviewers: ['user'] }],

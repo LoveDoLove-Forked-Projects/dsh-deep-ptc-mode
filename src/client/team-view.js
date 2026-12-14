@@ -69,6 +69,83 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
       h('span', { className: 'dpt-team-stat-label' }, label));
   }
 
+  function Capacity({ team, row, t, run, busy, now }) {
+    const [amount, setAmount] = React.useState('');
+    const [unit, setUnit] = React.useState(row.id === 'dsh' ? 'CNY' : 'percent');
+    const q = row.quota?.until > now ? row.quota : null;
+    const profile = team.ratings?.[row.id];
+    const name = nameOf(team, row.id);
+    const change = value => run('quota.set', { op: 'quota.set', member: row.id, value, unit });
+    return h('div', { className: 'dpt-capacity' },
+      h('div', null, h('b', null, name), ' · ', t(row.awake ? 'teamAwake' : 'teamAsleep'),
+        h('div', { className: 'dpt-team-muted' }, profile?.score ? '★ ' + profile.score : t('teamUnrated'), ' · ', t('teamCost_' + (profile?.cost || 'unknown')))),
+      h('div', null, q ? (q.unit === 'CNY' ? '¥' + q.value.toFixed(2) : q.value + '%') + ' · ' + t('teamCap_' + q.level) : t('teamCapUnknown'),
+        q ? h('div', { className: 'dpt-team-muted' }, t('teamCapSource') + ' ' + (q.source === 'user' ? t('teamCapManual') : q.source) + ' · ' + new Date(q.at).toLocaleTimeString()) : null),
+      h('form', { onSubmit: async event => {
+        event.preventDefault();
+        if (amount && await change(Number(amount))) setAmount('');
+      } }, h('input', { type: 'number', min: 0, max: unit === 'percent' ? 100 : undefined, step: 'any', value: amount, placeholder: t('teamQuotaInput'),
+        'aria-label': name + ' ' + t('teamQuotaInput'), onChange: e => setAmount(e.target.value) }),
+      row.id === 'dsh' ? h('select', { value: unit, 'aria-label': 'DSH · ¥ / %', onChange: e => setUnit(e.target.value) },
+        h('option', { value: 'CNY' }, '¥'), h('option', { value: 'percent' }, '%')) : '%',
+      h('button', { disabled: !!busy || !amount }, t('teamQuotaUpdate')),
+      q ? h('button', { type: 'button', disabled: !!busy, onClick: () => change(null) }, t('teamQuotaClear')) : null));
+  }
+
+  function Leadership({ team, member, sessionId, t }) {
+    const { busy, error, run, setError } = useRunner(sessionId);
+    const [title, setTitle] = React.useState('');
+    const [body, setBody] = React.useState('');
+    const [now, setNow] = React.useState(Date.now);
+    const cards = (team?.briefs ?? []).filter(b => b.expiresAt > now);
+    const expiry = Math.min(...cards.map(b => b.expiresAt), ...(team?.roster ?? []).map(m => m.quota?.until).filter(at => at > now));
+    React.useEffect(() => {
+      if (!Number.isFinite(expiry)) return;
+      const timer = setTimeout(() => setNow(Date.now()), Math.max(1, expiry - Date.now()));
+      return () => clearTimeout(timer);
+    }, [expiry]);
+    if (!team) return null;
+    const leader = team.leader || '';
+    const send = (op, fields) => run(op, { op, opId: opId(op), leaderRev: team.leaderRev ?? 0, ...fields });
+    const choose = id => send('leader.set', { leader: id });
+    const ready = team.task?.status === 'confirmed' && team.execution?.state === 'ready';
+    const choices = [...new Set(['', 'user', leader, ...(team.roster?.filter(m => m.eligible).map(m => m.id) ?? ['dsh'])])];
+    return h('section', { className: 'dpt-lead', 'aria-label': t('teamLead') },
+      h('div', { className: 'dpt-lead-row' },
+        member ? (leader === member ? h('strong', null, t('teamLead') + ' · ' + nameOf(team, member)) :
+          h('button', { type: 'button', disabled: !!busy, title: t('teamLeadHint'), onClick: () => choose(member) }, t('teamLeadThis'))) :
+          h('label', null, t('teamLead'), ' ', h('select', { value: leader, disabled: !!busy, onChange: e => choose(e.target.value) },
+            ...choices.map(id => h('option', { key: id, value: id }, !id ? t('teamPeer') : id === 'user' ? t('teamSelf') : nameOf(team,id))))),
+        h('span', { className: 'dpt-team-muted' }, member ? (ready ? '✓ v' + team.task.version : t('teamPlanning')) : t('teamLeadHint'))),
+      !member || leader === member ? h('p', { className: 'dpt-team-muted' }, t('teamTaskGuide')) : null,
+      ...(team.help ?? []).filter(h => h.status === 'pending' && (!member || h.from === member)).map(request =>
+        h('article', { key: request.id, className: 'dpt-team-waiting' },
+          h('strong', null, t('teamHelp'), ' · ', nameOf(team,request.from), ' → ', nameOf(team,request.to)),
+          h('p', null, request.title), h('p', null, request.body),
+          ...[true,false].map(allow => h('button', { key: String(allow), type: 'button', disabled: !!busy || (allow && !ready),
+            onClick: () => send('help.decide', { id: request.id, allow }) }, t(allow ? 'teamAllowHelp' : 'teamRefuseHelp'))))),
+      !member && team.roster ? h('details', { className: 'dpt-capacities' },
+        h('summary', null, t('teamCapacity'), ' · ', team.roster.filter(m => m.awake).map(m => nameOf(team,m.id)).join(', ')),
+        h('p', { className: 'dpt-team-muted' }, t('teamCapHint')),
+        ...team.roster.map(row => h(Capacity, { key: row.id, team, row, t, run, busy, now })),
+        h('button', { type: 'button', disabled: !!busy, onClick: async () => {
+          const result = await run('quota.refresh', { op: 'quota.refresh', member: 'dsh' });
+          if (result && !result.result?.available) setError(t('teamQuotaUnavailable'));
+        } }, t('teamRefreshDS'))) : null,
+      error ? h('p', { role: 'alert' }, error) : null,
+      cards.length || (!member && leader === 'user' && ready) ? h('div', { className: 'dpt-lead-briefs' },
+        h('strong', null, t('teamBriefs')),
+        ...cards.map(b => h('article', { key: b.id },
+          h('b', null, b.title), h('small', null, ' · ' + nameOf(team, b.source.id) + ' · ' + t('teamBriefExpiry') + ' ' + new Date(b.expiresAt).toLocaleString()),
+          h('p', null, b.body), h('button', { disabled: !!busy, onClick: () => send('brief.withdraw', { id: b.id, expectRev: b.rev }) }, t('teamWithdraw')))),
+        !member && leader === 'user' && ready ? h('form', { onSubmit: async event => {
+          event.preventDefault();
+          if (await send('brief.publish', { title, body, taskVersion: team.task.version })) { setTitle(''); setBody(''); }
+        } }, h('input', { value: title, required: true, maxLength: 100, placeholder: t('teamBriefTitle'), onChange: e => setTitle(e.target.value) }),
+        h('textarea', { value: body, required: true, maxLength: 2400, placeholder: t('teamBriefBody'), onChange: e => setBody(e.target.value) }),
+        h('button', { disabled: !!busy }, t('teamBriefPost'))) : null) : null);
+  }
+
   function Delivery({ delivery, t }) {
     if (!delivery) return null;
     const git = delivery.git;
@@ -169,7 +246,8 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
     const [note, setNote] = React.useState('');
     const latest = item.latest;
     const delivery = item.deliveries?.at(-1);
-    const canReview = delivery?.status === 'submitted';
+    const outdated = !!item.taskVersion && team.task?.status === 'confirmed' && team.task.version !== item.taskVersion;
+    const canReview = delivery?.status === 'submitted' && !outdated;
     const events = (team.events ?? []).filter(e => e.itemId === item.id).slice(-20);
     const requests = (team.requests ?? []).filter(r => r.itemId === item.id);
     const review = verdict => run(`review-${verdict}`, { op: 'review', itemId: item.id, expectRev: item.rev, deliveryId: delivery.id, commit: delivery.git?.commit, verdict, text: note, opId: opId('rv') });
@@ -183,6 +261,10 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
         h('span', null, tf(t, 'teamOwner', { name: nameOf(team, item.owner) })),
         item.reviewers?.length ? h('span', null, tf(t, 'teamReviewers', { names: item.reviewers.map(r => nameOf(team, r)).join('、') })) : null,
         h('span', { className: 'dpt-team-muted' }, tf(t, 'teamUpdated', { when: ago(item.updatedAt, t) }))),
+      ...(item.children ?? []).map(c => h('div', { key: c.id, className: 'dpt-team-muted' },
+        nameOf(team, c.parent), ' › ', c.id, ' · ', c.title, ' · ', c.finishedAt ? '✓ ' + c.summary : '…')),
+      outdated ? h('button', { disabled: !!busy, onClick: () => run('rebind', { op: 'item.update', itemId: item.id,
+        expectRev: item.rev, taskVersion: team.task.version, opId: opId('rebind') }) }, t('teamRebind')) : null,
       latest ? h('div', { className: 'dpt-team-latest' },
         latest.done ? h('div', null, h('b', null, t('teamDone')), ' ', latest.done) : null,
         latest.next ? h('div', null, h('b', null, t('teamNext')), ' ', latest.next) : null,
@@ -255,7 +337,8 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
 
   function NewItem({ team, sessionId, t }) {
     const { busy, error, run } = useRunner(sessionId);
-    const owners = (team.members ?? []).filter(m => !m.revoked).map(m => m.id);
+    const owners = team.roster ? ['user', ...team.roster.filter(m => m.eligible).map(m => m.id)]
+      : (team.members ?? []).filter(m => !m.revoked).map(m => m.id);
     const [title, setTitle] = React.useState('');
     const [owner, setOwner] = React.useState('dsh');
     const [reviewer, setReviewer] = React.useState('');
@@ -287,6 +370,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
     const userRequests = (team.requests ?? []).filter(r => r.status === 'open' && r.recipients?.user && !['done', 'acknowledged'].includes(r.recipients.user.state));
     const toggle = id => setOpen(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
     return h('div', { className: 'dpt-team', 'data-dpt-team': '' },
+      h(Leadership, { key: sessionId, team, sessionId, t }),
       h('div', { className: 'dpt-team-stats' },
         h(Stat, { label: t('teamStatItems'), value: counts.items ?? 0 }),
         h(Stat, { label: t('teamStatVersion'), value: version }),
@@ -310,5 +394,5 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME }) {
       h('div', { className: 'dpt-team-muted dpt-team-foot' }, tf(t, 'teamFoot', { seq: team.seq ?? 0 })));
   }
 
-  return { TeamProgressView };
+  return { TeamProgressView, Leadership };
 }
