@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.7 · 2026-12-15
+
+修复 [#105](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/105)。任务卡的整体意见和逐项意见可以直接作为引文。未处理的修改意见会阻止原草稿直接重发。工具会指出缺失的目标、验收条件和被拒绝的条目，并提示模型在草稿阶段先修改再提交。终端版 2.9.7-tui 同步更新内核。
+
+Task revisions now preserve your overall and per-item feedback as quotable text. The draft cannot be resubmitted with outstanding feedback. The task tool identifies missing goals, acceptance checks and rejected entries before the next submission.
+
 ## 2.9.6 · 2026-12-14
 
 桌面和网页端切换会话时保留未发送的卡片输入，包括自定义回答、任务修改意见、项目卡片编辑和团队回复。聊天区与等待栏同步。不同会话和卡片修订版本分别保存，提交失败可以重试。草稿只在当前客户端内存中保留。2.9.6-tui 同步更新内核依赖。
