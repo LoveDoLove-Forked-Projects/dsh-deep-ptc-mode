@@ -1,18 +1,18 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 2.9.6](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.6) · [Terminal 2.9.6-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.6-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 2.9.7](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.7) · [Terminal 2.9.7-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.7-tui)
 
 Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.6/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.7/tui/README.md)
 
 **New in 2.9.5** [Choose a team leader, rate members, approve consultations and share temporary cards](docs/deep-group-team.md). Set ratings and relative costs under Deep PTC settings → Deep Group, then appoint an awake member from chat or Team progress. The leader can work alone on simple tasks.
 
-**Fixed in 2.9.6** Unsent card drafts survive conversation switches and stay in sync between chat and the waiting dock. Drafts are held in client memory and cleared on successful submission, reload or restart.
+**Fixed in 2.9.7** You can now give feedback on the whole task card or individual items without repeating it in chat. The model can quote your edits and see which parts still need attention before it sends the revised card.
 
-## Using 2.9.6
+## Using 2.9.7
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@2.9.6` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@2.9.6-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@2.9.7` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@2.9.7-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
@@ -680,13 +680,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 2.9.6 requirements above.
+For the supported Node and DSH versions see the 2.9.7 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.6" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.7" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.6.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.7.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.
