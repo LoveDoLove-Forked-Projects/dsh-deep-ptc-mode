@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.9.8 · 2026-12-16
+
+Windows x64 与 WSL Ubuntu，Node.js 24.22.3、npm 11.19.1。主包 669 项：Windows 669/669 全部通过（设置 `DPT_POPUP_SMOKE=1`，含真实 WPF 弹窗回归）；WSL 667 通过、2 项按平台/开关跳过、0 失败。终端版 14/14，`npm run check`（win32）、`npm run check:tui` 通过。仍以 DSH 0.3.0-rc.2 宿主源码核对了桌面主文档与通知接口；未把候选包安装到活动 profile。
+
+- **桌面通知与打开会话**：回归覆盖当前 DSH 桌面真实 origin 形状（`dsh-app://app` + 主框架 `dshDesktop.fileActions.save` 能力）、旧 localhost 页面、仅有 `protocolVersion` 的子框架标记、远程页面和 `notifyHost=client`。只有可信桌面主文档订阅 SSE 并调用一次 `openSession`；打开事件只发布会话 id，不再调用二次启动；显示通知携带宿主 pid，弹窗聚焦只取一个目标窗口并按最小化/隐藏状态做一次恢复或显示。
+- **多题弹窗**：在 Windows PowerShell 5.1 用真实 WPF 窗口和 UIAutomation 驱动隔离假数据：1/2 选 A → 「下一题」到 2/2 且进程存活 → 「上一题」回 1/2 仍选 A → 「下一题」选 C → 提交。收到一次 `submit`，两题值分别为 a、c，stderr 为空。运行时曾出现 `Animate` 未定义错误，回归同时检查函数定义并真实走动画路径。
+- **卡片草稿**：新增慢投影回归：提交成功但账本投影尚为 open 时卡片与等待栏输入保持禁用，已发送值不作为草稿回填；离开当前锚点/卸载后看到已结算版本，会清理该会话所有版本的草稿，重新打开旧修订输入为空。原有跨会话隔离、失败保留可重试、修订不串草稿测试继续通过。
+
+真实 Windows 弹窗自动回归命令：`DPT_POPUP_SMOKE=1 node --test test/popup-pages.test.mjs`（未设置时在无 PowerShell 环境跳过）。未在活动 DSH 窗口上点击真实待答通知来验收候选包；桌面窗口闪动的视觉效果仍以发布后在真实桌面点击为最终检查。
+
 ## 2.9.7 · 2026-12-15
 
 Windows x64，Node.js 24.22.3。主包 663 项、终端版 14 项测试全部通过。客户端构建、热更新兼容性、契约快照和终端清单检查通过。

@@ -521,7 +521,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
     const versionKey = version => cardDrafts.ledgerKey(sessionId, version) ?? `${version.id}:${version.rev}`;
     const state = useProjection('deepPtcCards');
     const features = useFeatures(form);
-    const [busy, setBusy] = React.useState();
+    const [busy, setBusy] = React.useState(() => new Set());
     const versions = state?.versions ?? [];
     const latest = latestVersions(state);
     const here = versions.filter(version => String(version.anchor ?? version.rev) === anchor && shown(features, version));
@@ -532,13 +532,33 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
     const keys = mine.filter(version => needsDecision(version) && !archivedFor(version))
       .map(version => 'card:' + version.id + ':' + version.rev);
     const ref = useCardReceipts(sessionId, typeof run === 'function' ? keys : []);
+    const markPending = (id, pending) => setBusy(current => {
+      if (current.has(id) === pending) return current;
+      const next = new Set(current);
+      if (pending) next.add(id); else next.delete(id);
+      return next;
+    });
     React.useEffect(() => {
-      for (const version of here) if (archivedFor(version)) cardDrafts.clear(cardDrafts.ledgerKey(sessionId, version));
-    }, [sessionId, state, anchor]);
+      for (const version of versions) if (archivedFor(version)) cardDrafts.clear(cardDrafts.ledgerKey(sessionId, version));
+    }, [sessionId, state]);
+    React.useEffect(() => {
+      const active = new Set(versions.filter(version => !archivedFor(version)).map(versionKey));
+      setBusy(current => {
+        if (!current.size) return current;
+        const next = new Set([...current].filter(id => active.has(id)));
+        return next.size === current.size ? current : next;
+      });
+    }, [sessionId, state]);
     if (!mine.length) return null;
     const guarded = version => async (action, extra) => {
-      setBusy(versionKey(version));
-      try { return await run(version.id, action, { rev: version.rev, ...extra }); } catch (error) { return { ok: false, error }; } finally { setBusy(undefined); }
+      const pendingKey = versionKey(version);
+      markPending(pendingKey, true);
+      let result;
+      try { result = await run(version.id, action, { rev: version.rev, ...extra }); } catch (error) { result = { ok: false, error }; }
+      // A successful command stays locked until the ledger projection removes this revision.
+      // A rejected command unlocks the inputs so the draft can be corrected and retried.
+      if (commandError(result, t) !== undefined) markPending(pendingKey, false);
+      return result;
     };
     const sizes = layoutSizes(mine.filter(version => version.phase !== 'dismissed'));
     return h('section', { ref, className: 'dpt-cards', 'aria-label': t('cardLabel') },
@@ -546,7 +566,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
         const archived = archivedFor(version);
         if (version.phase === 'dismissed') return h(ClosedStub, { key: versionKey(version), card: version, t });
         const props = { key: versionKey(version), draftKey: archived ? undefined : cardDrafts.ledgerKey(sessionId, version),
-          card: version, size: sizes.get(version), archived, pending: busy === versionKey(version), t, run: guarded(version) };
+          card: version, size: sizes.get(version), archived, pending: busy.has(versionKey(version)), t, run: guarded(version) };
         return h(viewOf(version), props);
       }));
   }

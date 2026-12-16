@@ -1,10 +1,15 @@
 export function createNoticeOpen() {
   // The desktop notice answers in the host process; this bridge turns its "continue" request into an
-  // ordinary UI navigation. Only the local desktop page listens: a remote browser must not jump.
+  // ordinary UI navigation. Only the desktop main document listens: a remote browser must not jump.
   function localPage() {
     try {
-      const host = globalThis.location?.hostname;
-      return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+      const page = globalThis.location;
+      // Older desktop builds and local web builds use a loopback HTTP page.
+      if (page?.hostname === 'localhost' || page?.hostname === '127.0.0.1' || page?.hostname === '::1') return true;
+      // Current Desktop serves its main window from the privileged application scheme. The product
+      // API is exposed only to that main frame; the protocolVersion-only fallback of a subframe is not enough.
+      return page?.protocol === 'dsh-app:' && page?.hostname === 'app'
+        && typeof globalThis.dshDesktop?.fileActions?.save === 'function';
     } catch { return false; }
   }
   function installOpenBridge(child, { setting, workspace }) {

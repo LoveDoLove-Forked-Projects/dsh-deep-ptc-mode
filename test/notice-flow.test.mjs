@@ -19,15 +19,15 @@ function harness() {
       return { show: notice => calls.push({ type: 'show', notice }), close: id => calls.push({ type: 'close', id }),
         error: (id, text) => calls.push({ type: 'error', id, text }), sound: payload => calls.push({ type: 'sound', payload }), stop() {} };
     },
-    openDesktop: () => calls.push({ type: 'desktop' }), openSession: id => calls.push({ type: 'openSession', id }),
+    openSession: id => calls.push({ type: 'openSession', id }),
   });
   return { calls, onEvent, done: entry => done.forEach(listener => listener(entry)), emit: (name, ...args) => (hooks.get(name) ?? []).forEach(listener => listener(...args)) };
 }
 
-test('clicking continue focuses DSH and publishes the conversation id', () => {
+test('clicking continue publishes the conversation id without launching another desktop app', () => {
   const h = harness();
   h.onEvent({ event: 'open', id: 'notice-a', sessionId: 'session-a' });
-  assert.deepEqual(h.calls, [{ type: 'desktop' }, { type: 'openSession', id: 'session-a' }, { type: 'close', id: 'notice-a' }]);
+  assert.deepEqual(h.calls, [{ type: 'openSession', id: 'session-a' }, { type: 'close', id: 'notice-a' }]);
 });
 
 test('a finished turn shows a done notice; the next activity in that conversation closes it', () => {
@@ -35,6 +35,7 @@ test('a finished turn shows a done notice; the next activity in that conversatio
   h.done({ sessionId: 'session-a', place: 'demo', failed: false, seq: 10, title: '演示会话' });
   const shown = h.calls.find(call => call.type === 'show' && call.notice.group === 'done');
   assert.ok(shown, 'the done notice is shown');
+  assert.equal(shown.notice.hostPid, process.pid, 'focus targets the window owned by this host process');
   assert.equal(shown.notice.title, '任务完成');
   assert.equal(shown.notice.subtitle, '演示会话');
   assert.equal(shown.notice.sessionId, 'session-a');

@@ -95,3 +95,52 @@ test('the client bridge opens the requested conversation once and closes with th
     if (originalLocation === undefined) delete globalThis.location; else Object.defineProperty(globalThis, 'location', originalLocation);
   }
 });
+
+test('the DSH Desktop main document is allowed by its real product API, not its hostname alone', () => {
+  const originalEventSource = globalThis.EventSource;
+  const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  const originalDesktop = Object.getOwnPropertyDescriptor(globalThis, 'dshDesktop');
+  class FakeEventSource {
+    static last;
+    constructor(url) { this.url = url; this.onmessage = undefined; this.closed = false; FakeEventSource.last = this; }
+    close() { this.closed = true; }
+  }
+  const productApi = { protocolVersion: 1, fileActions: { save() {} } };
+  function probe({ protocol = 'https:', hostname, desktop, notifyHost = 'native' }) {
+    FakeEventSource.last = undefined;
+    globalThis.location = { protocol, hostname };
+    if (desktop === undefined) delete globalThis.dshDesktop;
+    else globalThis.dshDesktop = desktop;
+    const opened = [];
+    const effects = [];
+    const child = { effect: callback => { const dispose = callback(); effects.push(dispose); return dispose; } };
+    createNoticeOpen().installOpenBridge(child, {
+      setting: key => key === 'notifyHost' ? notifyHost : true,
+      workspace: () => ({ openSession: id => opened.push(id) }),
+    });
+    return { source: FakeEventSource.last, opened, effects };
+  }
+  globalThis.EventSource = FakeEventSource;
+  try {
+    const desktop = probe({ protocol: 'dsh-app:', hostname: 'app', desktop: productApi });
+    assert.ok(desktop.source, 'the DSH Desktop main document connects');
+    assert.equal(desktop.source.url, '/deep-ptc/notices/open');
+    desktop.source.onmessage({ data: JSON.stringify({ sessionId: 'desktop-session', token: 1 }) });
+    assert.deepEqual(desktop.opened, ['desktop-session']);
+    desktop.effects.forEach(dispose => dispose());
+    assert.equal(desktop.source.closed, true);
+
+    assert.equal(probe({ protocol: 'dsh-app:', hostname: 'app', desktop: undefined }).source, undefined,
+      'the application hostname without the main-frame product API is not enough');
+    assert.equal(probe({ protocol: 'dsh-app:', hostname: 'app', desktop: { protocolVersion: 1 } }).source, undefined,
+      'a subframe protocol marker is not the main-window product API');
+    assert.equal(probe({ protocol: 'https:', hostname: 'app', desktop: productApi }).source, undefined,
+      'a remote page cannot copy the desktop hostname and receive navigation');
+    assert.equal(probe({ protocol: 'dsh-app:', hostname: 'app', desktop: productApi, notifyHost: 'client' }).source, undefined,
+      'a client without native notices does not connect');
+  } finally {
+    if (originalEventSource === undefined) delete globalThis.EventSource; else globalThis.EventSource = originalEventSource;
+    if (originalLocation === undefined) delete globalThis.location; else Object.defineProperty(globalThis, 'location', originalLocation);
+    if (originalDesktop === undefined) delete globalThis.dshDesktop; else Object.defineProperty(globalThis, 'dshDesktop', originalDesktop);
+  }
+});

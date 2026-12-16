@@ -479,3 +479,57 @@ test('a pressed card shows the outcome and no buttons, even when the action aske
     assert.match(JSON.stringify(view.toJSON()), /cardChose/u, 'the card says what was chosen');
   } finally { await act(async () => view.unmount()); }
 });
+
+test('a successful card submit stays locked while the ledger projection has not settled', async () => {
+  const f = fixture();
+  const question = { id: 'slow', kind: 'question', title: 'Slow projection', phase: 'open',
+    questions: [{ id: 'q', type: 'text', prompt: 'Why?', recommended: 'preset text' }] };
+  const view = await render(f, [question]);
+  const field = () => view.root.findByType('textarea');
+  try {
+    assert.equal(field().props.value, 'preset text');
+    await act(async () => field().props.onChange({ target: { value: 'sent answer' } }));
+    await act(async () => view.root.findByType('form').props.onSubmit({ preventDefault() {} }));
+    assert.equal(f.calls.length, 1);
+    assert.equal(field().props.disabled, true, 'the accepted card cannot be edited before its ledger projection arrives');
+    assert.notEqual(field().props.value, 'sent answer', 'the sent text does not come back as an editable draft');
+  } finally { await act(async () => view.unmount()); }
+});
+
+test('a settled projection clears drafts outside the rendered anchor', async () => {
+  const f = fixture();
+  const open = { id: 'outside', kind: 'question', title: 'Outside this anchor', phase: 'open',
+    questions: [{ id: 'q', type: 'text', prompt: 'Why?' }] };
+  let view = await render(f, [open]);
+  await act(async () => view.root.findByType('textarea').props.onChange({ target: { value: 'stale text' } }));
+  await act(async () => view.unmount());
+  const settled = { ...open, phase: 'answered', result: { answers: { q: { custom: 'answered elsewhere' } } } };
+  await act(async () => {
+    view = Renderer.create(React.createElement(f.live.render, { ...f.live.slot.inject('session-A'), node: { data: { anchor: '2' } }, turn: { turn: 1 },
+      useProjection: key => key === 'deepPtcCards' ? stateOf([settled]) : undefined }));
+  });
+  await act(async () => view.unmount());
+  view = await render(f, [open]);
+  try {
+    assert.equal(view.root.findByType('textarea').props.value, '', 'opening the old revision again cannot resurrect a settled draft');
+  } finally { await act(async () => view.unmount()); }
+});
+
+test('a successful waiting-dock submit stays locked while the ledger projection has not settled', async () => {
+  const f = fixture();
+  const question = { id: 'dock-slow', kind: 'question', title: 'Dock slow projection', phase: 'open',
+    questions: [{ id: 'q', type: 'text', prompt: 'Why?', recommended: 'dock preset' }] };
+  let dock;
+  await act(async () => {
+    dock = Renderer.create(React.createElement(f.dock.render, { ...f.dock.slot.inject('session-A'),
+      useProjection: key => key === 'deepPtcCards' ? stateOf([question]) : undefined }));
+  });
+  try {
+    await act(async () => dock.root.findByProps({ className: 'dpt-wait-row' }).props.onClick());
+    const field = () => dock.root.findByType('textarea');
+    await act(async () => field().props.onChange({ target: { value: 'dock sent' } }));
+    await act(async () => dock.root.findByType('form').props.onSubmit({ preventDefault() {} }));
+    assert.equal(f.calls.length, 1);
+    assert.equal(field().props.disabled, true);
+  } finally { await act(async () => dock.unmount()); }
+});

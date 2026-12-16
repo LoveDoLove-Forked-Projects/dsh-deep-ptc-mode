@@ -302,7 +302,7 @@ function CardOf([string]$id) {
 }
 function NewState([string]$key, [string]$kind, $labels) {
   @{ key = $key; kind = $kind; cards = New-Object System.Collections.ArrayList; page = 0; labels = $labels;
-    data = $null; app = ''; window = $null; ui = $null; visible = $false; dismissed = $false; sessionId = '' }
+    data = $null; app = ''; ownerPid = 0; window = $null; ui = $null; visible = $false; dismissed = $false; sessionId = '' }
 }
 function ConvertLabels($data) {
   $labels = @{}
@@ -353,7 +353,7 @@ function EnsureAggregate() {
   $state = NewState 'aggregate' 'aggregate' $labels
   foreach ($key in @($script:waitingOrder)) {
     $waiting = $script:states[$key]
-    if ($null -ne $waiting -and $waiting.app) { $state.app = $waiting.app; break }
+    if ($null -ne $waiting -and $waiting.app) { $state.app = $waiting.app; $state.ownerPid = [int]$waiting.ownerPid; break }
   }
   $script:aggregateState = $state
   $state
@@ -405,19 +405,29 @@ function Arrange() {
 
 # ---- Focus -----------------------------------------------------------------------------------
 $script:focusNative = $null
-function FocusApp([string]$name) {
+function FocusApp([string]$name, [int]$owner = 0) {
   if (-not $name) { return }
   try {
     if ($null -eq $script:focusNative) {
-      $script:focusNative = Add-Type -PassThru -Namespace DeepPtc -Name FocusWindow -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);'
+      $script:focusNative = Add-Type -PassThru -Namespace DeepPtc -Name FocusWindow -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);'
     }
-    foreach ($process in @(Get-Process -Name $name -ErrorAction SilentlyContinue)) {
-      $handle = $process.MainWindowHandle
-      if ($handle -eq [IntPtr]::Zero) { continue }
-      if ($script:focusNative::IsIconic($handle)) { [void]$script:focusNative::ShowWindow($handle, 9) }
-      [void]$script:focusNative::ShowWindow($handle, 5)
-      [void]$script:focusNative::SetForegroundWindow($handle)
+    $handle = [IntPtr]::Zero
+    if ($owner -gt 0) {
+      foreach ($process in @(Get-Process -Id $owner -ErrorAction SilentlyContinue)) {
+        if ($process.MainWindowHandle -ne [IntPtr]::Zero) { $handle = [IntPtr]$process.MainWindowHandle; break }
+      }
     }
+    if ($handle -eq [IntPtr]::Zero) {
+      foreach ($process in @(Get-Process -Name $name -ErrorAction SilentlyContinue)) {
+        if ($process.MainWindowHandle -eq [IntPtr]::Zero) { continue }
+        $handle = [IntPtr]$process.MainWindowHandle
+        break
+      }
+    }
+    if ($handle -eq [IntPtr]::Zero) { return }
+    if ($script:focusNative::IsIconic($handle)) { [void]$script:focusNative::ShowWindow($handle, 9) }
+    elseif (-not $script:focusNative::IsWindowVisible($handle)) { [void]$script:focusNative::ShowWindow($handle, 5) }
+    [void]$script:focusNative::SetForegroundWindow($handle)
   } catch { }
 }
 function ForegroundIs([string]$name) {
@@ -512,6 +522,18 @@ function ActionButton([string]$label, [string]$style, $state, [string]$button) {
   }
   [void]$state.ui.actions.Children.Add($b)
 }
+function Animate($element, $property, [double]$from, [double]$to, [int]$milliseconds) {
+  try {
+    $animation = New-Object System.Windows.Media.Animation.DoubleAnimation
+    $animation.From = $from
+    $animation.To = $to
+    $animation.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds($milliseconds))
+    $element.BeginAnimation($property, $animation)
+  } catch {
+    # Animation is decoration. A rendering limitation must never stop a page turn or the notice process.
+    [Console]::Error.WriteLine('notice animation skipped: ' + $_.Exception.Message)
+  }
+}
 function Render($state, [int]$direction = 0) {
   if ($null -eq $state -or $null -eq $state.ui) { return }
   $ui = $state.ui
@@ -580,7 +602,10 @@ function Turn($state, [int]$by) {
   $pages = Pages $state
   if ($pages.Count -eq 0) { return }
   $next = [int]$state.page + $by
-  if ($next -ge 0 -and $next -lt $pages.Count) { $state.page = $next; Render $state $by }
+  if ($next -ge 0 -and $next -lt $pages.Count) {
+    $state.page = $next
+    try { Render $state $by } catch { [Console]::Error.WriteLine('notice page render failed: ' + $_.Exception.Message) }
+  }
 }
 function SubmitCard($state, [string]$button) {
   if ($null -eq $state -or $state.kind -ne 'waiting') { return }
@@ -603,7 +628,7 @@ function OpenState($state) {
   } elseif ($state.kind -eq 'done') {
     if ($state.cards.Count -gt 0) { $entry = CardOf ([string]$state.cards[0]); if ($null -ne $entry) { $id = $entry.id; $sessionId = [string]$entry.sessionId } }
   }
-  FocusApp ([string]$state.app)
+  FocusApp ([string]$state.app) ([int]$state.ownerPid)
   Send @{ event = 'open'; id = $id; sessionId = $sessionId }
   if ($state.kind -eq 'aggregate') { $state.dismissed = $true; HideWindow $state; Arrange }
   elseif ($id -ne 'aggregate') { DropCard $id }
@@ -662,8 +687,10 @@ function ShowNotice($data) {
   if (-not $group) { $group = 'waiting' }
   $sessionId = [string]$data.sessionId
   if (-not $sessionId) { $sessionId = $id }
+  $ownerPid = 0
+  try { if ($null -ne $data.hostPid) { $ownerPid = [int]$data.hostPid } } catch { }
   $entry = @{ id = $id; data = $data; pages = New-Object System.Collections.ArrayList; fields = New-Object System.Collections.ArrayList
-    error = ''; busy = $false; sessionId = $sessionId; group = $group; arrival = ($script:serial + 1) }
+    error = ''; busy = $false; sessionId = $sessionId; group = $group; ownerPid = $ownerPid; arrival = ($script:serial + 1) }
   $script:serial++
   $page = New-Object System.Windows.Controls.StackPanel; $page.Margin = '0,0,8,0'
   foreach ($block in @($data.blocks)) { if ($block) { [void]$page.Children.Add((Gap (Block $block) 6)) } }
@@ -684,7 +711,7 @@ function ShowNotice($data) {
       $script:doneState = NewState 'done' 'done' $labels
     }
     $state = $script:doneState
-    $state.labels = $labels; $state.app = [string]$data.app; $state.data = $data
+    $state.labels = $labels; $state.app = [string]$data.app; $state.ownerPid = $ownerPid; $state.data = $data
     [void]$state.cards.Add($id)
     ShowWindow $state
     Render $state
@@ -697,7 +724,7 @@ function ShowNotice($data) {
       $script:states[$key] = $state
       [void]$script:waitingOrder.Add($key)
     }
-    $state.labels = $labels; $state.app = [string]$data.app
+    $state.labels = $labels; $state.app = [string]$data.app; $state.ownerPid = $ownerPid
     [void]$state.cards.Add($id)
     if ($state.page -ge (Pages $state).Count) { $state.page = (Pages $state).Count - 1 }
     if ($null -ne $script:aggregateState) { $script:aggregateState.dismissed = $false }

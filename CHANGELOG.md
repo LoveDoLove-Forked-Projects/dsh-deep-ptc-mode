@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.8 · 2026-12-16
+
+- **桌面通知点不开会话**　修复 DSH 0.3 桌面主页面 `dsh-app://app` 未通过本地页面判断、通知桥不连接的问题；只有带桌面主文档运行时能力的页面会订阅，远程浏览器不会跟随通知跳转。点击「去 DSH 处理」不再重复启动 DSH 或因多次聚焦闪动窗口，只对所属实例恢复、显示并聚焦一次。
+- **多题通知翻页崩溃**　补回 WPF 翻页动画；动画属于装饰，失败时跳过而不结束 PowerShell 弹窗进程。「下一题」「上一题」保留已选内容，最后一页一次提交全部答案。
+- **卡片草稿回填**　草稿由权威卡片账本清理，结算后的旧修订不再保留；成功提交后在投影确认前输入保持锁定，不再回退到首次挂载时的旧预填值。2.9.8-tui 同步依赖 2.9.8 内核。
+
+### English
+
+- **Desktop notice did not open the conversation** — the DSH 0.3 desktop main document (`dsh-app://app`) is now recognized by its main-frame desktop capability, not a loopback hostname. Remote browsers still do not subscribe. Continue in DSH no longer launches a second desktop instance or focuses the window repeatedly; the owning window is restored, shown when hidden, and focused once.
+- **Next question dismissed every multi-question notice** — restored the WPF page animation as optional decoration whose failure cannot end the PowerShell notice process. Next and Previous keep the selected answers, and the final page submits all answers together.
+- **Card drafts came back** — the authoritative ledger now clears drafts for every settled revision. After a successful submit the input stays locked until the projection confirms settlement instead of falling back to the old mount-time preset. The 2.9.8-tui companion pins the same core.
+
 ## 2.9.7 · 2026-12-15
 
 修复 [#105](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/105)。任务卡的整体意见和逐项意见可以直接作为引文。未处理的修改意见会阻止原草稿直接重发。工具会指出缺失的目标、验收条件和被拒绝的条目，并提示模型在草稿阶段先修改再提交。终端版 2.9.7-tui 同步更新内核。
