@@ -1,18 +1,20 @@
 # 深度 PTC 模式
 
-[English](README.md) · MIT · [桌面与网页 2.9.8](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.8) · [终端 2.9.8-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.8-tui)
+[English](README.md) · MIT · [桌面与网页 2.9.9](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.9) · [终端 2.9.9-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.9-tui)
 
 Deep PTC 在 DeepSeek Harness 官方 PTC 预设上增加任务确认、交互卡片和多代理协作。先核对目标、约束和验收条件，执行中可插话、暂停或取消，交付时逐项查看证据。Deep Group 支持与 Codex、Claude Code 和 Antigravity 协作。
 
-[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.8/tui/README.md)
+**2.9.9 · [Group System](docs/deep-group-team.zh.md#group-system)**　负责人可设置交接条件、独立复核和返工上限。授权卡直接出现在对话输入框上方。成员等待依赖时无须定时查询进度。
+
+[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.9/tui/README.md)
 
 **2.9.5 新增** [负责人选择、成员评级、求助审批和临时团队卡](docs/deep-group-team.zh.md)。在「Deep PTC 设置 → Deep Group」填写评级和相对成本，再从成员对话或「团队进度」选择负责人。简单任务可以由负责人独立完成。
 
 **2.9.8 修复** Windows 桌面右下角通知「去 DSH 处理」会切到对应会话，并避免重复聚焦造成的窗口闪动；多题通知可正常前后翻页和提交。卡片草稿在跨端作答或提交成功后不会回填。
 
-## 2.9.8 使用指南
+## 2.9.9 使用指南
 
-**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@2.9.8`。终端安装 `dsh-deep-ptc-tui@2.9.8-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
+**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@2.9.9`。终端安装 `dsh-deep-ptc-tui@2.9.9-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
 
 - **确认与插话**　直接打字会把等待中的旧卡锁定为「未回复」。即使消息写着“选 B”，也要在重新发出的卡片上提交。旧卡和旧通知不能替新卡作答。
 - **暂停与取消**　任务条可展开查看进度和证据。暂停后由你恢复。点「取消任务」会显示调整卡，点「确认取消」才结束任务。已有改动保留，外部进程需另行停止。任务换版后，深度睡眠需要重新授权。
@@ -680,15 +682,15 @@ Deep PTC 可以把其他插件提供的能力接进同一项任务：用 **DrawA
 
 ## 安装和升级
 
-运行环境请遵照本文开头的 2.9.8 版本要求。
+运行环境请遵照本文开头的 2.9.9 版本要求。
 
 本地目录或构建产物可通过插件管理器安装：
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.8" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.9" })
 // 也可从本地目录或安装包安装：
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.8.tgz"
+// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.9.tgz"
 ```
 
 GitHub 地址：`github:lishize20040802-rgb/dsh-deep-ptc-mode`。该地址安装远端实际内容；本地升级不会自动发布到 GitHub/npm。

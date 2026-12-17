@@ -34,7 +34,7 @@ export function createTaskCards({ React, h, tf, commandError, cardDrafts }) {
   }
 
   /** Task items grouped by section, each beside the words it quotes (or marked inferred). */
-  function ItemGroups({ items, notes, onNote, editing, t }) {
+  function ItemGroups({ items, notes, onNote, editing, pending, t }) {
     return h('div', { className: 'dpt-tb-body' }, ...SECTION_ORDER.map(section => {
       const rows = items.filter(item => item.section === section);
       if (!rows.length) return null;
@@ -46,7 +46,7 @@ export function createTaskCards({ React, h, tf, commandError, cardDrafts }) {
             h('span', { className: 'dpt-tb-text' }, item.text),
             item.quote && item.quote !== item.text ? h('span', { className: 'dpt-tb-quote' }, tf(t, 'taskQuote', { quote: item.quote })) : null,
             item.done?.evidence ? h('span', { className: 'dpt-tb-quote' }, tf(t, 'taskEvidence', { evidence: item.done.evidence })) : null,
-            editing ? h('input', { className: 'dpt-cc-input', value: notes?.[item.id] ?? '', placeholder: t('taskItemNote'),
+            editing ? h('input', { className: 'dpt-cc-input', disabled: pending, value: notes?.[item.id] ?? '', placeholder: t('taskItemNote'),
               'aria-label': tf(t, 'taskItemNoteFor', { id: item.id }), onChange: event => onNote(item.id, event.target.value) }) : null),
           item.inferred ? h('span', { className: 'dpt-tb-basis' }, t('taskInferred')) : null))));
     }));
@@ -80,11 +80,11 @@ export function createTaskCards({ React, h, tf, commandError, cardDrafts }) {
       h(Head, { card, icon: TaskIcon, kicker, status: statusOf(card, archived, decided, t), t }),
       refused ? h('p', { className: 'dpt-tk-host-warning', role: live ? 'alert' : undefined }, t('taskHostWarning')) : null,
       card.note ? h('p', { className: 'dpt-cc-note dpt-tk-lead' }, card.note) : null,
-      h(ItemGroups, { items: card.items ?? [], notes, editing: live && revising, t,
+      h(ItemGroups, { items: card.items ?? [], notes, editing: live && revising, pending, t,
         onNote: (id, text) => { setNotes(current => ({ ...current, [id]: text })); setMessage(undefined); } }),
       result?.decision === 'revise' ? h('p', { className: 'dpt-cq-answer' }, [result.note, ...Object.entries(result.notes ?? {}).map(([id, text]) => `${id}: ${text}`)].filter(Boolean).join('\n')) : null,
       live && revising ? h('div', { className: 'dpt-tk-revise' },
-        h('textarea', { className: 'dpt-cq-text', value: note, placeholder: t('taskReviseNote'), 'aria-label': t('taskReviseNote'),
+        h('textarea', { className: 'dpt-cq-text', disabled: pending, value: note, placeholder: t('taskReviseNote'), 'aria-label': t('taskReviseNote'),
           onChange: event => { setNote(event.target.value); setMessage(undefined); } })) : null,
       live ? h(Foot, { message, note: t(revising ? 'taskReviseHint' : card.mode === 'keep' ? 'taskKeepHint' : 'taskConfirmHint') },
         revising
@@ -127,10 +127,10 @@ export function createTaskCards({ React, h, tf, commandError, cardDrafts }) {
       'data-archived': live ? undefined : archived, 'aria-label': card.title },
       h(Head, { card, icon: TaskIcon, kicker: card.blocked ? 'taskBlockedKicker' : 'taskAdjustKicker', status: statusOf(card, archived, decided, t), t }),
       card.reason ? h('p', { className: 'dpt-cc-note dpt-tk-lead' }, card.reason) : null,
-      h('ul', { className: 'dpt-tk-rows' }, ...rows.map(row => h(AdjustRow, { key: row.key, row, kept: !skip.has(row.key), onToggle: toggle, live, t }))),
+      h('ul', { className: 'dpt-tk-rows' }, ...rows.map(row => h(AdjustRow, { key: row.key, row, kept: !skip.has(row.key), onToggle: toggle, live: live && !pending, t }))),
       result?.note ? h('p', { className: 'dpt-cq-answer' }, result.note) : null,
       live ? h('div', { className: 'dpt-tk-revise' },
-        h('input', { className: 'dpt-cc-input', value: note, placeholder: t('taskAdjustNote'), 'aria-label': t('taskAdjustNote'),
+        h('input', { className: 'dpt-cc-input', disabled: pending, value: note, placeholder: t('taskAdjustNote'), 'aria-label': t('taskAdjustNote'),
           onChange: event => { setNote(event.target.value); setMessage(undefined); } })) : null,
       live ? h(Foot, { message, note: t(drop ? 'taskCancelHint' : 'taskAdjustHint') },
         button(t(drop ? 'taskRetain' : 'taskReject'), () => { void send({ decision: 'reject', ...note.trim() ? { note } : {} }); }, { disabled: pending }),
@@ -157,10 +157,10 @@ export function createTaskCards({ React, h, tf, commandError, cardDrafts }) {
         h('dl', { className: 'dpt-cc-rows' }, ...rows.flatMap((row, index) => [h('dt', { key: 'k' + index }, row.label), h('dd', { key: 'v' + index }, row.value)])),
         h('p', { className: 'dpt-cc-note' }, t('sleepRulesText')),
         live ? h('label', { className: 'dpt-tk-quota' }, h('span', null, t('sleepQuota')),
-          h('input', { className: 'dpt-cc-input', type: 'number', min: 20, max: 200, step: 1, inputMode: 'numeric', value: quota, placeholder: '20',
+          h('input', { className: 'dpt-cc-input', disabled: pending, type: 'number', min: 20, max: 200, step: 1, inputMode: 'numeric', value: quota, placeholder: '20',
             onChange: event => { setQuota(event.target.value); setMessage(undefined); } }))
           : result?.quota ? h('p', { className: 'dpt-cc-note' }, tf(t, 'sleepQuotaChosen', { count: result.quota })) : null,
-        live && revising ? h('textarea', { className: 'dpt-cq-text', value: note, placeholder: t('taskReviseNote'), 'aria-label': t('taskReviseNote'),
+        live && revising ? h('textarea', { className: 'dpt-cq-text', disabled: pending, value: note, placeholder: t('taskReviseNote'), 'aria-label': t('taskReviseNote'),
           onChange: event => { setNote(event.target.value); setMessage(undefined); } }) : null,
         result?.note ? h('p', { className: 'dpt-cq-answer' }, result.note) : null),
       live ? h(Foot, { message, note: t(revising ? 'taskReviseHint' : 'sleepConfirmHint') },

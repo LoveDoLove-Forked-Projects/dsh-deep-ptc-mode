@@ -2,7 +2,21 @@
 
 [中文](deep-group-team.zh.md)
 
-For Deep PTC 2.9.5, tested against DSH 0.3.0-rc.1.
+For Deep PTC 2.9.9. Tested on an isolated DSH 0.3.0-rc.3 web profile.
+
+## Group System
+
+Choose a built-in leader, confirm the main task and continue the confirmed assignment. Ask the leader to inspect `overview`, create work items, define checkpoints and submit a plan. You can also build a plan from existing work items in Team progress. Check the triggers, members, independent reviewers, fallback reviewers and start limits before authorizing it. A preview cannot run work. Renaming or narrowing a plan retains approval. Widening scope needs a new decision.
+
+Pending plans and one-time consultations appear above the composer in the main conversation and member chats. Decide there, or choose **Later** and reopen the request when convenient. A new revision prompts again. The Team progress tab shows the same decision and lets you revoke an active plan. Declining an old request cannot revoke an approved plan.
+
+The leader also works on the hardest items. A member may set personal reminders, wait for a specific dependency or request collaboration. Only an approved plan can automate a handoff. High priority is a presentation hint. Waiting members end their turn. A sleeping CLI stays disabled until the user enables it. Independent clients retain manual board access.
+
+Read `system.guide` for the current version and examples. Use `plan.preview` then `plan.commit` with the token, `personal.put` or `personal.cancel` for personal arrangements, and `member.wait` to park. Calls use the existing team tool. Writes have an operation ID. Use `system.view` or `system.explain` to inspect readiness. Leaders route collaboration requests with `request.route`. A received card never grants permission or certifies a delivery.
+
+Quota estimates and start counts are separate. An exhausted window remains restricted until fresh evidence arrives. A review can use a specifically authorized alternate reviewer. The plan defaults to 12 starts overall, six per member, one personal resume per item and one start per rule with unknown quota. Low quota requires an explicit priority allowance. The task's own controls still apply.
+
+Pause prevents new work. Resuming the same task after revoking its plan does not restore automatic continuation. Check external effects before retrying anything marked uncertain, including a turn interrupted by a restart. Only select retry if the old attempt was never executed. Already completed handoffs are not replayed.
 
 ## Team leadership
 
@@ -60,7 +74,7 @@ Every change is one record appended to the conversation log (plugin event `plugi
 - **expected revision**: claim, start, block, unblock, deliver, review, update and close carry `expectRev`; a stale one is refused with `conflict` and the latest item, so the caller re-reads and resubmits. Nothing is rolled back.
 - **sequence**: the server assigns gapless sequence numbers under a per-team lock, appends the record, then answers. A caller hears "saved" only after the log has the record.
 - **cursor**: `changes {since}` returns the events after a cursor; when the log no longer reaches back it returns `reset: true` with a full snapshot. Reads can long-poll (`wait`, at most 30 s).
-- **receipts**: `saved` (platform has it) → `received` (the recipient itself read it; the browser receiving a push does not count) → `acknowledged` / `changes_requested` / `blocked` → `done`. A request update bumps its version and resets receipts to `saved`.
+- **Receipts** progress from `saved` to explicit `received`, then `acknowledged`, `changes_requested` or `blocked`, and finally `done`. A request update bumps its version and resets receipts to `saved`. Reads never acknowledge a request.
 
 Ordinary board updates and progress reads never launch a CLI. A user-approved consultation may notify an awake, idle managed recipient. Pausing blocks dispatch and resume does not replay pending requests. A paired independent client reads the question from its inbox. Pairing with report privileges gives a member access to project cards.
 

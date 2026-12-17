@@ -55,6 +55,10 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
     const awake = Array.isArray(state.awake) ? state.awake : CLI_IDS.filter(id => state.members?.[id]?.awake === true);
     const waitsForUser = card => (card.kind === 'task_delegation' || card.kind === 'cli_approval') && card.status === 'pending_auth';
     const pendingCards = (state.cards ?? []).filter(waitsForUser);
+    const system = state.team?.system;
+    const systemCount = Number(system?.status === 'pending') +
+      (system?.dispatches?.filter(d => d.stage === 'uncertain').length ?? 0);
+    const pendingCount = pendingCards.length + systemCount;
     const recentCards = (state.cards ?? []).filter(card => !waitsForUser(card)).slice(-5).reverse();
     const authRules = Object.values(state.authorizations ?? {});
 
@@ -141,6 +145,10 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
       h('button', { type: 'button', className: 'dpt-link', disabled: refreshing, onClick: () => { void refreshClis(); } },
         refreshing ? t('groupRefreshing') : t('projectRefresh'))),
     error ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, error) : null,
+    system && system.status !== 'none' ? h('button', { type: 'button', className:'dpt-btn', onClick: async () => {
+      setOpen(false);
+      await openTab(sessionId, node => node.textContent.trim() === t('teamTab'));
+    } }, 'Group System · ', t(systemCount && system.status !== 'pending' ? 'gs_unresolved' : 'gs_' + system.status), ' →') : null,
     localBlocked ? h('div', { className: 'dpt-dg-banner', role: 'status', 'data-dpt-group-remote-banner': '' }, localBlockText) : null,
     isPaused ? h('div', { className: 'dpt-dg-banner', role: 'status', 'data-dpt-group-paused-banner': '' },
       state.execution?.reason ? `${t('groupPausedNotice')} (${state.execution.reason})` : t('groupPausedNotice')) : null,
@@ -189,14 +197,14 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
         'aria-expanded': open,
         'aria-haspopup': 'dialog',
         'data-active': awake.length > 0 ? '' : undefined,
-        'data-pending': pendingCards.length > 0 ? '' : undefined,
+        'data-pending': pendingCount > 0 ? '' : undefined,
         title: t('groupTriggerHint'),
         onClick: () => setOpen(v => !v),
       },
       h(GroupIcon, null),
       h('span', null, t('groupTitle')),
       awake.length > 0 ? h('span', { className: 'dpt-dg-count' }, String(awake.length)) : null,
-      pendingCards.length > 0 ? h('span', { className: 'dpt-dg-alert-dot', 'aria-label': tf(t, 'groupPendingAuthTitle', { count: pendingCards.length }) }, String(pendingCards.length)) : null),
+      pendingCount > 0 ? h('span', { className: 'dpt-dg-alert-dot', 'aria-label': tf(t, 'groupPendingAuthTitle', { count: pendingCount }) }, String(pendingCount)) : null),
       popover && typeof document !== 'undefined' && typeof ReactDOM?.createPortal === 'function'
         ? ReactDOM.createPortal(popover, document.body)
         : popover);

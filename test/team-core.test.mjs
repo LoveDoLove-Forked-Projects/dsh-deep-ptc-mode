@@ -80,7 +80,7 @@ test('retries apply once, stale revisions are refused with the latest state, not
   assert.deepEqual(records.map(r => r.seq), records.map((_, i) => i + 1));
 });
 
-test('receipts: saved, then received only when the recipient itself reads; the browser never marks it (P06)', async () => {
+test('receipts: pure reads, then explicitly received by the recipient for this version (P06)', async () => {
   const h = await pairedTeam();
   const r = await h.w('x-beta', { op: 'request', kind: 'interface_change', to: ['x-alpha'], title: 'resume(rev)', diff: '1. resume(sessionId, rev)\n2. 409 on stale rev', version: 1, opId: 'r1' });
   assert.equal(r.ok, true);
@@ -88,9 +88,13 @@ test('receipts: saved, then received only when the recipient itself reads; the b
   await h.service.read(h.session, h.as('user'), { op: 'list' });
   assert.equal(h.service.stateOf(h.session).requests.R1.recipients['x-alpha'].state, 'saved', 'browser view is not a receipt');
   await h.service.read(h.session, h.as('x-alpha'), { op: 'list' });
+  assert.equal(h.service.stateOf(h.session).requests.R1.recipients['x-alpha'].state, 'saved');
+  assert.equal((await h.w('x-alpha', { op: 'receipt', requestId: 'R1', version: 0 })).error.code, 'conflict');
+  await h.w('x-alpha', { op: 'receipt', requestId: 'R1', version: 1 });
   assert.equal(h.service.stateOf(h.session).requests.R1.recipients['x-alpha'].state, 'received');
   // A new version needs a new signature.
-  await h.w('x-alpha', { op: 'respond', requestId: 'R1', state: 'acknowledged', opId: 'a1' });
+  assert.equal((await h.w('x-alpha', { op: 'respond', requestId: 'R1', state: 'acknowledged' })).error.code,'conflict');
+  await h.w('x-alpha', { op: 'respond', requestId: 'R1', version: 1, state: 'acknowledged', opId: 'a1' });
   const v2 = await h.w('x-beta', { op: 'request.update', requestId: 'R1', diff: '1. resume(sessionId, rev, via)', version: 2, opId: 'u1' });
   assert.equal(v2.ok, true);
   assert.equal(h.service.stateOf(h.session).requests.R1.recipients['x-alpha'].state, 'saved');

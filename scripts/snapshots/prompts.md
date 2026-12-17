@@ -723,7 +723,7 @@ Collaborate as a peer in Deep Group with locally awakened CLIs (codex, claude, a
     },
     "op": {
       "type": "string",
-      "description": "Team: overview (no receipt) | project.read | list | changes | get | item.create | item.update | item.close | claim | start | progress | block | unblock | request | request.update | respond | deliver | review | merge.record | trial.record | brief.publish | brief.withdraw. A selected leader uses leaderRev from overview for planning and taskVersion, title, body, minutes for temporary cards."
+      "description": "Team: overview, system.guide, system.view, system.explain, project.read, list, changes, get. See system.guide for plan.preview/commit, member.wait/ready, personal.put/cancel, item.create/update/close, claim, start, progress, block, unblock, request, request.route, respond, receipt, card.ack, deliver, review, merge.record, trial.record, brief.publish/withdraw. Only the user authorizes work."
     },
     "args": {
       "type": "object",
@@ -764,7 +764,7 @@ Collaborate as a peer in Deep Group with locally awakened CLIs (codex, claude, a
         "normal",
         "high"
       ],
-      "description": "high auto-wakes an idle CLI recipient."
+      "description": "Priority affects presentation, not execution."
     },
     "severity": {
       "type": "string",

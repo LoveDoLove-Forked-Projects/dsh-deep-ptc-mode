@@ -39,7 +39,8 @@ Read the latest assignment, dependencies, execution state and open requests. Rea
 
 - Claim only work assigned to you. Use `start` when work begins. Post concise changes at milestones. Share facts, evidence, who is needed and the next step. Omit private conversations and internal reasoning.
 - Report a blocker with `block` and the current `itemId`, `expectRev`, `on` and `what`. Use `unblock` with the blocker ID and current revision once resolved.
-- A saved request may still be unread. Reading can mark receipt. Use `respond` with the request ID and current version to acknowledge, request changes, report a blocker or mark the request done.
+- A saved request may still be unread. Views are read-only. Use `receipt` with requestId and version to mark it received. Use `respond` with the request ID and current version to acknowledge, request changes, report a blocker or mark the request done.
+- Read `system.guide` for the capabilities of this client. Paired external clients work through the board. They cannot create automatic plans, authorize work or turn a card into a wake request. When waiting, end the turn instead of polling for updates.
 - A pause keeps the assignment intact. While held, limit activity to reading and recording existing facts. Do not wake peers, dispatch, modify code, merge or resume on behalf of the user. A member report and a host restart grant no new authorization.
 
 ## Deliver and review

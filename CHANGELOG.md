@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.9 · 2026-12-17
+
+### Group System 团队协作
+
+- 负责人可按交付、验收、阻塞解除、卡片回执和期限安排工作。成员可以登记个人检查点和提醒。普通进度更新不会主动唤醒其他成员。感谢 #110 的建议。
+- 主对话和成员对话可以直接授权、拒绝或收起请求。广播按收件人记录回执，多个窗口同时操作时只有一个决定生效。
+- 调度前复查权限、暂停状态、额度和启动上限。支持预授权备用复核人、有限返工和重启核对。无法确认是否执行时不会盲目重发。
+- 改进卡片草稿隔离与长对话渲染，修复同一卡片跨入口重复提交的问题。已在 DSH 0.3.0-rc.3 独立 Web 宿主验证。
+
+普通版用于桌面和网页。终端版 2.9.9-tui 单独预发布，使用同版内核，不包含网页授权界面。
+
+### English
+
+Group System adds event-driven handoffs, personal checkpoints, independent reviews, bounded rework and quota-aware dispatch. Approve plans directly in chat. Broadcast receipts are per recipient. Uncertain work is held for reconciliation after restart. This release also improves card draft isolation and long-session rendering.
+
 ## 2.9.8 · 2026-12-16
 
 - **桌面通知点不开会话**　修复 DSH 0.3 桌面主页面 `dsh-app://app` 未通过本地页面判断、通知桥不连接的问题；只有带桌面主文档运行时能力的页面会订阅，远程浏览器不会跟随通知跳转。点击「去 DSH 处理」不再重复启动 DSH 或因多次聚焦闪动窗口，只对所属实例恢复、显示并聚焦一次。

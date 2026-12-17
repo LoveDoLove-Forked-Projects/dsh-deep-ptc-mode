@@ -1,0 +1,41 @@
+{
+  "schema": "gs.design/1",
+  "sessionId": "demo-main",
+  "teamId": "demo-team",
+  "contextEpoch": 4,
+  "taskVersion": 7,
+  "leader": "codex",
+  "leaderRev": 2,
+  "planRev": 3,
+  "quotaPolicy": {
+    "codex": { "whenLow": ["revise-core", "check-tests"] },
+    "claude": { "whenLow": ["review-core"] },
+    "dsh": { "whenLow": [] },
+    "antigravity": { "whenLow": [], "whenUnknown": { "resume:W2": 1 } }
+  },
+  "items": [
+    { "id": "W1", "title": "并发核心", "owner": "codex", "reviewers": ["claude"], "dependsOn": [] },
+    { "id": "W2", "title": "测试环境", "owner": "antigravity", "reviewers": ["claude"], "dependsOn": [] },
+    { "id": "W3", "title": "集成测试", "owner": "dsh", "reviewers": ["codex"], "dependsOn": ["W1", "W2"] }
+  ],
+  "rules": [
+    { "id": "review-core", "when": { "submitted": "W1" }, "action": { "review": "W1", "target": "claude" }, "fire": "perDelivery" },
+    { "id": "revise-core", "when": { "changesRequested": "W1" }, "action": { "revise": "W1", "target": "codex" }, "fire": "perDelivery", "loop": "core-fix" },
+    { "id": "review-env", "when": { "submitted": "W2" }, "action": { "review": "W2", "target": "claude" }, "fire": "perDelivery" },
+    { "id": "integrate", "when": { "all": [{ "accepted": "W1" }, { "accepted": "W2" }] }, "action": { "start": "W3", "target": "dsh" }, "fire": "once" },
+    { "id": "check-tests", "when": { "submitted": "W3" }, "action": { "review": "W3", "target": "codex" }, "fire": "perDelivery" }
+  ],
+  "loops": [{ "id": "core-fix", "item": "W1", "limit": 2, "onExhausted": "leaderDecision" }],
+  "briefs": [
+    {
+      "id": "B1", "rev": 1, "author": "codex", "leaderRev": 2, "taskVersion": 7,
+      "title": "复核并发重试", "body": "请额外检查并发重试是否重复扣款。",
+      "recipients": ["claude"], "item": "W1", "purpose": "review",
+      "delivery": "withWork", "receipt": "each", "createdAt": 1000, "expiresAt": 7201000
+    }
+  ],
+  "personal": [
+    { "id": "P1", "owner": "dsh", "when": { "all": [{ "accepted": "W1" }, { "accepted": "W2" }] }, "action": { "resumeSelf": "W3" }, "fire": "once" },
+    { "id": "P2", "owner": "codex", "when": { "accepted": "W3" }, "action": { "remindSelf": "核对主任务验收证据" }, "fire": "once" }
+  ]
+}

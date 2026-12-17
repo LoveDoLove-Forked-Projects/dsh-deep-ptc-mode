@@ -8,7 +8,6 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
   // Client-side live cache per sessionId, fed by both the session projection and SSE streams.
   const STORE = {
     bySession: new Map(),
-    drafts: new Map(),
     clis: [],
     clisLoaded: false,
     subs: new Set(),
@@ -23,16 +22,6 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
     },
     emitAwake() {
       for (const fn of this.awakeSubs) { try { fn(); } catch { /* ignore */ } }
-    },
-    getDraft(sessionId, member) {
-      if (!sessionId || !member) return '';
-      return this.drafts.get(`${sessionId}\u0000${member}`) ?? '';
-    },
-    setDraft(sessionId, member, text) {
-      if (!sessionId || !member) return;
-      const key = `${sessionId}\u0000${member}`;
-      if (text) this.drafts.set(key, text);
-      else this.drafts.delete(key);
     },
     setClis(list) {
       if (!Array.isArray(list)) return;
@@ -58,6 +47,7 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
       }
       const nextStreams = !sameEpoch ? (snapshot.streams ?? {}) : (snapshot.streams ?? prev?.streams ?? {});
       const next = { ...(prev ?? {}), ...snapshot, contextEpoch: nextEpoch >= 0 ? nextEpoch : 0, streams: nextStreams };
+      if (sameEpoch && prev?.team && next.team?.seq < prev.team.seq) next.team = prev.team;
       this.bySession.set(sessionId, next);
       const prevAwake = (this.awakeBySession.get(sessionId) ?? []).join(',');
       const nextAwake = Array.isArray(next.awake) ? next.awake : CLI_IDS.filter(id => next.members?.[id]?.awake === true);
@@ -65,6 +55,13 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
         this.awakeBySession.set(sessionId, nextAwake);
         this.emitAwake();
       }
+      this.emit();
+    },
+    acceptTeam(sessionId, team) {
+      if (!sessionId || team?.sessionId !== sessionId || !this.subscribers.has(sessionId)) return;
+      const prev = this.bySession.get(sessionId);
+      if (!prev || !Number.isSafeInteger(team.seq) || prev.team?.seq > team.seq) return;
+      this.bySession.set(sessionId,{...prev,team});
       this.emit();
     },
     setStream(sessionId, member, patch) {
@@ -78,6 +75,7 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
     },
     syncProjection(sessionId, proj) {
       if (!sessionId || !proj || typeof proj !== 'object') return;
+      if (proj.sessionId && proj.sessionId !== sessionId) return;
       const current = this.bySession.get(sessionId);
       const projEpoch = Number(proj.contextEpoch ?? 0);
       const curEpoch = Number(current?.contextEpoch ?? 0);
@@ -213,13 +211,17 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
 
   function useGroupState(sessionId, useProjection) {
     React.useSyncExternalStore(subscribeStore, readStoreVersion, readStoreVersion);
-    const proj = projectionValue(useProjection, 'deepPtcGroup');
+    const raw = projectionValue(useProjection, 'deepPtcGroup');
+    const proj = raw?.sessionId && raw.sessionId !== sessionId ? undefined : raw;
     React.useEffect(() => { if (sessionId && proj) STORE.syncProjection(sessionId, proj); }, [sessionId, proj]);
     React.useEffect(() => {
       if (!sessionId) return undefined;
+      const first = !STORE.subscribers.has(sessionId);
       const release = STORE.subscribeSession(sessionId);
-      void fetchState(sessionId).catch(() => {});
-      if (!STORE.clisLoaded) void fetchClis(false).catch(() => {});
+      if (first) {
+        void fetchState(sessionId).catch(() => {});
+        if (!STORE.clisLoaded) void fetchClis(false).catch(() => {});
+      }
       return release;
     }, [sessionId]);
     const live = sessionId ? STORE.bySession.get(sessionId) : undefined;

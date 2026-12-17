@@ -533,3 +533,49 @@ test('a successful waiting-dock submit stays locked while the ledger projection 
     assert.equal(field().props.disabled, true);
   } finally { await act(async () => dock.unmount()); }
 });
+
+test('a submitted revision locks chat and dock across remounts without locking another session', async () => {
+  const f = fixture();
+  const card = { id: 'same', kind: 'question', phase: 'open', title: 'Test',
+    questions: [{ id: 'q', type: 'text', prompt: 'Why?' }] };
+  const field = view => view.root.findByType('textarea').props;
+  const state = { ...stateOf([card]), sessionId: 'session-A' };
+  const useProjection = key => key === 'deepPtcCards' ? state : undefined;
+  let a = await render(f, [card], { useProjection });
+  let dock;
+  await act(async () => { dock = Renderer.create(React.createElement(f.dock.render, {
+    ...f.dock.slot.inject('session-A'), useProjection })); });
+  await act(async () => dock.root.findByProps({ className: 'dpt-wait-row' }).props.onClick());
+  await act(async () => field(a).onChange({ target: { value: 'A only' } }));
+  const stale = field(dock).onChange;
+  await act(async () => {
+    for (const view of [a, dock]) view.root.findByType('form').props.onSubmit({ preventDefault() {} });
+  });
+  assert.equal(f.calls.length, 1);
+  assert.equal(field(dock).disabled, true);
+  await act(async () => stale({ target: { value: 'late event' } }));
+  await act(async () => a.unmount());
+  a = await render(f, [card], { useProjection });
+  assert.equal(field(a).disabled, true);
+  assert.equal(field(a).value, '');
+  const b = await render(f, [card], f.live.slot.inject('session-B'));
+  assert.equal(field(b).disabled, false);
+  assert.equal(field(b).value, '');
+  const mixed = await render(f, [card], { ...f.live.slot.inject('session-B'), useProjection });
+  assert.equal(mixed.root.findAllByType('textarea').length, 0);
+  await act(async () => { a.unmount(); b.unmount(); mixed.unmount(); dock.unmount(); });
+});
+
+test('many chat anchors share one ledger scan per snapshot', async () => {
+  const f = fixture();
+  const state = stateOf(Array.from({ length: 150 }, (_, i) => ({
+    id: 'card-' + i, anchor: i + 1, phase: 'dismissed', title: 'Past' })));
+  let reads = 0;
+  const rows = state.versions;
+  Object.defineProperty(state, 'versions', { get() { reads++; return rows; } });
+  const views = [];
+  for (let i = 1; i <= 20; i++) views.push(await render(f, [], {
+    node: { data: { anchor: String(i) } }, useProjection: key => key === 'deepPtcCards' ? state : undefined }));
+  assert.ok(reads <= 4, 'ledger reads: ' + reads);
+  await act(async () => { for (const view of views) view.unmount(); });
+});

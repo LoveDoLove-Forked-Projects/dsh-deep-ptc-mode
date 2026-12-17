@@ -5,8 +5,9 @@
 // so one click is one request.
 
 import { createCardDrafts } from './card-drafts.js';
+import { createSystemPanel } from './group-system.js';
 
-export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, drafts = createCardDrafts({ React }) }) {
+export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, drafts = createCardDrafts({ React }), acceptTeam }) {
   const API_TEAM = '/deep-ptc/group/team';
   const FILTERS = ['all', 'mine', 'blocked', 'review'];
   const PHASE_TONE = { blocked: 'warn', changes_requested: 'warn', delivered: 'accent', accepted: 'ok', accepted_merged: 'ok', closed: 'muted', unclaimed: 'muted' };
@@ -14,6 +15,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
   async function postTeam(sessionId, body) {
     const response = await fetch(API_TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, sessionId }) });
     const data = await response.json().catch(() => ({ ok: false, error: { message: `HTTP ${response.status}` } }));
+    if (data.view) acceptTeam?.(sessionId,data.view);
     if (!response.ok || data.ok === false) {
       const error = new Error(data.error?.message ?? String(data.error ?? `HTTP ${response.status}`));
       error.code = data.error?.code;
@@ -34,6 +36,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
   }
 
   const nameOf = (team, id) => team?.members?.find(m => m.id === id)?.label || MEMBER_NAME[id] || id;
+  const { SystemPanel, ApprovalTray, DecisionButtons } = createSystemPanel({ React, h, tf, useRunner, opId, nameOf, drafts });
 
   function involvesUser(team, item) {
     // The user opens most items, so authorship alone does not make an item the user's business.
@@ -75,13 +78,18 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
     const [amount, setAmount] = React.useState('');
     const [unit, setUnit] = React.useState(row.id === 'dsh' ? 'CNY' : 'percent');
     const q = row.quota?.until > now ? row.quota : null;
+    const stop = row.quota?.restricted;
     const profile = team.ratings?.[row.id];
     const name = nameOf(team, row.id);
     const change = value => run('quota.set', { op: 'quota.set', member: row.id, value, unit });
     return h('div', { className: 'dpt-capacity' },
       h('div', null, h('b', null, name), ' · ', t(row.awake ? 'teamAwake' : 'teamAsleep'),
         h('div', { className: 'dpt-team-muted' }, profile?.score ? '★ ' + profile.score : t('teamUnrated'), ' · ', t('teamCost_' + (profile?.cost || 'unknown')))),
-      h('div', null, q ? (q.unit === 'CNY' ? '¥' + q.value.toFixed(2) : q.value + '%') + ' · ' + t('teamCap_' + q.level) : t('teamCapUnknown'),
+      h('div', null, stop ? h('span', { 'data-tone':'warn' }, t('gs_freeze'),
+        row.quota.retryAt > now ? ' ' + t('gs_at') + ' ' + new Date(row.quota.retryAt).toLocaleString() : null) :
+        q ? (q.unit === 'CNY' ? '¥' + q.value.toFixed(2) : q.value + '%') + ' · ' + t('teamCap_' + q.level) : t('teamCapUnknown'),
+        ...(q?.windows ?? []).filter(w => w.window).map(w => h('div', {key:w.window, className:'dpt-team-muted'},
+          w.window,' · ', w.value, '%', w.resetAt ? ' · ' + t('gs_at') + ' ' + new Date(w.resetAt).toLocaleString() : '')),
         q ? h('div', { className: 'dpt-team-muted' }, t('teamCapSource') + ' ' + (q.source === 'user' ? t('teamCapManual') : q.source) + ' · ' + new Date(q.at).toLocaleTimeString()) : null),
       h('form', { onSubmit: async event => {
         event.preventDefault();
@@ -99,8 +107,11 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
     const briefKey = drafts.key(sessionId, 'team-brief', team?.leaderRev, team?.task?.version);
     const [title, setTitle] = drafts.useField(briefKey, 'title', '');
     const [body, setBody] = drafts.useField(briefKey, 'body', '');
+    const [audience, setAudience] = drafts.useField(briefKey, 'audience', '');
+    const [briefItem, setBriefItem] = drafts.useField(briefKey, 'item', '');
+    const [sign, setSign] = drafts.useField(briefKey, 'sign', false);
     const [now, setNow] = React.useState(Date.now);
-    const cards = (team?.briefs ?? []).filter(b => b.expiresAt > now);
+    const cards = (team?.briefs ?? []).filter(b => b.expiresAt > now && (!member || !b.recipients || b.recipients.includes(member)));
     const expiry = Math.min(...cards.map(b => b.expiresAt), ...(team?.roster ?? []).map(m => m.quota?.until).filter(at => at > now));
     React.useEffect(() => {
       if (!Number.isFinite(expiry)) return;
@@ -121,12 +132,11 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
             ...choices.map(id => h('option', { key: id, value: id }, !id ? t('teamPeer') : id === 'user' ? t('teamSelf') : nameOf(team,id))))),
         h('span', { className: 'dpt-team-muted' }, member ? (ready ? '✓ v' + team.task.version : t('teamPlanning')) : t('teamLeadHint'))),
       !member || leader === member ? h('p', { className: 'dpt-team-muted' }, t('teamTaskGuide')) : null,
-      ...(team.help ?? []).filter(h => h.status === 'pending' && (!member || h.from === member)).map(request =>
+      ...(team.help ?? []).filter(h => h.status === 'pending' && !member).map(request =>
         h('article', { key: request.id, className: 'dpt-team-waiting' },
           h('strong', null, t('teamHelp'), ' · ', nameOf(team,request.from), ' → ', nameOf(team,request.to)),
           h('p', null, request.title), h('p', null, request.body),
-          ...[true,false].map(allow => h('button', { key: String(allow), type: 'button', disabled: !!busy || (allow && !ready),
-            onClick: () => send('help.decide', { id: request.id, allow }) }, t(allow ? 'teamAllowHelp' : 'teamRefuseHelp'))))),
+          h(DecisionButtons,{team,sessionId,help:request,t}))),
       !member && team.roster ? h('details', { className: 'dpt-capacities' },
         h('summary', null, t('teamCapacity'), ' · ', team.roster.filter(m => m.awake).map(m => nameOf(team,m.id)).join(', ')),
         h('p', { className: 'dpt-team-muted' }, t('teamCapHint')),
@@ -140,12 +150,26 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
         h('strong', null, t('teamBriefs')),
         ...cards.map(b => h('article', { key: b.id },
           h('b', null, b.title), h('small', null, ' · ' + nameOf(team, b.source.id) + ' · ' + t('teamBriefExpiry') + ' ' + new Date(b.expiresAt).toLocaleString()),
-          h('p', null, b.body), h('button', { disabled: !!busy, onClick: () => send('brief.withdraw', { id: b.id, expectRev: b.rev }) }, t('teamWithdraw')))),
+          h('p', null, b.body),
+          b.recipients ? h('div',{className:'dpt-team-muted'},[b.id,'v' + b.rev,b.item,
+            b.purpose && t('gs_' + b.purpose), t('gs_' + b.delivery),
+            b.recipients.map(id => nameOf(team,id) + (b.receipts?.[id] ? ' ✓' : '')).join(', '),
+            b.receipt === 'each' ? t('gs_signed') + ' ' + Object.keys(b.receipts ?? {}).length + '/' + b.recipients.length : ''].filter(Boolean).join(' · ')) : null,
+          h('button', { disabled: !!busy, onClick: () => send('brief.withdraw', { id: b.id, expectRev: b.rev }) }, t('teamWithdraw')))),
         !member && leader === 'user' && ready ? h('form', { onSubmit: async event => {
           event.preventDefault();
-          if (await send('brief.publish', { title, body, taskVersion: team.task.version })) drafts.clear(briefKey);
+          if (await send('brief.publish', { title, body, taskVersion: team.task.version,
+            ...(audience ? { recipients:[audience] } : {}), ...(briefItem ? {item:briefItem, delivery:'withWork'} : {}),
+            receipt:sign ? 'each' : 'none' })) drafts.clear(briefKey);
         } }, h('input', { value: title, required: true, maxLength: 100, placeholder: t('teamBriefTitle'), onChange: e => setTitle(e.target.value) }),
         h('textarea', { value: body, required: true, maxLength: 2400, placeholder: t('teamBriefBody'), onChange: e => setBody(e.target.value) }),
+        h('label',null,t('gs_member'),' ', h('select',{value:audience,onChange:e=>setAudience(e.target.value)},
+          h('option',{value:''},t('gs_everyone')),...(team.roster ?? []).filter(r => !r.id.startsWith('x-')).map(r =>
+            h('option',{key:r.id,value:r.id},nameOf(team,r.id))))),
+        h('label',null,t('gs_only'),' ',h('select',{value:briefItem,onChange:e=>setBriefItem(e.target.value)},
+          h('option',{value:''},t('gs_board')),...(team.items ?? []).filter(i => !i.closedAt && i.taskVersion === team.task.version)
+            .map(i => h('option',{key:i.id,value:i.id},i.id + ' ' + i.title)))),
+        h('label',null,h('input',{type:'checkbox',checked:sign,onChange:e=>setSign(e.target.checked)}), t('gs_needsAck')),
         h('button', { disabled: !!busy }, t('teamBriefPost'))) : null) : null);
   }
 
@@ -250,14 +274,14 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
     const delivery = item.deliveries?.at(-1);
     const reviewKey = drafts.key(sessionId, 'team-review', item.id, delivery?.id);
     const [note, setNote] = drafts.useField(reviewKey, 'note', '');
-    const outdated = !!item.taskVersion && team.task?.status === 'confirmed' && team.task.version !== item.taskVersion;
+    const outdated = team.task?.status === 'confirmed' && (item.staleInputs || !!item.taskVersion && team.task.version !== item.taskVersion);
     const canReview = delivery?.status === 'submitted' && !outdated;
     const events = (team.events ?? []).filter(e => e.itemId === item.id).slice(-20);
     const requests = (team.requests ?? []).filter(r => r.itemId === item.id);
     const review = async verdict => {
       if (await run(`review-${verdict}`, { op: 'review', itemId: item.id, expectRev: item.rev, deliveryId: delivery.id, commit: delivery.git?.commit, verdict, text: note, opId: opId('rv') })) drafts.clear(reviewKey);
     };
-    const phaseLabel = t(`teamPhase_${item.phase}`) || item.phase;
+    const phaseLabel = outdated ? t('gs_stale') : t(`teamPhase_${item.phase}`) || item.phase;
     return h('li', { className: 'dpt-team-item', 'data-phase': item.phase, 'data-open': open ? '' : undefined },
       h('button', { type: 'button', className: 'dpt-team-item-head', 'aria-expanded': open, onClick: onToggle },
         h('span', { className: 'dpt-team-id' }, item.id),
@@ -270,7 +294,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
       ...(item.children ?? []).map(c => h('div', { key: c.id, className: 'dpt-team-muted' },
         nameOf(team, c.parent), ' › ', c.id, ' · ', c.title, ' · ', c.finishedAt ? '✓ ' + c.summary : '…')),
       outdated ? h('button', { disabled: !!busy, onClick: () => run('rebind', { op: 'item.update', itemId: item.id,
-        expectRev: item.rev, taskVersion: team.task.version, opId: opId('rebind') }) }, t('teamRebind')) : null,
+        expectRev: item.rev, taskVersion: team.task.version, rebind:true, opId: opId('rebind') }) }, t('teamRebind')) : null,
       latest ? h('div', { className: 'dpt-team-latest' },
         latest.done ? h('div', null, h('b', null, t('teamDone')), ' ', latest.done) : null,
         latest.next ? h('div', null, h('b', null, t('teamNext')), ' ', latest.next) : null,
@@ -368,7 +392,8 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
     const { state } = useGroupState(sessionId, useProjection);
     let fallback;
     try { fallback = typeof useProjection === 'function' ? useProjection('deepPtcTeam') : undefined; } catch { fallback = undefined; }
-    const team = state?.team ?? (fallback && typeof fallback === 'object' ? fallback : null);
+    const candidate = state?.team ?? (fallback && typeof fallback === 'object' ? fallback : null);
+    const team = candidate?.sessionId && candidate.sessionId !== sessionId ? null : candidate;
     const [filter, setFilter] = React.useState('all');
     const [open, setOpen] = React.useState(() => new Set());
     if (!team) return h('div', { className: 'dpt-team dpt-team-empty' }, t('teamLoading'));
@@ -380,6 +405,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
     const toggle = id => setOpen(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
     return h('div', { className: 'dpt-team', 'data-dpt-team': '' },
       h(Leadership, { key: sessionId, team, sessionId, t }),
+      h(SystemPanel, { key: 'system-' + sessionId, team, sessionId, t }),
       h('div', { className: 'dpt-team-stats' },
         h(Stat, { label: t('teamStatItems'), value: counts.items ?? 0 }),
         h(Stat, { label: t('teamStatVersion'), value: version }),
@@ -403,5 +429,5 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
       h('div', { className: 'dpt-team-muted dpt-team-foot' }, tf(t, 'teamFoot', { seq: team.seq ?? 0 })));
   }
 
-  return { TeamProgressView, Leadership };
+  return { TeamProgressView, Leadership, ApprovalTray };
 }

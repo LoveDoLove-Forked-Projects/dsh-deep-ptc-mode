@@ -214,11 +214,11 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
 
   // @shared interaction/card-lifecycle
   // @client conversation-cards
-  const { ConversationCards, DecisionCard, waitingVersions, CardVersion } = createConversationCards({ lifecycle: createCardLifecycle(), React, h, tf, commandError, Boundary, useCardReceipts,
+  const { ConversationCards, DecisionCard, waitingVersions, useLedgerIndex, CardVersion } = createConversationCards({ lifecycle: createCardLifecycle(), React, h, tf, commandError, Boundary, useCardReceipts,
     useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, cardDrafts });
 
   // @client waiting-dock
-  const { WaitingDock } = createWaitingDock({ React, h, tf, commandError, projectionValue, useFeatures, waitingVersions, CardVersion, cardDrafts });
+  const { WaitingDock } = createWaitingDock({ React, h, tf, commandError, projectionValue, useFeatures, waitingVersions, useLedgerIndex, CardVersion, cardDrafts });
 
   // ---------------------------------------------------------------------------------------------
   // Settings switches for the two card features, and the 特点卡片 (project cards) view.
@@ -238,9 +238,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client group-store
   // @client group-cards
   // @client group-header
+  // @client group-system
   // @client team-view
   // @client group-ui
-  const { GROUP_COMMAND, CLI_IDS: GROUP_CLI_IDS, MEMBER_TAB_KEY: GROUP_TAB_KEY, GROUP_STORE, DeepGroupHeaderButton, GroupChatView, TeamProgressView } = createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab: openConversationTab, drafts: cardDrafts });
+  const { GROUP_COMMAND, CLI_IDS: GROUP_CLI_IDS, MEMBER_TAB_KEY: GROUP_TAB_KEY, GROUP_STORE, DeepGroupHeaderButton, GroupChatView, TeamProgressView, GroupApprovalDock } = createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab: openConversationTab, drafts: cardDrafts });
 
   // @client task-panel
   const { TASK_CONTROL_COMMAND_NAME, TaskDock, TaskControlBanner, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups, commandError, waitingVersions });
@@ -507,6 +508,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           [prefix + 'project']: event => event.data?.inlineNew !== false && event.data?.proposals?.length ? start(event.seq) : null,
           [prefix + 'project-proposal']: event => start(event.data?.anchor ?? event.seq),
         }, ProjectInline, sessionId => ({ sessionId, run: payload => runProjectCommand(child, sessionId, payload), reply: text => sendReply(child, sessionId, text) }));
+        child.slots.inject('conversation.input.dock', () => child.slots.register({
+          name: 'conversation.input.dock', id: 'deep-ptc-group-approval', order: 3, locale: 'deep-ptc',
+          inject: sessionId => ({ sessionId }),
+        }, props => h(Boundary,null,h(LocalizedSlot,{ ...props,form,component:GroupApprovalDock }))));
         // Cards that wait for the user, answerable here even when the chat did not draw them (#69).
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-waiting', order: 4, locale: 'deep-ptc',

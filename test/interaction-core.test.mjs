@@ -7,6 +7,7 @@ import { ANSWERED, LEDGER_EVENT, UNANSWERED, archivedReason, blankLedger, foldLe
 import { act, awaitingUser, ledgerRuntime, registerHandler } from '../lib/interaction/ledger.mjs';
 import { CARD_WAITS, installGate } from '../lib/interaction/gate.mjs';
 import { createOutbox } from '../lib/interaction/outbox.mjs';
+import { ownsOnlyRunningCard, runButton } from '../lib/interaction/card-execution.mjs';
 import { CARD_SOURCE, PROJECT_SOURCE, SYSTEM_SOURCE, isValidInteraction } from '../lib/interaction/sources.mjs';
 import { PARENT_SOURCE } from '../lib/interaction/parent-questions.mjs';
 
@@ -14,6 +15,33 @@ const session = { id: 's1', header: { agentPreset: 'deep-ptc' } };
 const display = { title: 'Results', note: '48 rows' };
 const buttons = { title: 'Apply?', note: 'Two fixes', actions: [{ id: 'go', label: 'Go', reply: true }] };
 const question = { kind: 'question', title: 'Which?', questions: [{ id: 'q', prompt: 'Which?', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }] };
+
+test('only one exact button invocation can advance its own running card; other cards and sessions still block', async () => {
+  const store = ledger();
+  const runtime = {store, sources:new Set()};
+  const agent = {session};
+  const exec = {agent,callId:'button',name:'pwsh',arguments:{command:'echo ok'}};
+  const {version} = await store.post(session,'one',buttons);
+  const match = (change = {}) => ownsOnlyRunningCard({...exec,...change},session,runtime);
+  const press = fn => runButton(agent,'button',version,'echo ok',fn);
+  assert.equal(await press(match),false,'open choice still needs a user');
+  await store.append(session,records.phase(version,'stopping'));
+  assert.equal(match(),false,'a concurrent caller cannot reuse these arguments');
+  await press(async()=>{
+    await Promise.resolve();
+    assert.equal(match({agent:{session}}),false);
+    assert.equal(match({callId:'different'}),false);
+    assert.equal(match({name:'write'}),false);
+    assert.equal(match({arguments:{command:'different'}}),false);
+    assert.equal(match(),true);
+    assert.equal(match(),false);
+  });
+  runtime.sources.add({waiting:()=>[{}]});
+  assert.equal(await press(match),false);
+  runtime.sources.clear();
+  await store.post(session,'two',question);
+  assert.equal(await press(match),false);
+});
 
 function ledger() {
   let state = blankLedger();

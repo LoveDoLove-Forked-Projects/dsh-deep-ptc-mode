@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-ptc-mode",
-  "version": "2.9.8",
+  "version": "2.9.9",
   "description": "Deep PTC for DeepSeek Harness · Confirm, pause and cancel tasks, verify results with evidence, explore interactive cards, and coordinate Deep Group agents. Native session panel, project rules, deep sleep, virtual DSH and 20 on-demand skills.",
   "type": "module",
   "keywords": [
@@ -129,7 +129,8 @@
     "test:tui": "node --import ./scripts/tui-local.mjs --test tui/test/*.test.mjs",
     "check:tui": "node tui/scripts/check-manifest.mjs",
     "smoke:group": "node scripts/smoke-deep-group.mjs",
-    "check:team-e2e": "node scripts/check-team-e2e.mjs"
+    "check:team-e2e": "node scripts/check-team-e2e.mjs",
+    "check:group-system": "node scripts/check-group-system.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-base": ">=0.3.0-rc.1",

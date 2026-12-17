@@ -64,12 +64,15 @@ async function groupDelivery() {
     outboxRuntime.notify = createOutbox({ awaiting: () => false }).notify;
     const payload = { kind: 'bug_report', title: 'Review notice', summary: 'example' };
     await manager.sendGroupCard(session, 'codex', { ...payload, to: 'dsh' });
+    assert.deepEqual(messages, [], 'a peer cannot wake DSH');
+    assert.equal(state.cards.at(-1).deliveries.dsh.state, 'recorded');
+    await manager.sendGroupCard(session, 'user', { ...payload, to: 'dsh' });
     await new Promise(resolve => setImmediate(resolve));
     assert.match(messages[0], /Review notice/);
     assert.deepEqual(state.cards.at(-1).deliveredTo, ['dsh']);
     const outbox = createOutbox({ awaiting: () => true });
     outboxRuntime.notify = outbox.notify;
-    const queued = await manager.sendGroupCard(session, 'codex', { ...payload, to: 'dsh' });
+    const queued = await manager.sendGroupCard(session, 'user', { ...payload, to: 'dsh' });
     assert.equal(queued.delivery.dsh, 'queued');
     assert.deepEqual(state.cards.at(-1).deliveredTo, []);
     assert.match(outbox.drain(session.id, true)[0].content[0].text, /Review notice/);

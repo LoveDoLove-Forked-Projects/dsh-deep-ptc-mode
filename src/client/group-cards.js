@@ -25,6 +25,7 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction, drafts
       approved: 'groupStatusApproved',
       rejected: 'groupStatusRejected',
       completed: 'groupStatusCompleted',
+      failed: 'groupDelivery_failed',
       cancelled: 'groupStatusCancelled',
       expired: 'groupStatusExpired',
     };
@@ -96,36 +97,39 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction, drafts
 
   // Reusable card widget for reminder, bug_report, handoff, question, task_delegation, and ui_card.
   function GroupCardItem({ card, sessionId, compact = false, onBusyError, t }) {
-    const [busy, setBusy] = React.useState(false);
-    const draftKey = drafts.key(sessionId, 'group-reply', card.id, card.createdAt);
+    const draftKey = drafts.key(sessionId, 'group-reply', card.epoch, card.id, card.seq ?? card.createdAt);
+    const busy = drafts.usePending(draftKey);
     const [replyOpen, setReplyOpen] = drafts.useField(draftKey, 'open', false);
     const [replyText, setReplyText] = drafts.useField(draftKey, 'text', '');
 
     async function decide(decision) {
-      setBusy(true);
+      if (!draftKey || !drafts.begin(draftKey)) return;
       try { await postAction(sessionId, { op: 'decide', cardId: card.id, decision }); }
-      catch (err) { onBusyError?.(String(err?.message ?? err)); }
-      finally { setBusy(false); }
+      catch (err) { drafts.release(draftKey); onBusyError?.(String(err?.message ?? err)); }
     }
 
     async function submitReply(status = 'acknowledged') {
       const text = replyText.trim();
-      if (!text) return;
-      setBusy(true);
+      if (!text || !draftKey || !drafts.begin(draftKey)) return;
       try {
-        await postAction(sessionId, { op: 'reply_card', cardId: card.id, from: 'user', text, status });
+        await postAction(sessionId, { op: 'reply_card', cardId: card.id, expectSeq: card.seq, from: 'user', text, status });
         drafts.clear(draftKey);
       } catch (err) { onBusyError?.(String(err?.message ?? err)); }
-      finally { setBusy(false); }
+      finally { drafts.release(draftKey); }
     }
 
     const approval = card.kind === 'cli_approval';
     const pendingAuth = (card.kind === 'task_delegation' || approval) && card.status === 'pending_auth';
-    const canReply = !compact && card.kind !== 'ui_card' && !approval && !pendingAuth && card.status !== 'rejected';
+    React.useEffect(() => {
+      if ((card.kind === 'task_delegation' || approval) && !pendingAuth) drafts.release(draftKey);
+    }, [draftKey, pendingAuth, approval, card.kind]);
+    const canReply = !compact && card.kind !== 'ui_card' && !approval && !pendingAuth && !['rejected','expired','cancelled'].includes(card.status);
     const deliveryEntries = card.deliveries && typeof card.deliveries === 'object' ? Object.entries(card.deliveries) : [];
 
     return h('article', { className: 'dpt-dg-card', 'data-kind': card.kind, 'data-tone': card.tone, 'data-compact': compact ? '' : undefined },
       h('header', { className: 'dpt-dg-card-head' },
+        card.to === 'all' && deliveryEntries.length ? h('span', { className:'dpt-team-muted' },
+          t('gs_signed'), ' ', Object.keys(card.receipts ?? {}).length, '/', deliveryEntries.length) : null,
         h('span', { className: 'dpt-dg-badge', 'data-tone': card.tone }, kindLabel(card.kind, t)),
         h('span', { className: 'dpt-dg-route' }, `${memberName(card.from, t)} → ${memberName(card.to, t)}`),
         h('span', { className: 'dpt-dg-status', 'data-status': card.status }, statusLabel(card.status, t))),
@@ -163,8 +167,8 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction, drafts
         h('button', { type: 'button', className: 'dpt-btn dpt-btn-danger', disabled: busy, onClick: () => { void decide('reject'); } }, t('groupReject'))) : null,
       canReply && !replyOpen ? h('div', { className: 'dpt-dg-actions' },
         h('button', { type: 'button', className: 'dpt-link', onClick: () => setReplyOpen(true) }, t('groupReplyCard'))) : null,
-      replyOpen ? h('div', { className: 'dpt-dg-reply-form' },
-        h('input', { className: 'dpt-dg-input', value: replyText, placeholder: t('groupReplyPlaceholder'),
+      canReply && replyOpen ? h('div', { className: 'dpt-dg-reply-form' },
+        h('input', { className: 'dpt-dg-input', disabled:busy, value: replyText, placeholder: t('groupReplyPlaceholder'),
           onChange: e => setReplyText(e.target.value),
           onKeyDown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submitReply('acknowledged'); } } }),
         h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary', disabled: busy || !replyText.trim(), onClick: () => { void submitReply('acknowledged'); } }, t('projectSend')),

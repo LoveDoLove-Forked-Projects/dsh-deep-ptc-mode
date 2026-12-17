@@ -263,7 +263,7 @@ test('running-host registry compositions override filesystem assumptions and are
  }finally{if(saved===undefined)delete process.env.DSH_DEEP_PTC_PRESET;else process.env.DSH_DEEP_PTC_PRESET=saved;}
 });
 
-for (const version of ['0.2.2-rc.1', '0.2.2-rc.5', '0.3.0-rc.1']) {
+for (const version of ['0.2.2-rc.1', '0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.3']) {
   test(`live declaration ${version} composes across platform settings`, () => {
     const result = check(fixtureUrl(`ptc-${version}.patch.yml`));
     assert.ok(result.environmentsChecked >= 10);

@@ -439,6 +439,7 @@ test('readExecution pause records incoming reports without auto-waking/dispatchi
   const { manager, session, state, steered } = makeManagerHarness({
     host: { sessionKind: () => 'main', workspace: () => ({ kind: 'local', cwd: 'D:/ws-a' }) },
     readExecution: () => execState,
+    team: { service: { authority: () => ({}), stateOf: () => ({ leader: 'dsh', leaderRev: 1 }) } },
     runnerFactory: (member, opts) => ({
       id: member,
       cwd: opts.cwd,
@@ -479,8 +480,8 @@ test('readExecution pause records incoming reports without auto-waking/dispatchi
       to: 'dsh', kind: 'bug_report', title: 'Found race', summary: 'details',
     });
     assert.equal(steered.length, 0, 'DSH must not be auto-woken while paused');
-    assert.equal(report.delivery.dsh, 'paused');
-    assert.equal(report.deliveries.dsh.state, 'queued');
+    assert.equal(report.delivery.dsh, 'recorded');
+    assert.equal(report.deliveries.dsh.state, 'recorded');
 
     // 3) Pre-authorized delegation to Claude: recorded as queued, NOT auto-dispatched!
     const del = await manager.delegateTask(session, 'dsh', { to: 'claude', title: 'Run fix', goals: ['Fix it'] });
@@ -508,19 +509,19 @@ test('readExecution pause records incoming reports without auto-waking/dispatchi
     // 6) Report arriving while waiting for user answer: recorded without auto-steering DSH
     execState = { state: 'waiting', reason: 'question card open' };
     const waitCard = await manager.sendGroupCard(session, 'claude', { to: 'dsh', kind: 'handoff', priority: 'high', title: 'Ready' });
-    assert.equal(waitCard.delivery.dsh, 'waiting');
-    assert.equal(waitCard.deliveries.dsh.state, 'queued');
+    assert.equal(waitCard.delivery.dsh, 'recorded');
+    assert.equal(waitCard.deliveries.dsh.state, 'recorded');
     assert.equal(steered.length, 0, 'waiting card must not be bypassed by report');
 
     // 7) Offline member receipt & real delivered/accepted/completed/failed transitions when ready
     execState = { state: 'ready', reason: '' };
     await manager.sleep(session, 'claude');
-    const offlineCard = await manager.sendGroupCard(session, 'dsh', { to: 'claude', kind: 'bug_report', title: 'Ping offline' });
+    const offlineCard = await manager.sendGroupCard(session, 'user', { to: 'claude', kind: 'bug_report', title: 'Ping offline' });
     assert.equal(offlineCard.delivery.claude, 'inactive');
     assert.equal(offlineCard.deliveries.claude.state, 'recorded');
 
     await manager.wake(session, 'claude');
-    const liveCard = await manager.sendGroupCard(session, 'dsh', { to: 'claude', kind: 'bug_report', title: 'Ping awake' });
+    const liveCard = await manager.sendGroupCard(session, 'user', { to: 'claude', kind: 'bug_report', title: 'Ping awake' });
     assert.equal(liveCard.delivery.claude, 'dispatched');
     await new Promise(resolve => setTimeout(resolve, 30));
     const settled = state().cards.find(c => c.id === liveCard.id);
@@ -554,6 +555,11 @@ test('readExecution pause records incoming reports without auto-waking/dispatchi
       }));
     });
     try {
+      assert.doesNotMatch(JSON.stringify(view.toJSON()), /Receipt Check/u, 'a stale A projection cannot populate B');
+      await act(async () => view.update(React.createElement(GroupChatView, {
+        member: 'claude', sessionId: session.id,
+        useProjection: key => key === 'deepPtcGroup' ? fakeState : undefined, t: key => key,
+      })));
       const json = JSON.stringify(view.toJSON());
       assert.match(json, /groupDelivery_recorded/u);
       assert.match(json, /groupDelivery_accepted/u);

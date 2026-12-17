@@ -102,8 +102,7 @@ test('foldGroup tracks awake members, inline inter-agent cards, authorizations, 
   assert.ok(state.authorizations[pairKey('claude', 'codex')]);
 
   const text = groupContextText(state);
-  assert.match(text, /Active peer CLIs: codex \(idle\), claude \(idle\)/u);
-  assert.match(text, /claude → codex/u);
+  assert.doesNotMatch(text, /Active peer CLIs:|claude → codex/u, 'other statuses and delegations are on demand');
   assert.match(text, /Race in SSE reconnect/u);
 
   apply(groupRecords.updateCard('gc-1', { status: 'completed', reply: { from: 'dsh', text: 'Fixed in commit abc' } }));
@@ -311,6 +310,36 @@ test('Antigravity runner streams text and resumes reported session id', async ()
   runner.stop();
 });
 
+test('Antigravity legacy messages produce text, never raw event JSON', async t => {
+  const runner = createAntigravityRunner({cli:{path:'/fake/agy',transport:'binary'},cwd:process.cwd(),
+    sessionId:'legacy',bridge:{url:'http://127.0.0.1:1',token:'test'},spawn() {
+      const child = fakeChildProcess();
+      setImmediate(() => {
+        child.stdout.write(JSON.stringify({ message:{ content:[{type:'text',text:'ready'}] }, internal:'hidden' }) + '\n');
+        child.emit('exit',0);
+      });
+      return child;
+    }});
+  t.after(() => runner.stop());
+  assert.equal((await runner.send('test')).text,'ready');
+});
+
+for (const create of [createClaudeRunner,createAntigravityRunner]) {
+  test(create.name + ' does not promote a failed turn with partial output to success', async t => {
+    const runner=create({cli:{path:'/fake/cli',transport:'binary'},cwd:process.cwd(),
+      sessionId:'error',bridge:{url:'http://127.0.0.1:1',token:'test'},spawn() {
+        const child=fakeChildProcess();
+        setImmediate(() => {
+          child.stdout.write(JSON.stringify({ type:'result', result:'partial reply', is_error:true }) + '\n');
+          child.emit('exit',0);
+        });
+        return child;
+      }});
+    t.after(() => runner.stop());
+    await assert.rejects(runner.send('test'));
+  });
+}
+
 test('Antigravity runner parses agy 1.5 stream-json (init / step_update.text_delta / result.response)', async () => {
   const runner = createAntigravityRunner({
     cli: { path: '/fake/agy', transport: 'binary' },
@@ -337,7 +366,7 @@ test('Antigravity runner parses agy 1.5 stream-json (init / step_update.text_del
 // 5. Manager: user-authorized delegation (once vs session auto-allow) & high-priority card auto-wake
 // ---------------------------------------------------------------------------------------------------
 
-test('group manager enforces delegation authorization (once vs session) and auto-wakes idle CLI on bug_report', async () => {
+test('only an explicit user report can wake a peer; Leader delegation honors once vs session', async () => {
   let state = blankGroup();
   let seq = 1;
   const session = { id: 'sess-main', cwd: process.cwd(), header: { agentPreset: 'deep-ptc', cwd: process.cwd() } };
@@ -354,6 +383,7 @@ test('group manager enforces delegation authorization (once vs session) and auto
   const manager = createGroupManager({
     ctx,
     store,
+    team: { service: { authority: () => ({}), stateOf: () => ({ leader: 'claude', leaderRev: 1 }) } },
     detect: () => [
       { id: 'codex', name: 'Codex', available: true, appOnly: false, path: '/fake/codex', transport: 'binary', source: 'path', note: '' },
       { id: 'claude', name: 'Claude Code', available: true, appOnly: false, path: '/fake/claude', transport: 'binary', source: 'path', note: '' },
@@ -383,11 +413,16 @@ test('group manager enforces delegation authorization (once vs session) and auto
     assert.equal(rem.autoWoke, false);
     assert.equal(cliInvocations.length, 0);
 
-    // 2. Bug report card (high priority): auto-wakes idle codex.
+    // 2. Priority cannot give an agent permission to start another.
     const bug = await manager.sendGroupCard(session, 'claude', {
       to: 'codex', kind: 'bug_report', title: 'Crash on null', severity: 'high', repro: 'Pass null',
     });
-    assert.equal(bug.autoWoke, true);
+    assert.equal(bug.autoWoke, false);
+    assert.equal(cliInvocations.length, 0);
+    const manual = await manager.sendGroupCard(session, 'user', {
+      to: 'codex', kind: 'bug_report', title: 'Crash on null', severity: 'high', repro: 'Pass null',
+    });
+    assert.equal(manual.autoWoke, true);
     await new Promise(r => setTimeout(r, 30));
     assert.equal(cliInvocations.length, 1);
     assert.equal(cliInvocations[0].member, 'codex');
