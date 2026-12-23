@@ -672,6 +672,14 @@ test('options route and GroupChatView expose bottom-left permission picker (defa
     });
 
     // Workspace badge shows bound main workspace
+    assert.equal(tree.root.findAll(n => !!n.props['data-dpt-mcp']).length,0);
+    for (const [mcpStatus, label] of [['starting','groupMcpStarting'],['ready','groupMcpSynced'],['denied','groupMcpDenied'],['failed','groupMcpFailed']]) {
+      await TestRenderer.act(async () => GROUP_STORE.setSnapshot('sess-ui', {
+        sessionId:'sess-ui', workspace:'D:\\code\\main-app', awake:['codex'],
+        members:{codex:{id:'codex',awake:true,status:'idle',mcpStatus}},threads:{codex:[]},cards:[],
+      }));
+      assert.equal(textOf(tree.root.findByProps({'data-dpt-mcp':mcpStatus})),label);
+    }
     const wsBadge = tree.root.findByProps({ 'data-dpt-group-workspace': 'D:\\code\\main-app' });
     assert.match(textOf(wsBadge), /main-app/u);
 
@@ -759,6 +767,8 @@ test('an incompatible Codex policy cannot silently select full access', () => {
     requirementsData: { requirements: { allowedApprovalPolicies: ['never'], allowedSandboxModes: ['danger-full-access'] } },
   });
   assert.equal(catalog.permissionBlocked, true);
+  assert.equal(catalog.allowOnRequest, false);
+  assert.equal(catalog.allowReadOnly, false);
   assert.equal(catalog.defaultPermission, '');
   assert.throws(() => resolveEffectiveSettings('codex', {}, catalog), /No compatible permission/);
 });

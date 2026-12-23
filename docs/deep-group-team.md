@@ -2,7 +2,13 @@
 
 [中文](deep-group-team.zh.md)
 
-For Deep PTC 2.9.9. Tested on an isolated DSH 0.3.0-rc.3 web profile.
+For Deep PTC 3.0.0. Tested on an isolated DSH 0.3.0-rc.4 web profile.
+
+## Proposing a task with a Codex leader
+
+Describe your goal and acceptance checks in Codex chat. During read-only planning the leader can read team information and submit a task card using the built-in team tool. After confirming the card, choose to continue that task to use your saved execution permissions. Ordinary discussions stay read-only.
+
+The chat header reflects MCP events from Codex. After a connection failure your next message reconnects without automatically resending the previous request. Check for a pending card first. If approval is denied, check the leader, task state and managed Codex policy. Silent and full-access team turns accept approval requests only for the built-in team tool.
 
 ## Group System
 

@@ -1104,14 +1104,21 @@ test('the side panel switches deep sleep mode on and off, and shows the running 
     assert.match(f.calls.at(-1)[1], /^\/deep-ptc-sleep \{"action":"on"\}$/u);
   });
   const running = { ...off, on: true, phase: 'running', objective: '把迁移做完', cards: [{ id: 'sleep-1-1', title: '目标', count: 2 }], answered: 1, rounds: 3 };
-  await withPanel(f, { sleep: running }, async view => {
+  for (const sleep of [running, { on: true, phase: 'idle', taskOpen: true }]) await withPanel(f, { sleep }, async view => {
     const section = view.root.findAll(node => typeof node.props?.className === 'string' && node.props.className.includes('dpt-side-sleep'))[0];
     const toggle = section.findAllByType('button').find(node => node.props.role === 'switch');
     assert.equal(toggle.props['aria-checked'], true, 'the switch stays on');
     const note = JSON.stringify(section.findAllByType('p').map(node => node.props.children));
-    assert.deepEqual(JSON.parse(note), ['sleepHintOff'], 'the description never changes with the run; progress stays out of the sidebar');
+    assert.deepEqual(JSON.parse(note), ['sleepLocked']);
+    assert.equal(toggle.props.disabled, true);
+    const before = f.calls.length;
     await act(async () => { toggle.props.onClick(); });
-    assert.match(f.calls.at(-1)[1], /^\/deep-ptc-sleep \{"action":"off"\}$/u, 'clicking an on switch turns it off');
+    assert.equal(f.calls.length, before);
+  });
+  for (const phase of ['idle', 'done']) await withPanel(f, { sleep: { on: true, phase } }, async view => {
+    const toggle = view.root.findByProps({ role: 'switch', 'aria-label': 'sleepSection' });
+    await act(async () => { toggle.props.onClick(); });
+    assert.match(f.calls.at(-1)[1], /^\/deep-ptc-sleep \{"action":"off"\}$/u);
   });
 });
 

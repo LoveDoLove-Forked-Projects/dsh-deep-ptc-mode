@@ -1,25 +1,28 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 2.9.9](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/2.9.9) · [Terminal 2.9.9-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/2.9.9-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 3.0.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.0) · [Terminal 3.0.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.0-tui)
 
 Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
 
+**3.0.0** lets Codex leaders propose tasks in read-only discussions. Choose to continue the confirmed task to use your saved execution permissions. Once the sleep card appears, finish the task or confirm cancellation before switching off deep sleep.
+
 **2.9.9 · [Group System](docs/deep-group-team.md#group-system)** adds event-driven handoffs, independent reviews, bounded rework and quota-aware scheduling. Approve plans directly in the conversation.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v2.9.9/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.0/tui/README.md)
 
 **New in 2.9.5** [Choose a team leader, rate members, approve consultations and share temporary cards](docs/deep-group-team.md). Set ratings and relative costs under Deep PTC settings → Deep Group, then appoint an awake member from chat or Team progress. The leader can work alone on simple tasks.
 
 **Fixed in 2.9.8** “Continue in DSH” on the Windows desktop notice now opens the right conversation and avoids repeated-focus flicker. Multi-question notices move between questions and submit normally, and settled card drafts are no longer restored.
 
-## Using 2.9.9
+## Using 3.0.0
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@2.9.9` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@2.9.9-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.0.0` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.0.0-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
 - **Explore results.** Consecutive display cards pair up on wide screens and stack on narrow ones. Switch tabs, scrub through scenarios, filter and sort tables locally. Submitting a decision sends a structured result to the model.
 - **Use the native session panel.** Choose the shell for new sessions, manage deep sleep and creative mode, open or stop virtual DSH, or set up project rules and their scope. The panel reuses host activity sections when available.
+- **Turn off deep sleep.** Once the sleep confirmation card appears, the session switch stays locked through pauses and revisions until the task finishes or you confirm cancellation. To exit early, select **Cancel task** in the task bar, confirm on the adjustment card, then turn the switch off.
 - **Manage skills.** Nine of the 20 bundled skills follow their features. Manage the other 11 individually, including the new on-demand guides for readable code and for code-driven video and 3D modeling.
 
 The TUI shares the task and card core and uses native terminal controls. The interactive displays, native session panel integration, task bar cancellation button and virtual DSH are desktop and web features.
@@ -682,13 +685,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 2.9.9 requirements above.
+For the supported Node and DSH versions see the 3.0.0 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@2.9.9" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.0" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-2.9.9.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.0.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.

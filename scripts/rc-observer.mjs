@@ -4,7 +4,12 @@ import { join } from 'node:path';
 import { ToolStep, ToolExecutionPipeline, executeToolBatch } from '@deepseek-ai/dsh-tools/pipeline';
 import { bindingsOf, executeBindings } from './tools/bindings.mjs';
 import { hostCapabilities } from './core/rc-host.mjs';
-import { ledgerRuntime } from './interaction/ledger.mjs';
+import { act, ledgerRuntime, waitingCards } from './interaction/ledger.mjs';
+import { records } from './tasks/task-state.mjs';
+import { sleepRuntime } from './sleep/sleep-context.mjs';
+import { SLEEP_EVENT, records as sleepRecords } from './sleep/sleep-state.mjs';
+import { sessionRecords } from './core/layer.mjs';
+import assert from 'node:assert/strict';
 import { taskRuntime } from './tasks/task-tool.mjs';
 import { groupRuntime } from './group/group-context.mjs';
 
@@ -69,6 +74,53 @@ export function observe(ctx) {
           facts.control = [paused, stale, stillHeld, resumed, !!task().hold];
           facts.skillSize = (await execute('skill', { name: 'deep-ptc-project-cards' })).content.length;
           facts.matches = (await execute('deep_ptc_tools', { action: 'search', query: 'task' })).total;
+          const session = agent.session;
+          const sleep = () => sleepRuntime.read(session);
+          const toggle = async (arg, expected) => {
+            const reply = await ctx.get('commands').execute(agent, '/deep-ptc-sleep ' + arg, [], signal);
+            assert.equal(reply.result.kind, expected, reply.result.text);
+            if (expected === 'error') assert.match(reply.result.text, /取消任务/u);
+          };
+          // Use the host ledger without steering a real model on a simulated click.
+          const answer = async (kind, decision) => {
+            const card = waitingCards(session).find(c => c.kind === kind);
+            assert.ok(card, kind);
+            const rawInput = JSON.stringify({ action:'answer', id:card.id, rev:card.rev, via:'dock', answers:{decision} });
+            const result = await act(ctx, { agent:{ session }, rawInput }, ledgerRuntime.store);
+            assert.equal(result.kind, 'success', result.text);
+          };
+          const items = [{id:'G1',section:'goal',text:'Test sleep'}, {id:'A1',section:'acceptance',text:'Check the lock'}];
+          for (const end of ['dropped', 'done']) {
+            await toggle('on', 'success');
+            await taskRuntime.api.append(session, records.confirm(items, 'new'));
+            await execute('task', { action:'sleep', summaryRows:[{label:'Goal', value:'Test sleep'}] });
+            await toggle('{"action":"off"}', 'error');
+            assert.ok(sleep().on && sleep().taskOpen);
+            assert.equal(await control('request-drop', task().rev), 'success');
+            await toggle('toggle', 'error');
+            await answer('task-adjust', end === 'dropped' ? 'apply' : 'reject');
+            if (end === 'done') {
+              await toggle('off', 'error');
+              // Recreate an old session with a sleep card and an off record written by 2.9.9.
+              const append = await sessionRecords();
+              await append(session, SLEEP_EVENT, sleepRecords.toggle(false, Date.now()));
+              assert.ok(!sleep().on && sleep().taskOpen);
+              await toggle('on', 'success');
+              await toggle('off', 'error');
+              await answer('sleep-confirm', 'start');
+              assert.equal(sleep().phase, 'running');
+              await toggle('off', 'error');
+              assert.equal(await control('pause', task().rev), 'success');
+              await toggle('{"on":false}', 'error');
+              await taskRuntime.api.append(session, records.release({rev:task().rev,via:'panel'}));
+              await execute('task', {action:'complete', verdicts:items.map(({id}) => ({id,pass:true,evidence:'Off was rejected'}))});
+            }
+            assert.equal(task().closed?.status, end);
+            assert.equal(waitingCards(session).length, 0);
+            await toggle('off', 'success');
+            assert.equal(sleep().on, false);
+          }
+          facts.sleepLock = true;
         }
       } catch (error) { facts.error = error.stack; }
       writeFileSync(path, JSON.stringify(facts));

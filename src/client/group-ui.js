@@ -169,6 +169,9 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     const isPaused = state.execution?.state === 'paused' || state.execution?.state === 'unavailable';
     const { catalog, loadingCatalog, reloadCatalog } = useMemberCatalog(sessionId, member, state.workspace, wsInfo);
     const memberState = state.members?.[member] ?? { id: member, awake: false, status: 'sleeping' };
+    const mcp = member === 'codex' ? memberState.mcpStatus : undefined;
+    const mcpLabel = { starting: 'groupMcpStarting', ready: 'groupMcpSynced', failed: 'groupMcpFailed',
+      denied: 'groupMcpDenied', callFailed: 'groupMcpCallFailed' }[mcp];
     const messages = Array.isArray(state.threads?.[member]) ? state.threads[member] : [];
     const cardsById = new Map((state.cards ?? []).map(c => [c.id, c]));
     const stream = state.streams?.[member];
@@ -417,7 +420,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
         h('div', { className: 'dpt-dg-chat-ident' },
           h('span', { className: 'dpt-agent-dot', 'data-state': running ? 'running' : memberState.status === 'error' ? 'failed' : 'completed' }),
           h('strong', null, MEMBER_NAME[member] ?? member),
-          h('span', { className: 'dpt-dg-pill' }, t('groupMcpSynced')),
+          mcpLabel ? h('span', { className: 'dpt-dg-pill', role: 'status', 'data-dpt-mcp': mcp }, t(mcpLabel)) : null,
           workspaceName
             ? h('span', {
               className: 'dpt-dg-ws-pill',
@@ -435,6 +438,9 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
 
       h(Leadership, { key: member + sessionId, team: state?.team, member, sessionId, t }),
       taskDock?.({ sessionId, useProjection, t }),
+      !running && (mcp === 'failed' || mcp === 'denied' || mcp === 'callFailed')
+        ? h('div', { className: 'dpt-dg-banner', role: 'status' },
+          t(mcp === 'failed' ? 'groupMcpReconnect' : mcp === 'denied' ? 'groupMcpDeniedHint' : 'groupMcpCallHint')) : null,
       localBlocked ? h('div', { className: 'dpt-dg-banner', role: 'status', 'data-dpt-group-remote-banner': '' },
         wsInfo.kind === 'remote' ? tf(t, 'groupRemoteBlocked', { host: wsInfo.host || 'remote' }) : (wsInfo.reason || t('groupWorkspaceUnknown'))) : null,
       isPaused ? h('div', { className: 'dpt-dg-banner', role: 'status', 'data-dpt-group-paused-banner': '' },

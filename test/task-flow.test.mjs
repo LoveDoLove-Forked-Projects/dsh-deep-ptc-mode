@@ -394,6 +394,31 @@ test('continuation stops for a waiting card, a pause, the cap, a running agent, 
 
 // ---- Deep sleep --------------------------------------------------------------------------------
 
+test('sleep lock follows the task across old off records, interrupts and revisions without granting a run', () => {
+  const body = { kind: SLEEP_CONFIRM, title: 'Start?', task: 1, rows: [{ label: 'Goal', value: 'Verify' }] };
+  const show = { type: LEDGER_EVENT, data: ledgerRecords.show(blankLedger(), 'sleep-1', body) };
+  const on = { type: SLEEP_EVENT, data: sleepRecords.toggle(true, 1) };
+  const legacyOff = { type: SLEEP_EVENT, data: sleepRecords.toggle(false, 2) };
+  const waiting = [on, show].reduce(foldSleep, blankSleep());
+  assert.ok(waiting.taskOpen);
+  assert.equal(waiting.phase, 'idle');
+  const old = foldSleep(waiting, legacyOff);
+  assert.equal(old.on, false, 'replaying an earlier off never grants permission');
+  const restored = foldSleep(old, on);
+  assert.ok(restored.on && restored.taskOpen);
+  assert.equal(runCap(restored), undefined);
+  const interrupted = foldSleep(restored, { type: 'user/message', data: { source: { kind: 'user' } } });
+  const revised = foldSleep(interrupted, { type: TASK_EVENT, data: records.confirm([], 'adjust') });
+  assert.ok(revised.taskOpen);
+  assert.equal(runCap(revised), undefined);
+  for (const status of ['done', 'dropped']) {
+    const ended = foldSleep(revised, { type: TASK_EVENT, data: records.close({ status }) });
+    assert.equal(ended.taskOpen, undefined);
+    assert.equal(ended.phase, 'done');
+    assert.equal(foldSleep(ended, show).taskOpen, true, 'next sleep task locks the switch again');
+  }
+});
+
 test('deep sleep: the switch, a run and its cap; the user\'s message voids a run and a closed task ends it', () => {
   let state = blankSleep();
   const fold = event => { state = foldSleep(state, event); };

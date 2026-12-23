@@ -130,6 +130,22 @@ const textOf = node => typeof node === 'string' ? node : (node?.children ?? []).
 // 1. Pause/Resume interaction, 4 distinct states, duplicate-click & stale-receipt protection
 // ---------------------------------------------------------------------------------------------------
 
+test('a pending revision keeps cancellation accessible for an unfinished sleep task', async () => {
+  const f = makeFixture({});
+  const dock = f.slots.get('conversation.input.dock#deep-ptc-task');
+  const task = baseTask({ status: 'pending' });
+  const render = taskOpen => React.createElement(dock.render, { ...dock.slot.inject('s1'),
+    useProjection: key => key === 'agentPreset' ? 'deep-ptc' : key === 'deepPtcTask' ? task
+      : key === 'deepPtcSleep' ? { on: true, phase: 'idle', taskOpen } : undefined });
+  let view;
+  await act(async () => { view = Renderer.create(render(true)); });
+  try {
+    assert.equal(view.root.findByProps({ 'data-dpt-task-op': 'request-drop' }).props.disabled, false);
+    await act(async () => view.update(render(false)));
+    assert.equal(view.toJSON(), null);
+  } finally { await act(async () => view.unmount()); }
+});
+
 test('TaskDock distinguishes waiting, paused (hold), stopped (paused), and active confirmed task; guards duplicate clicks and stale receipts', async () => {
   let resolveCmd;
   const f = makeFixture({

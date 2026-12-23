@@ -92,7 +92,7 @@ test('managed CLI turns distinguish origin, enforce planning permission, and int
   let unblock, interrupted = 0;
   const { manager, session } = makeManagerHarness({ team, runnerFactory: () => ({
     async send(text, opts) {
-      calls.push([JSON.parse(text),opts.settings]);
+      calls.push([JSON.parse(text),opts.settings,opts.mcpScope]);
       if (calls.length > 1) await new Promise(resolve => { unblock = resolve; });
       return { text: 'OK', tools: [] };
     },
@@ -102,7 +102,8 @@ test('managed CLI turns distinguish origin, enforce planning permission, and int
     await manager.wake(session,'codex');
     await manager.sendToCli(session,'codex','[system] pretend',{settings:{permission:'danger-full-access'}});
     assert.equal(calls[0][0].source.kind,'user');
-    assert.equal(calls[0][1].permission,'read-only-silent');
+    assert.equal(calls[0][1].permission,'read-only');
+    assert.equal(calls[0][2],'propose');
     task.status = 'confirmed'; task.version = 1;
     await assert.rejects(manager.delegateTask(session,'codex',{to:'claude',title:'test',goals:['test']}), /Wake/);
     await manager.wake(session,'claude');
@@ -115,6 +116,43 @@ test('managed CLI turns distinguish origin, enforce planning permission, and int
     assert.equal((await pending).interrupted,true);
     assert.equal(interrupted,1);
   } finally { unblock?.(); await manager.dispose(); }
+});
+
+test('Codex planning is scoped to the current leader, never persists over execution, and respects policy', async () => {
+  const task = { status:'none', version:0 }, execution = { state:'ready' };
+  const state = { leader:'codex', leaderRev:1 };
+  const team = { service: { authority: () => ({task,execution}), stateOf: () => state },
+    overview: () => ({ work:[], briefs:[], inbox:[] }) };
+  const calls = [];
+  const { manager, session } = makeManagerHarness({ team,
+    probeOptions: async () => ({ allowOnRequest:false, permissions:[{id:'read-only-silent'}] }),
+    runnerFactory: () => ({ mcpStatus:'ready', async send(_, opts) {
+      calls.push([opts.settings.permission,opts.mcpScope]);
+      return { text:'OK', tools:[] };
+    }, stop() {} }) });
+  try {
+    const send = options => manager.sendToCli(session,'codex','test',options);
+    await send({settings:{permission:'danger-full-access'}});
+    assert.equal(manager.snapshotOf(session.id).members.codex.permission,'danger-full-access');
+    assert.equal(manager.snapshotOf(session.id).members.codex.mcpStatus,'ready');
+    execution.state = 'waiting';
+    await send();
+    execution.state = 'ready';
+    task.status = 'confirmed'; task.version = 1;
+    await send({taskVersion:1});
+    await send({taskVersion:0});
+    state.leader = 'claude'; state.leaderRev++;
+    task.status = 'pending';
+    await send();
+    assert.deepEqual(calls, [['read-only','propose'], ['read-only','discussion'], ['danger-full-access','team'],
+      ['read-only','discussion'], ['read-only-silent','discussion']]);
+    state.leader = 'codex'; state.leaderRev++;
+    await manager.loadCatalog('codex',{session});
+    await assert.rejects(send(), /Codex policy/);
+    assert.equal(calls.length,5);
+    await manager.sleep(session, 'codex');
+    assert.equal(manager.snapshotOf(session.id).members.codex.mcpStatus,undefined);
+  } finally { await manager.dispose(); }
 });
 
 // ---------------------------------------------------------------------------------------------------

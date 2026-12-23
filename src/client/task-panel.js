@@ -27,7 +27,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
    * Derive explicit execution display state strictly from `deepPtcTask` and `deepPtcCards` projections.
    * Never infers wait or pause semantics from free text or chat messages.
    */
-  function describeTaskExecution(state, cardsState, features) {
+  function describeTaskExecution(state, cardsState, features, sleep) {
     const status = state?.status ?? 'none';
     const hasHold = Boolean(state?.hold && typeof state.hold === 'object');
     const holdReason = hasHold && typeof state.hold.reason === 'string' ? state.hold.reason.trim() : '';
@@ -39,6 +39,8 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     const isSide = state?.side === true || cardsState?.side === true;
     const needsReconfirm = status === 'was-confirmed';
     const inForce = status === 'confirmed' || status === 'was-confirmed';
+    // A revision draft hides the previous task, but its sleep lock still needs a cancellation path.
+    const canCancel = inForce || (status === 'pending' && !!state.current && !!sleep?.taskOpen);
     const rev = Number.isSafeInteger(state?.rev) ? state.rev : 0;
     const execKind = hasHold ? 'paused'
       : waitingCount > 0 ? 'waiting'
@@ -46,7 +48,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
       : status === 'confirmed' ? 'active'
       : 'none';
     return {
-      status, rev, hasHold, holdReason, holdSource, waitingCount, isStopped, isSubagent, isSide, needsReconfirm, inForce, execKind,
+      status, rev, hasHold, holdReason, holdSource, waitingCount, isStopped, isSubagent, isSide, needsReconfirm, inForce, canCancel, execKind,
     };
   }
 
@@ -133,7 +135,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
   function controlActionButton(props) {
     const { exec, pending, sendControl, canControl, t } = props;
     const control = pauseOrResume(props);
-    if (!canControl || !exec.inForce) return control;
+    if (!canControl || !exec.canCancel) return control;
     return h(React.Fragment, null, control, h('button', {
       type: 'button', className: 'dpt-btn', 'data-dpt-task-op': 'request-drop',
       disabled: Boolean(pending), onClick: () => { void sendControl('request-drop'); },
@@ -201,14 +203,14 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     const sleep = projectionValue(useProjection, 'deepPtcSleep');
     const features = useFeatures(form);
     const [open, setOpen] = React.useState(false);
-    const exec = describeTaskExecution(state, cardsState, features);
+    const exec = describeTaskExecution(state, cardsState, features, sleep);
     const canControl = !exec.isSubagent && !exec.isSide && Boolean(sessionId) && typeof runTaskControl === 'function';
     const { pending, error, sendControl } = useTaskControl({ sessionId, exec, runTaskControl, t });
 
     if (preset && preset !== 'deep-ptc') return null;
     if (exec.isSide) return null;
     const status = state?.status;
-    if (!features.effective('taskSystem') || (status !== 'confirmed' && status !== 'was-confirmed' && !exec.hasHold)) return null;
+    if (!features.effective('taskSystem') || (!exec.canCancel && !exec.hasHold)) return null;
     const items = exec.inForce ? liveItems(state) : [];
     const progress = checks(items);
     const running = sleep?.phase === 'running' && !exec.hasHold && !exec.isStopped;
@@ -254,12 +256,12 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     const state = projectionValue(useProjection, 'deepPtcTask');
     const cardsState = projectionValue(useProjection, 'deepPtcCards');
     const features = useFeatures(form);
-    const exec = describeTaskExecution(state, cardsState, features);
+    const exec = describeTaskExecution(state, cardsState, features, projectionValue(useProjection, 'deepPtcSleep'));
     const canControl = !exec.isSubagent && !exec.isSide && Boolean(sessionId) && typeof runTaskControl === 'function';
     const { pending, error, sendControl } = useTaskControl({ sessionId, exec, runTaskControl, t });
 
     if (preset !== 'deep-ptc' || !features.effective('taskSystem') || exec.isSide) return null;
-    if (!state || (!exec.inForce && !exec.hasHold && !exec.isStopped)) return null;
+    if (!state || (!exec.canCancel && !exec.hasHold && !exec.isStopped)) return null;
     const actionBtn = controlActionButton({ exec, pending, sendControl, canControl, t });
     const showWaitingAlso = exec.hasHold && exec.waitingCount > 0;
     const reason = reasonLine(exec, canControl, t);

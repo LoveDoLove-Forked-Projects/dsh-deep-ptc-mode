@@ -56,6 +56,22 @@ test('Codex MCP approvals: every server\'s tool calls are approved (2.8.7), othe
   assert.equal(codexElicitationResponse(undefined).action, 'decline');
 });
 
+test('planning only approves structured built-in team reads and leader proposals', () => {
+  const ask = (scope, op, serverName = 'deep_group', tool_name = 'deep_group_team') => codexElicitationResponse({
+    serverName, mode:'form', message:'Allow deep_group_team overview?',
+    _meta:{codex_approval_kind:'mcp_tool_call', tool_name, tool_params:{op}},
+  }, scope).action;
+  assert.equal(ask('propose','overview'), 'accept');
+  assert.equal(ask('propose','task.propose'), 'accept');
+  assert.equal(ask('discussion','task.propose'), 'decline');
+  for (const op of ['task.complete','item.create','start','plan.authorize',undefined]) assert.equal(ask('propose',op),'decline');
+  for (const scope of ['propose','discussion','team']) {
+    assert.equal(ask(scope,'overview','another_server'),'decline');
+    assert.equal(ask(scope,'overview','deep_group','deep_group_delegate_task'),'decline');
+    assert.equal(ask(scope,'overview','deep_group',''),'decline');
+  }
+});
+
 function fakeCodex(onTurn) {
   const child = new EventEmitter();
   child.stdin = new PassThrough();
@@ -64,7 +80,7 @@ function fakeCodex(onTurn) {
   child.exitCode = null;
   child.killed = false;
   child.kill = () => { child.killed = true; child.exitCode = 0; child.emit('exit', 0, 'SIGTERM'); };
-  const replies = [];
+  const replies = [], requests = [];
   const send = msg => child.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n');
   let buf = '';
   child.stdin.setEncoding('utf8');
@@ -76,14 +92,72 @@ function fakeCodex(onTurn) {
       buf = buf.slice(nl + 1);
       if (!line) continue;
       const msg = JSON.parse(line);
+      if (msg.method) requests.push(msg);
       if (msg.method === 'initialize') send({ id: msg.id, result: {} });
       else if (msg.method === 'thread/start') send({ id: msg.id, result: { thread: { id: 'thr-1' } } });
+      else if (msg.method === 'thread/resume') send({ id:msg.id, result:{thread:{id:'thr-1'},sandbox:{type:'readOnly'}} });
       else if (msg.method === 'turn/start') { send({ id: msg.id, result: { turn: { id: 'turn-1' } } }); onTurn(send); }
       else if (msg.method === undefined && msg.id !== undefined) { replies.push(msg); onTurn.reply?.(msg, send); }
     }
   });
-  return { child, replies };
+  return { child, replies, requests };
 }
+
+test('Codex keeps planning read-only, denies elevation, restores the approved sandbox and reports real MCP events', async () => {
+  const changes = [];
+  let approvalCount = 0;
+  const fake = fakeCodex(send => {
+    const params = {threadId:'thr-1',turnId:'turn-1',serverName:'deep_group',mode:'form',
+      _meta:{codex_approval_kind:'mcp_tool_call',tool_name:'deep_group_team',tool_params:{op:'overview'}}};
+    send({method:'mcpServer/startupStatus/updated',params:{name:'deep_group',status:'ready'}});
+    send({method:'mcpServer/startupStatus/updated',params:{name:'foreign',status:'failed'}});
+    send({id:4,method:'item/fileChange/requestApproval',params:{}});
+    send({id:5,method:'item/commandExecution/requestApproval',params:{}});
+    send({id:6,method:'item/permissions/requestApproval',params:{permissions:{network:{enabled:true}}}});
+    send({id:7,method:'mcpServer/elicitation/request',params:{...params,turnId:'old-turn'}});
+    send({id:8,method:'mcpServer/elicitation/request',params:{...params,serverName:'other'}});
+    send({id:9,method:'mcpServer/elicitation/request',params});
+    send({method:'item/completed',params:{item:{type:'mcpToolCall',server:'deep_group',status:'failed',error:{message:'approval denied'}}}});
+    send({method:'turn/completed',params:{turn:{id:'turn-1',status:'completed'}}});
+  });
+  const runner = createCodexRunner({cli:{path:'/fake/codex'},cwd:process.cwd(),sessionId:'s',
+    bridge:{url:'http://127.0.0.1:1',token:'test'},spawn:()=>fake.child,
+    requestApproval:()=>{approvalCount++;return 'once';}, onMcpStatus:s=>changes.push(s)});
+  try {
+    for (const [permission,mcpScope] of [['read-only','propose'],['danger-full-access','team'],['read-only','discussion'],['never','team']]) {
+      await runner.send('test',{settings:{permission},mcpScope});
+      assert.equal(runner.mcpStatus,'denied');
+      assert.deepEqual(fake.replies.slice(-6).map(r=>r.result.decision??r.result.action??r.result.permissions),
+        ['decline','decline',{},'decline','decline','accept']);
+    }
+    assert.equal(approvalCount,0);
+    assert.deepEqual(changes.slice(0,3),['starting','ready','denied']);
+    const turns = fake.requests.filter(r=>r.method==='turn/start').map(r=>r.params);
+    assert.ok(turns.every(t=>t.approvalPolicy==='on-request' && t.approvalsReviewer==='user'));
+    assert.deepEqual(turns.map(t=>t.sandboxPolicy.type),['readOnly','dangerFullAccess','readOnly','workspaceWrite']);
+  } finally { runner.stop(); }
+  assert.equal(runner.mcpStatus,'unknown');
+});
+
+test('a failed MCP start reconnects on the next turn without replaying the first', async () => {
+  const children = ['failed','ready'].map(status => fakeCodex(send => {
+    send({method:'mcpServer/startupStatus/updated',params:{name:'deep_group',status}});
+    send({method:'turn/completed',params:{turn:{id:'turn-1',status:'completed'}}});
+  }));
+  let count = 0;
+  const runner = createCodexRunner({cli:{path:'/fake/codex'},cwd:process.cwd(),sessionId:'s',
+    bridge:{url:'http://127.0.0.1:1',token:'test'},spawn:()=>children[count++].child});
+  try {
+    await runner.send('first request');
+    assert.equal(runner.mcpStatus,'failed');
+    await runner.send('second request');
+    assert.equal(runner.mcpStatus,'ready');
+    assert.equal(children[0].child.killed,true);
+    assert.equal(children[1].requests.find(r=>r.method==='thread/resume').params.threadId,'thr-1');
+    assert.deepEqual(children.map(c=>c.requests.filter(r=>r.method==='turn/start').length),[1,1]);
+    assert.doesNotMatch(children[1].requests.find(r=>r.method==='turn/start').params.input[0].text,/first request/);
+  } finally { runner.stop(); }
+});
 
 test('Codex runner answers the Deep Group tool approval and reports the MCP tool by name', async () => {
   const onTurn = send => {

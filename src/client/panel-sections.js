@@ -601,7 +601,8 @@ export function createPanelSections({ React, h, tf, commandCode, stripCode, comm
     const [busy, setBusy] = React.useState(false);
     const [message, setMessage] = React.useState();
     const on = state?.on === true;
-    const ready = typeof runSleep === 'function';
+    const locked = on && (state.taskOpen || state.phase === 'running');
+    const ready = typeof runSleep === 'function' && !locked;
     async function toggle(next) {
       if (!ready) return;
       setBusy(true);
@@ -618,13 +619,11 @@ export function createPanelSections({ React, h, tf, commandCode, stripCode, comm
         setBusy(false);
       }
     }
-    // The description stays the same whatever the phase: progress belongs to the conversation's own
-    // cards, not to the sidebar.
+    const hint = locked ? 'sleepLocked' : state?.taskOpen ? 'sleepRestore' : compact ? 'sleepNeedsConfirmation' : 'sleepHintOff';
     return h('section', { className: 'dpt-side-section dpt-side-sleep', 'aria-label': t('sleepSection'), 'data-on': on ? '' : undefined },
       h('div', { className: 'dpt-side-label' }, h('span', null, t('sleepSection')),
         h(SkillSwitch, { on, label: t('sleepSection'), disabled: busy || !ready, onChange: next => { void toggle(next); } })),
-      h('p', { className: 'dpt-side-note', title: compact ? t('sleepHintOff') : undefined },
-        t(compact ? (state?.phase === 'running' ? 'sleepRunning' : 'sleepNeedsConfirmation') : 'sleepHintOff')),
+      h('p', { className: 'dpt-side-note', title: compact ? t('sleepHintOff') : undefined }, t(hint)),
       message ? h('p', { className: 'dpt-side-note', role: 'alert', 'data-tone': 'error' }, message) : null);
   }
 
