@@ -43,7 +43,8 @@ export function apply(ctx, config = {}) {
   };
   const runtime = createRuntime(ctx);
   const disposers = [];
-  const commands = resolved.commands ? installCommands(ctx, resolved, runtime) : () => {};
+  // The command service may arrive after apply, independently of the panel services.
+  if (resolved.commands) ctx.inject(['commands'], child => child.effect(() => installCommands(child, resolved, runtime)));
   runtime.schedule();
 
   ctx.inject(UI_SERVICES, child => {
@@ -71,7 +72,6 @@ export function apply(ctx, config = {}) {
     for (const dispose of disposers.reverse()) {
       try { dispose(); } catch { /* one registration's teardown */ }
     }
-    commands();
     runtime.dispose();
   }, 'Deep PTC TUI: terminal surface');
 }

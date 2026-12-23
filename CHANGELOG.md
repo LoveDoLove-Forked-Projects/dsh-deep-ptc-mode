@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.1 · 2026-12-23
+
+- 修复 [#113](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/113)。部分桌面环境启动检测线程时会报错，导致 Deep Group 同时找不到 Codex、Claude Code 和 Antigravity。感谢 @JohnnyJosda 提供复现步骤和修复建议。
+- 自定义 CLI 路径支持完整文件名、安装目录及其 `bin` 子目录。界面分别提示检测失败、路径无效和未检测到。升级后请重启 DSH，再刷新 Deep Group。
+- 终端版 3.0.1-tui 等待命令服务就绪后注册六条命令，修复冷启动时 `/ptc`、`/ptc-pause` 等命令可能缺失的问题。
+- 更新 DSH 兼容性验证至 0.3.0-rc.5，运行要求不变。
+
 ## 3.0.0
 
 - 修复 [#112](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/112)。Codex 负责人可在只读阶段通过团队工具提卡。继续已确认的任务时恢复配置的执行权限，回到讨论时恢复只读。

@@ -7,8 +7,31 @@ import assert from 'node:assert/strict';
 import { composeView, KEYS, taskView } from '../lib/views.js';
 import { createRuntime } from '../lib/runtime.js';
 import { installCommands } from '../lib/commands.js';
+import { apply } from '../lib/index.js';
 import { statusMarkdown, taskMarkdown } from '../lib/panels.js';
 import { installStatus } from '../lib/status.js';
+
+test('late command service attaches once and disposes independently of panels', () => {
+  const registered = new Set();
+  const service = { register({ name }) { registered.add(name); return () => registered.delete(name); } };
+  let attach, dispose, detach;
+  const ctx = { get() {}, on() {}, effect(fn) { dispose = fn(); },
+    inject(names, fn) { if (names.includes('commands')) attach = fn; } };
+  apply(ctx);
+  try {
+    assert.equal(registered.size, 0);
+    for (let i = 0; i < 2; i++) {
+      attach({ get: name => name === 'commands' ? service : undefined, effect(fn) { detach = fn(); } });
+      assert.deepEqual([...registered], ['ptc', 'ptc-change', 'ptc-project', 'ptc-card', 'ptc-pause', 'ptc-resume']);
+      detach();
+      assert.equal(registered.size, 0);
+    }
+  } finally { dispose(); }
+  attach = undefined;
+  apply(ctx, { commands: false });
+  dispose();
+  assert.equal(attach, undefined);
+});
 
 function confirmedTask(overrides = {}) {
   return {

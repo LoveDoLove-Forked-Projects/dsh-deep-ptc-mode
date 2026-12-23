@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { spawnSync } from 'node:child_process';
+import { createGroupCatalog } from '../lib/group/group-catalog.mjs';
 import { detectCli, detectClis } from '../lib/group/cli-detect.mjs';
 import { augmentedPath } from '../lib/group/platform-probe.mjs';
 import { installGroupRoutes, GROUP_CLIS_PATH, GROUP_STATE_PATH } from '../lib/group/group-routes.mjs';
@@ -12,6 +14,66 @@ const winEnv = { LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local', APPDATA: 'C:\\Use
 // Cross-platform discovery: MSIX desktop Codex, registry/shell PATH, official agy dir, npm prefix,
 // explicit overrides, and the exception-free contract.
 // ---------------------------------------------------------------------------------------------------
+
+test('#113: an eval-bootstrapped host can load real file workers through the catalog', () => {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (/^DEEP_GROUP_.*_PATH$/iu.test(key)) delete env[key];
+  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', [
+    "import { detectClisAsync } from './lib/group/cli-detect-async.mjs';",
+    "import { createGroupCatalog } from './lib/group/group-catalog.mjs';",
+    "const customPaths = () => ({codex:process.execPath,claude:process.execPath,antigravity:process.execPath});",
+    "const catalog = createGroupCatalog({detect:detectClisAsync,customPaths,onChange(){}});",
+    "console.log(JSON.stringify((await catalog.loadClis()).map(r=>[r.id,r.source,r.path===process.execPath])));",
+  ].join('\n')], { cwd: new URL('../', import.meta.url), env, encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.equal(child.status, 0, child.error?.message || child.stderr);
+  assert.deepEqual(JSON.parse(child.stdout), ['codex','claude','antigravity'].map(id => [id,'config',true]));
+});
+
+test('custom CLI locations accept a quoted file, a folder and an installation root on different drives', () => {
+  const files = ['E:\\开发 工具\\Codex\\bin\\codex.exe', 'F:\\My Tools\\claude.cmd', 'G:\\agy\\custom.mjs'];
+  const rows = detectClis({ platform: 'win32', env: winEnv, home: 'C:\\Users\\u', probes: noProbes,
+    customPaths: { codex: '"E:\\开发 工具\\Codex"', claude: 'F:\\My Tools', antigravity: '"G:\\agy\\custom.mjs"' },
+    exists: p => files.includes(p) });
+  assert.deepEqual(rows.map(r => r.path), files);
+  assert.ok(rows.every(r => r.available && r.source === 'config'));
+  assert.equal(rows[2].transport, 'node-script');
+});
+
+test('PATH handles Unicode and stale overrides, ignoring relative entries and the Antigravity GUI', () => {
+  const files = ['codex.exe', 'C:\\Apps\\Antigravity.exe', 'E:\\命令 行\\codex.cmd', 'E:\\命令 行\\agy.exe'];
+  const rows = detectClis({ platform: 'win32', env: { Path: ';.;"E:\\命令 行"' }, home: 'C:\\u', probes: noProbes,
+    customPaths: { codex: 'D:\\old', claude: 'D:\\missing', antigravity: files[1] }, exists: p => files.includes(p) });
+  assert.equal(rows[0].path, files[2]);
+  assert.equal(rows[0].source, 'path');
+  assert.equal(rows[1].source, 'invalid-path');
+  assert.equal(rows[2].path, files[3]);
+});
+
+test('POSIX custom folders support home expansion, bin and explicit environment precedence', () => {
+  for (const platform of ['darwin','linux']) {
+    const files = ['/home/me/tools/bin/codex','/opt/other cli/claude','/custom/antigravity'];
+    const rows = detectClis({ platform, home: '/home/me', probes: noProbes, exists: p => files.includes(p),
+      env: { DEEP_GROUP_CLAUDE_PATH: '/opt/other cli' },
+      customPaths: { codex: '~/tools', claude: '/wrong', antigravity: '/custom' } });
+    assert.deepEqual(rows.map(r => r.path), files);
+    assert.equal(rows[1].source, 'env');
+  }
+});
+
+test('a worker failure after changing paths never reports the old executable or a missing installation', async () => {
+  let path = '/one', fail = false;
+  const catalog = createGroupCatalog({ customPaths: () => ({ codex: path }), onChange() {},
+    detect() { if (fail) throw Error('startup failure'); return [{ id: 'codex', path, available: true }]; } });
+  assert.equal((await catalog.cliRow('codex')).path, '/one');
+  path = '/two';
+  fail = true;
+  assert.deepEqual(catalog.listClis(), []);
+  const rows = await catalog.loadClis();
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every(r => !r.available && !r.path && r.source === 'probe-error' && r.note));
+  fail = false;
+  assert.equal((await catalog.loadClis(true))[0].path, '/two');
+});
 
 test('Windows: Codex desktop MSIX package is discovered even when not on PATH', () => {
   const msix = 'C:\\Program Files\\WindowsApps\\OpenAI.Codex_1.0_x64__abc\\app\\resources\\codex.exe';

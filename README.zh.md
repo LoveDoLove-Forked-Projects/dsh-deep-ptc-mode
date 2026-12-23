@@ -1,22 +1,24 @@
 # 深度 PTC 模式
 
-[English](README.md) · MIT · [桌面与网页 3.0.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.0) · [终端 3.0.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.0-tui)
+[English](README.md) · MIT · [桌面与网页 3.0.1](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.1) · [终端 3.0.1-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.1-tui)
 
 Deep PTC 在 DeepSeek Harness 官方 PTC 预设上增加任务确认、交互卡片和多代理协作。先核对目标、约束和验收条件，执行中可插话、暂停或取消，交付时逐项查看证据。Deep Group 支持与 Codex、Claude Code 和 Antigravity 协作。
+
+**3.0.1**　修复部分桌面环境中 Deep Group 找不到 Codex、Claude Code 或 Antigravity 的问题。自定义路径可以填写可执行文件或安装目录。升级后请重启 DSH，在 Deep Group 中刷新。
 
 **3.0.0**　Codex 负责人可以在只读讨论中提交任务卡。确认后，选择继续该任务才会使用已设定的执行权限。深睡确认卡出现后，须完成或确认取消任务才能关闭当前会话的深睡开关。
 
 **2.9.9 · [Group System](docs/deep-group-team.zh.md#group-system)**　负责人可设置交接条件、独立复核和返工上限。授权卡直接出现在对话输入框上方。成员等待依赖时无须定时查询进度。
 
-[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.0/tui/README.md)
+[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.1/tui/README.md)
 
 **2.9.5 新增** [负责人选择、成员评级、求助审批和临时团队卡](docs/deep-group-team.zh.md)。在「Deep PTC 设置 → Deep Group」填写评级和相对成本，再从成员对话或「团队进度」选择负责人。简单任务可以由负责人独立完成。
 
 **2.9.8 修复** Windows 桌面右下角通知「去 DSH 处理」会切到对应会话，并避免重复聚焦造成的窗口闪动；多题通知可正常前后翻页和提交。卡片草稿在跨端作答或提交成功后不会回填。
 
-## 3.0.0 使用指南
+## 3.0.1 使用指南
 
-**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@3.0.0`。终端安装 `dsh-deep-ptc-tui@3.0.0-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
+**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@3.0.1`。终端安装 `dsh-deep-ptc-tui@3.0.1-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
 
 - **确认与插话**　直接打字会把等待中的旧卡锁定为「未回复」。即使消息写着“选 B”，也要在重新发出的卡片上提交。旧卡和旧通知不能替新卡作答。
 - **暂停与取消**　任务条可展开查看进度和证据。暂停后由你恢复。点「取消任务」会显示调整卡，点「确认取消」才结束任务。已有改动保留，外部进程需另行停止。任务换版后，深度睡眠需要重新授权。
@@ -80,7 +82,7 @@ Deep Group 修复版，详见[更新日志](CHANGELOG.md)。
 Deep Group 探测与稳定性改造，完整说明见[更新日志](CHANGELOG.md)。
 
 - **跨平台 CLI 探测**：在 Windows 与 macOS/Linux 上可靠发现 Codex（含桌面版 MSIX 包）、Claude Code、Antigravity；Windows 注册表 PATH、macOS `path_helper`/登录 shell PATH 回退覆盖"GUI 宿主启动后才装的 CLI"，并补 agy 官方默认目录与自定义 npm prefix。
-- **自定义安装路径**：持久化配置 `groupCliPaths`（设置 → 深度 PTC → 基本）与 `DEEP_GROUP_<ID>_PATH` 环境变量优先于自动探测，任意安装位置都可用。
+- **自定义安装路径**。在「设置 → 深度 PTC → 基本 → Deep Group CLI 路径」分别填写 Codex、Claude Code 或 Antigravity 的可执行文件或安装目录，保存后刷新 Deep Group。比如 Codex 装在 `E:\开发工具\Codex\bin\codex.exe`，可以直接填 `E:\开发工具\Codex`。目录只查本层与 `bin` 下的对应命令，其他文件名请填完整路径。优先使用 `DEEP_GROUP_CODEX_PATH`、`DEEP_GROUP_CLAUDE_PATH`、`DEEP_GROUP_ANTIGRAVITY_PATH`，其次使用 `groupCliPaths`，未找到时自动探测。多版本共存时悬停查看实际命中的路径。
 - **故障隔离**：Deep Group 失败降级为"未检测到"，绝不抛进宿主或拖垮其他功能；探测无异常、缓存短 TTL。
 - **Antigravity runner 兼容 agy 1.5+**：修正 `--print`/无头标志与 stream-json 解析；Codex 与 Antigravity 经虚拟 DSH harness 驱动真实二进制端到端实测。
 - **验证**：Windows 上 521 项测试全部通过（新增 11 项），`npm run check` 与 `npm run check:tui` 通过；同步发布 **2.8.5-tui**。
@@ -685,15 +687,15 @@ Deep PTC 可以把其他插件提供的能力接进同一项任务：用 **DrawA
 
 ## 安装和升级
 
-运行环境请遵照本文开头的 3.0.0 版本要求。
+运行环境请遵照本文开头的 3.0.1 版本要求。
 
 本地目录或构建产物可通过插件管理器安装：
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.0" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.1" })
 // 也可从本地目录或安装包安装：
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.0.tgz"
+// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.1.tgz"
 ```
 
 GitHub 地址：`github:lishize20040802-rgb/dsh-deep-ptc-mode`。该地址安装远端实际内容；本地升级不会自动发布到 GitHub/npm。

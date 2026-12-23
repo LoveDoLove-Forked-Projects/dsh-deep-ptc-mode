@@ -1,5 +1,13 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.0.1 · 2026-12-23
+
+桌面与网页使用 `dsh-deep-ptc-mode@3.0.1`。终端使用 `dsh-deep-ptc-tui@3.0.1-tui`，它固定依赖 3.0.1 内核。支持 DSH 0.3.0-rc.1 起的 RC 版本，Node.js 要求为 `^24.22.3 || >=26.13.1`。本次使用 0.3.0-rc.5 验证。
+
+升级后请重启对应的 DSH 宿主。Deep Group 查找的是宿主所在机器上的程序。可填写可执行文件或安装目录，查找范围包括该目录和它的 `bin` 子目录。自动探测成功仅表示找到了程序，登录与模型权限由各客户端管理。
+
+Restart the host after upgrading. Deep Group checks for CLI programs on the host machine. Discovery does not verify account access. See the [test report](TEST_REPORT.md) for coverage.
+
 ## 2.9.5 · 2026-12-14
 
 延续 2.9.2 的 DSH 与 Node.js 要求。桌面和网页安装主包，终端安装固定依赖主包的 2.9.5-tui。升级前已配对的外部客户端需要先读取一次团队状态，才能被视为在线。建议更新外部客户端使用的成员技能及 MCP 接入文件。

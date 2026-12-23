@@ -1,22 +1,24 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 3.0.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.0) · [Terminal 3.0.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.0-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 3.0.1](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.1) · [Terminal 3.0.1-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.1-tui)
 
 Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
+
+**3.0.1** restores CLI discovery for Codex, Claude Code and Antigravity on affected desktop hosts. Custom paths now accept executables and installation folders. Restart DSH after upgrading and refresh Deep Group.
 
 **3.0.0** lets Codex leaders propose tasks in read-only discussions. Choose to continue the confirmed task to use your saved execution permissions. Once the sleep card appears, finish the task or confirm cancellation before switching off deep sleep.
 
 **2.9.9 · [Group System](docs/deep-group-team.md#group-system)** adds event-driven handoffs, independent reviews, bounded rework and quota-aware scheduling. Approve plans directly in the conversation.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.0/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.1/tui/README.md)
 
 **New in 2.9.5** [Choose a team leader, rate members, approve consultations and share temporary cards](docs/deep-group-team.md). Set ratings and relative costs under Deep PTC settings → Deep Group, then appoint an awake member from chat or Team progress. The leader can work alone on simple tasks.
 
 **Fixed in 2.9.8** “Continue in DSH” on the Windows desktop notice now opens the right conversation and avoids repeated-focus flicker. Multi-question notices move between questions and submit normally, and settled card drafts are no longer restored.
 
-## Using 3.0.0
+## Using 3.0.1
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.0.0` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.0.0-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.0.1` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.0.1-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
@@ -80,7 +82,7 @@ Deep Group fix release; see the [changelog](CHANGELOG.md) for details.
 Deep Group detection and reliability overhaul; see the [changelog](CHANGELOG.md) for the full list.
 
 - **Cross-platform CLI detection**: reliably finds Codex (including the desktop MSIX package), Claude Code, and Antigravity on Windows and macOS/Linux — registry PATH (Windows) and `path_helper`/login-shell PATH (macOS) fallbacks cover CLIs installed after the GUI host launched, plus the official `agy` default dir and custom npm prefix.
-- **Custom install paths**: a persisted `groupCliPaths` setting (Settings → Deep PTC → Basic) and the `DEEP_GROUP_<ID>_PATH` env var override auto-detection, so arbitrary install locations keep working.
+- **Custom install paths**. Under Settings → Deep PTC → Basic → Deep Group CLI paths, enter the executable or installation folder for each CLI and refresh Deep Group after saving. For example, `E:\Tools\Codex` covers `E:\Tools\Codex\bin\codex.exe`. Folder lookup checks only the folder and its `bin` child for known command names. For a renamed binary enter the full file path. The search checks `DEEP_GROUP_CODEX_PATH`, `DEEP_GROUP_CLAUDE_PATH` or `DEEP_GROUP_ANTIGRAVITY_PATH` first, then `groupCliPaths`, then automatic locations. Hover over a member to check the selected path.
 - **Fault isolation**: a Deep Group failure degrades to "not detected" and never throws into the host or takes other Deep PTC features down; detection is exception-free with a short cache TTL.
 - **Antigravity runner fixed for agy 1.5+**: correct `--print`/headless flags and stream-json parsing; Codex and Antigravity verified end-to-end through a virtual-DSH harness driving the real binaries.
 - **Verification**: 521 tests passed on Windows (11 new), `npm run check` and `npm run check:tui` passed; **2.8.5-tui** ships alongside.
@@ -685,13 +687,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 3.0.0 requirements above.
+For the supported Node and DSH versions see the 3.0.1 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.0" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.1" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.0.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.1.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.
