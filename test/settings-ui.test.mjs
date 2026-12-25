@@ -221,6 +221,28 @@ test('optional bundled skills are searchable by their translated summary and hav
   } finally { await act(async () => view.unmount()); }
 });
 
+test('skill retention is opt-in and only writes the profile preference (#115)', async () => {
+  const entries = new Map([['settings.section', []]]);
+  const fixture = setup('win32', 'zh', entries);
+  const [entry] = entries.get('settings.section');
+  let view;
+  await act(async () => { view = Renderer.create(React.createElement(entry.component, {})); });
+  try {
+    await act(async () => view.root.findByProps({ id: 'deep-ptc-settings-tab-skills' }).props.onClick());
+    const toggle = label => view.root.findByProps({ id: 'deep-ptc-settings-panel-skills' })
+      .findByProps({ role: 'switch', 'aria-label': label });
+    const zh = '自动保留全部已加载的 Skill';
+    const en = 'Automatically keep all loaded skills';
+    assert.equal(toggle(zh).props['aria-checked'], false);
+    await act(async () => toggle(zh).props.onClick());
+    await act(async () => fixture.setLocale('en'));
+    assert.equal(toggle(en).props['aria-checked'], true);
+    await act(async () => toggle(en).props.onClick());
+    assert.equal(toggle(en).props['aria-checked'], false);
+    assert.deepEqual(fixture.writes.map(({ ops }) => [ops[0].path[0], ops[0].value]), [['autoKeepSkills', true], ['autoKeepSkills', false]]);
+  } finally { await act(async () => view.unmount()); }
+});
+
 test('the skill manager lists skills and switches model visibility', async () => {
   const calls = [];
   const fetch = async (url, init = {}) => {

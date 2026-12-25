@@ -1,5 +1,13 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.0.2 · 2026-12-25
+
+桌面与网页使用 `dsh-deep-ptc-mode@3.0.2`。终端使用 `dsh-deep-ptc-tui@3.0.2-tui`，固定依赖 3.0.2 内核。运行要求仍为 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。
+
+升级后重启 DSH 并重新打开原会话，以便按新规则重建缓存。保留来源 ID 的普通分叉在未设置 `origin` 且 `delegationDepth` 明确为 0 时按主会话处理。仅记录来源 ID、缺少委派深度和来源类型的旧日志沿用原有限制。显式标记的子 Agent、侧栏会话和回退会话仍按各自类型处理。
+
+Restart DSH and reopen the affected session after upgrading. The new skill retention switch is available in desktop and web settings. It leaves task confirmation unchanged.
+
 ## 3.0.1 · 2026-12-23
 
 桌面与网页使用 `dsh-deep-ptc-mode@3.0.1`。终端使用 `dsh-deep-ptc-tui@3.0.1-tui`，它固定依赖 3.0.1 内核。支持 DSH 0.3.0-rc.1 起的 RC 版本，Node.js 要求为 `^24.22.3 || >=26.13.1`。本次使用 0.3.0-rc.5 验证。

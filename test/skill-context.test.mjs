@@ -44,6 +44,23 @@ test('with nobody to ask, every loaded skill stays and nothing is rewritten', as
   assert.deepEqual(t.get().skills.map(skill => [skill.name, skill.enabled, skill.seqs]), [['office', true, [2]]]);
 });
 
+test('auto-keep skips the card, wait and receipt while restoring loaded skills (#115)', async () => {
+  const t = setup({ rows: [row('office', [2], false), row('pdf', [3])], events: [result(2, 'office')] });
+  const skills = { pdf: { name: 'pdf', content: 'current PDF', invocation: { modelInvocable: true } } };
+  let auto = true;
+  const runtime = { ...t, store, autoKeepSkills: () => auto, presence: { connected: () => assert.fail('must skip the wait') } };
+  const input = { agent: t.agent, session: t.session };
+  await decideAtCompaction(ctx(skills), runtime, input);
+  assert.deepEqual(t.saved.map(state => state.decision), [null]);
+  assert.deepEqual(t.calls.map(call => call.data.source.kind), [SKILL_KEPT_KIND]);
+  assert.deepEqual(t.get().skills.map(skill => [skill.name, skill.enabled]), [['office', true], ['pdf', true]]);
+  t.session.surface.nodes.push(t.calls[0].seq);
+  auto = false;
+  runtime.presence = { connected: () => false };
+  await decideAtCompaction(ctx(skills), runtime, input);
+  assert.equal(t.saved[1].decision.open, true);
+});
+
 test('a released skill leaves a marker in place; a kept one stays untouched', async () => {
   const t = setup({ rows: [row('office', [2]), row('pdf', [3])], events: [result(2, 'office'), result(3, 'pdf')] });
   const presence = { connected: () => true, delivered: () => true };

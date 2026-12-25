@@ -76,7 +76,7 @@ test('per-conversation state stays in session projections; the profile config ho
   // not land here (deep creative mode did, #67). pluginLab and taskBrief stay only so older profiles still parse;
   // the feature tree switches (creativeMode … virtualDsh) are preferences (design decision 18).
   assert.deepEqual(Object.keys(Config.dict).sort(), [
-    'compactToolCatalog', 'conversationCards', 'creativeMode', 'deepGroup', 'deepSleep', 'disabledShellTools', 'environment', 'foregroundSeconds',
+    'autoKeepSkills', 'compactToolCatalog', 'conversationCards', 'creativeMode', 'deepGroup', 'deepSleep', 'disabledShellTools', 'environment', 'foregroundSeconds',
     'groupCliPaths', 'groupRatings', 'hostPlatform', 'mobileCards', 'noticeAnswers', 'notifyCardSound', 'notifyDone', 'notifyDoneSound', 'notifyHost', 'notifyPopup',
     'notifySound', 'notifyVolume', 'pluginLab', 'presetCompat', 'presetFallback', 'presetSupport', 'projectCards',
     'projectProposals', 'questionCards', 'shellChoices', 'shellExecutable', 'sounds', 'sshClient', 'sshHosts', 'surface', 'taskBrief',

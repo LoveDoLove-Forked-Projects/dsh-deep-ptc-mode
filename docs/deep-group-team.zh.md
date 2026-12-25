@@ -2,7 +2,7 @@
 
 [English](deep-group-team.md)
 
-适用于 Deep PTC 3.0.1。集成验证使用 DSH 0.3.0-rc.5 的独立 Web 配置。
+适用于 Deep PTC 3.0.2。集成验证使用 DSH 0.3.0-rc.5 的独立 Web 配置。
 
 ## Codex 负责人提交任务卡
 

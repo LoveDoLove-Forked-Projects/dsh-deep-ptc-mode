@@ -140,6 +140,8 @@ test('a subagent asks its parent on a question card; its step waits until the pa
     assert.match(notices[0].text, /^Your subagent «importer» \(/u, 'the notice names the child as the parent named it');
 
     const answer = answerToolDefinition(runtime);
+    agents.set('fork', { session: { id: 'fork', header: { parentSession: parent.id, delegationDepth: 0 } } });
+    await assert.rejects(answer.execute({ agent: 'fork', answers: {} }, { agent: agents.get(parent.id) }), /direct subagents/u);
     await assert.rejects(answer.execute({ agent: 'importer', answers: { dir: 'huge' } }, { agent: agents.get(parent.id) }), /not one of the options/u);
     const done = await answer.execute({ agent: 'importer', answers: { dir: 'full' }, note: 'The full set has the edge cases.' }, { agent: agents.get(parent.id) });
     assert.equal(done.card, asked.id);

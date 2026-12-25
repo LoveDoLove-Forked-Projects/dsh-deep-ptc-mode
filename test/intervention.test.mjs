@@ -68,6 +68,19 @@ test('words the subagent does not file are passed on by the end of its turn, and
   assert.match(h.parentSees(), /再加一条/u);
 });
 
+test('reports from a fork’s own subagent stop at the fork (#114)', async () => {
+  const h = await host();
+  Object.assign(h.parent.header, { parentSession: 'source', delegationDepth: 0 });
+  const seen = [];
+  const get = h.agents.get.bind(h.agents);
+  h.agents.get = id => { seen.push(id); return get(id); };
+  h.emit(typed('only for the fork'));
+  h.emit({ type: 'turn/end', seq: 9, data: {} });
+  await wait(5);
+  assert.match(h.parentSees(), /only for the fork/u);
+  assert.ok(!seen.includes('source'));
+});
+
 test('a card that waits for the user does not hold the user’s words back', async () => {
   const h = await host();
   h.emit(typed('先问我语言'));

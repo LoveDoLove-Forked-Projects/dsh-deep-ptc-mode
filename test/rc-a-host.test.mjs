@@ -6,6 +6,8 @@ import { supportsHost } from '../lib/core/rc-version.mjs';
 import { bindingOf, bindingsOf, rememberRoot } from '../lib/tools/bindings.mjs';
 import { lookupOf, usable } from '../lib/skill/skill-scope.mjs';
 import { isSubagentSession } from '../lib/core/session-kind.mjs';
+import { isMainDeepPtcSession } from '../lib/group/group-host.mjs';
+import { install as installTasks } from '../lib/tasks/task-context.mjs';
 
 test('RC-only compatibility is narrower than the host semver floor', () => {
   for (const v of ['0.3.0-rc.1','0.3.0-rc.12','1.0.0-rc.2']) assert.ok(supportsHost(v));
@@ -21,6 +23,27 @@ test('explicit origin wins over a parent; ambiguous historical sessions get no m
   assert.equal(sessionKind({ header: {} }), 'main');
   assert.equal(sessionKind({ header: { parentSession:'p' } }), 'unknown');
   assert.equal(sessionKind({ header: { origin:'future' } }), 'unknown');
+});
+
+test('ordinary forks have main access and no delegated flag, even with a source id (#114)', async () => {
+  const definitions = new Map();
+  const ctx = { effect() {}, sessionProjections: { register(def) { definitions.set(def.key, def); return {}; } } };
+  await installTasks(ctx, async () => () => {});
+  const task = definitions.get('deepPtcTask');
+  for (const [fields, kind, delegated] of [
+    [{ delegationDepth: 0 }, 'main', false],
+    [{ delegationDepth: 1 }, 'subagent', true],
+    [{ origin: 'subagent', delegationDepth: 0 }, 'subagent', true],
+    [{ origin: 'side', delegationDepth: 0 }, 'side', false],
+    [{ origin: 'rewind', delegationDepth: 0 }, 'rewind', false],
+    [{}, 'unknown', true],
+  ]) {
+    const session = { header: { parentSession: 'source', ...fields } };
+    assert.equal(sessionKind(session), kind);
+    assert.equal(isSubagentSession(session), delegated);
+    assert.equal(isMainDeepPtcSession(ctx, session, { sessionKind }, { isSubagentSession, isDeepPtcSession: () => true }), kind === 'main');
+    assert.equal(!!task.wire.view(task.init(session.header)).delegated, delegated);
+  }
 });
 
 test('current local directory, remote selection and lost projection never reuse header.cwd', async () => {

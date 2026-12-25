@@ -5507,17 +5507,17 @@
     {
       "key": "deepPtcBrief",
       "owner": "index",
-      "stateVersion": 9
+      "stateVersion": 10
     },
     {
       "key": "deepPtcCards",
       "owner": "index",
-      "stateVersion": 10
+      "stateVersion": 11
     },
     {
       "key": "deepPtcCreative",
       "owner": "creative-tool",
-      "stateVersion": 1
+      "stateVersion": 2
     },
     {
       "key": "deepPtcGroup",
@@ -5552,7 +5552,7 @@
     {
       "key": "deepPtcTask",
       "owner": "index",
-      "stateVersion": 3
+      "stateVersion": 4
     },
     {
       "key": "deepPtcTeam",
@@ -5947,6 +5947,8 @@
         "amendProposal": "修改提案",
         "appearance": "外观",
         "auto": "自动（Windows：PowerShell；macOS：Zsh；Linux：Bash）",
+        "autoKeepSkills": "自动保留全部已加载的 Skill",
+        "autoKeepSkillsHint": "从下次上下文压缩起，跳过 Skill 保留卡片。任务卡仍需你确认。",
         "bash": "原生 Bash（macOS / Linux）",
         "bashPath": "bash.exe 的绝对路径",
         "bashPathHint": "可填写 dsh-ops 随包的 Niubash。路径不可用时保留官方 Shell。受限模式请选 PowerShell。",
@@ -7053,6 +7055,8 @@
         "amendProposal": "Edit proposal",
         "appearance": "Appearance",
         "auto": "Automatic (Windows: PowerShell; macOS: Zsh; Linux: Bash)",
+        "autoKeepSkills": "Automatically keep all loaded skills",
+        "autoKeepSkillsHint": "Skip the skill selection card starting with the next context compaction. Task cards still require your confirmation.",
         "bash": "Native Bash (macOS / Linux)",
         "bashPath": "Absolute path to bash.exe",
         "bashPathHint": "You can use the Niubash bundled with dsh-ops. An unavailable path keeps the official shell. Choose PowerShell for confined work.",

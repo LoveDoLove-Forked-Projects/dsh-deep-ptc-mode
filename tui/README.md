@@ -4,14 +4,14 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 | 包 | 版本 | 面向 | 不含 |
 | --- | --- | --- | --- |
-| dsh-deep-ptc-mode | 3.0.1 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
-| dsh-deep-ptc-tui | 3.0.1-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
+| dsh-deep-ptc-mode | 3.0.2 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
+| dsh-deep-ptc-tui | 3.0.2-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
 
-两个版本每次同步发版：例如 3.0.1 与 3.0.1-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+两个版本每次同步发版：例如 3.0.2 与 3.0.2-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
 
-## 3.0.1-tui
+## 3.0.2-tui
 
-终端版固定使用 3.0.1 内核。修复启动时命令服务尚未就绪导致的命令缺失。现在服务就绪后会注册 `/ptc`、`/ptc-change`、`/ptc-project`、`/ptc-card`、`/ptc-pause` 和 `/ptc-resume`。升级后请重新启动 dsh-TUI。
+终端版固定使用 3.0.2 内核。修复部分普通分叉会话被当成子 Agent 导致项目卡提案受限的问题。升级后请重启 dsh-TUI。任务卡仍由用户确认。
 
 终端继续使用原生任务卡、对话框与面板。Deep Group 团队聊天和负责人设置使用桌面或网页界面。
 
@@ -43,7 +43,7 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 先安装 dsh-TUI，再把 TUI 包装进 dsh-tui profile：
 
-    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@3.0.1-tui
+    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@3.0.2-tui
 
 TUI 版依赖同版本的 dsh-deep-ptc-mode（共享内核），装 TUI 包时会一并安装主包作为依赖。**不要**再把普通版 dsh-deep-ptc-mode 作为单独的 bundle 装进同一个 profile：TUI 包的 patch 已经插入内核行，重复会出现同一个行 id。普通版只用于普通 DeepSeek Harness profile。
 

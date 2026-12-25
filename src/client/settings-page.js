@@ -110,9 +110,9 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
 
   // One switch row shared by the basic and cards modules. It owns its write and its error line, so a
   // rejected save never hides the rest of the panel.
-  function ToggleRow({ form, t, setting, labelKey, hintKey, on: shown, locked = false }) {
-    const stored = useFormValue(form, setting) !== false;
-    const on = shown ?? stored;
+  function ToggleRow({ form, t, setting, labelKey, hintKey, on: shown, locked = false, defaultOn = true }) {
+    const stored = useFormValue(form, setting);
+    const on = shown ?? stored ?? defaultOn;
     const [failed, setFailed] = React.useState(false);
     const writable = form?.getSnapshot?.()?.writable !== false && form !== undefined;
     async function set(value) {
@@ -463,7 +463,9 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
     return h('div', { className: 'dpt-settings' },
       h(SettingsTabs, { tab, onChange: setTab, t }),
       h(SettingsPanel, { id: 'basic', tab }, h(BasicSettings, { form, t })),
-      h(SettingsPanel, { id: 'skills', tab }, h(SkillsSettingsSection, { form, t })),
+      h(SettingsPanel, { id: 'skills', tab },
+        h(ToggleRow, { form, t, setting: 'autoKeepSkills', defaultOn: false, labelKey: 'autoKeepSkills', hintKey: 'autoKeepSkillsHint' }),
+        h(SkillsSettingsSection, { form, t })),
       h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })),
       h(SettingsPanel, { id: 'group', tab }, form ? h(React.Fragment, null, h(Ratings, { form, t }),
         h(GroupCliPathsSection, { form, t })) : h('p', null, t('readOnly'))));

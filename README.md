@@ -1,8 +1,10 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 3.0.1](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.1) · [Terminal 3.0.1-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.1-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 3.0.2](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.0.2) · [Terminal 3.0.2-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.0.2-tui)
 
 Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
+
+**3.0.2** restores the Project cards view and proposals in affected ordinary forks. Under Settings → Deep PTC → Skills, you can now turn on “Automatically keep all loaded skills”. It defaults to off. Task cards still require your confirmation. Restart DSH after upgrading.
 
 **3.0.1** restores CLI discovery for Codex, Claude Code and Antigravity on affected desktop hosts. Custom paths now accept executables and installation folders. Restart DSH after upgrading and refresh Deep Group.
 
@@ -10,15 +12,15 @@ Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation
 
 **2.9.9 · [Group System](docs/deep-group-team.md#group-system)** adds event-driven handoffs, independent reviews, bounded rework and quota-aware scheduling. Approve plans directly in the conversation.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.1/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.0.2/tui/README.md)
 
 **New in 2.9.5** [Choose a team leader, rate members, approve consultations and share temporary cards](docs/deep-group-team.md). Set ratings and relative costs under Deep PTC settings → Deep Group, then appoint an awake member from chat or Team progress. The leader can work alone on simple tasks.
 
 **Fixed in 2.9.8** “Continue in DSH” on the Windows desktop notice now opens the right conversation and avoids repeated-focus flicker. Multi-question notices move between questions and submit normally, and settled card drafts are no longer restored.
 
-## Using 3.0.1
+## Using 3.0.2
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.0.1` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.0.1-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.0.2` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.0.2-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
@@ -438,6 +440,8 @@ Install the plugin, choose an environment under **Settings → Deep PTC**, and s
 
 ## Skill context card (1.8.5)
 
+To skip the skill selection card, turn on **Settings → Deep PTC → Skills → Automatically keep all loaded skills**. This is off by default and applies from the next context compaction. Task cards still require your confirmation.
+
 > Since 2.7.5 the card appears above the input only when the context is compacted and takes effect on Confirm; a kept skill that the summary absorbed is added again in its latest version. The 1.8.5 design below, including the per-turn choice that applies on the next turn, no longer applies.
 
 A collapsible card in the chat transcript lists only the skills that are **still in context and not closed** — not the whole skill catalog. Each row shows the name, description and a switch, on by default; the card also offers **Keep all / Close all** and says how many skills leave after the next message. More than four rows fold behind “Show all”. Only the latest turn shows the card.
@@ -687,13 +691,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 3.0.1 requirements above.
+For the supported Node and DSH versions see the 3.0.2 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.1" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.0.2" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.1.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.0.2.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.

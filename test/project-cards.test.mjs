@@ -65,6 +65,21 @@ test('competing proposals stay independent, can rebase and require fresh approva
   assert.deepEqual(store.read(path).doc.cards[0].items.map(item => item.text), ['New A', 'New B']);
 });
 
+test('a zero-depth ordinary fork may propose project settings, a delegated session may not (#114)', async () => {
+  const { project, store } = workspace();
+  const host = fakeHost();
+  await install(host.ctx, host.records, { store });
+  const tool = projectToolDefinition();
+  const agent = depth => ({ session: { id: 's' + depth, header: { cwd: project, parentSession: 'source', delegationDepth: depth } } });
+  const propose = { action: 'propose', title: 'Runtime', items: ['Node'] };
+  await assert.rejects(tool.execute(propose, { agent: agent(1) }), /Follow the parent/u);
+  const fork = agent(0);
+  await tool.execute({ action: 'setup', status: 'guiding', summary: 'Which runtime?' }, { agent: fork });
+  const result = await tool.execute(propose, { agent: fork });
+  assert.equal(result.proposal, 'P1');
+  assert.equal(store.proposals(store.target(project)).length, 1);
+});
+
 test('another conversation sees project setup progress, pending drafts and user deferral', async () => {
   const { project, store } = workspace();
   const host = fakeHost();

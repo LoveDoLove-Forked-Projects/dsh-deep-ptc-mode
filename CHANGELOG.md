@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.2 · 2026-12-25
+
+- 修复 [#114](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/114)。普通分叉保留来源会话 ID、未标注来源类型且委派深度为 0 时，项目卡页面和提案功能恢复正常，Deep Group 将其识别为主会话。升级后请重启 DSH，再打开原会话。
+- 采纳 [#115](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/115) 的 Skill 保留建议。在「设置 → 深度 PTC → Skill 管理」开启「自动保留全部已加载的 Skill」，从下一次上下文压缩起跳过 Skill 保留卡片。开关默认关闭。即使任务卡只有一个确认选项，用户仍须亲自核对执行范围。
+- 感谢 @zhangluming1120 提供复现步骤和使用反馈，感谢 @zaofan-make 同步 QQBot 侧的修复。
+- 终端版 3.0.2-tui 同步更新会话分类逻辑。
+
 ## 3.0.1 · 2026-12-23
 
 - 修复 [#113](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/113)。部分桌面环境启动检测线程时会报错，导致 Deep Group 同时找不到 Codex、Claude Code 和 Antigravity。感谢 @JohnnyJosda 提供复现步骤和修复建议。
