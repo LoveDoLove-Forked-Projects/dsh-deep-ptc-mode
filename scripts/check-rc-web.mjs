@@ -55,8 +55,10 @@ try {
   };
   const url = await until(() => output.match(/http:\/\/(?:127\.0\.0\.1|localhost):\d+[^\s"'<>]*/u)?.[0], 480);
   const client = await connect(url);
+  const project = path.join(fs.realpathSync.native(test), 'project'), cwd = path.join(project, 'src');
+  fs.mkdirSync(cwd, { recursive: true });
   for (const agentPreset of ['deep-ptc', 'ptc']) {
-    const created = await client.call('session/create', { request: { agentPreset, cwd: test } }, AbortSignal.timeout(30000));
+    const created = await client.call('session/create', { request: { agentPreset, cwd } }, AbortSignal.timeout(30000));
     assert.equal(created.agentPreset, agentPreset);
     const file = path.join(home, agentPreset + '-facts.json');
     await until(() => fs.existsSync(file), 100);
@@ -69,6 +71,8 @@ try {
     if (agentPreset === 'ptc') continue;
     assert.equal(facts.timeline, process.argv.includes('--timeline'));
     assert.equal(facts.autoResume, process.argv.includes('--resume'));
+    assert.equal(facts.projectFile, path.join(project, 'PROJECT-CARDS.md'), 'project cards stay at the registered workspace');
+    assert.ok(facts.family?.includes(project), 'the workspace registry is readable');
     assert.deepEqual(facts.layers, [true, true, true]);
     assert.equal(facts.writeDenied, true, 'hold denies a closing verdict through the RC tool pipeline');
     assert.equal(facts.sleepLock, true, 'sleep stays on until cancellation or completion');

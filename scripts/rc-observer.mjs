@@ -1,6 +1,6 @@
 // Loaded only by check-rc-web in its throwaway copy of the profile. No model provider is contacted.
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { ToolStep, ToolExecutionPipeline, executeToolBatch } from '@deepseek-ai/dsh-tools/pipeline';
 import { bindingsOf, executeBindings } from './tools/bindings.mjs';
 import { hostCapabilities } from './core/rc-host.mjs';
@@ -12,6 +12,9 @@ import { sessionRecords } from './core/layer.mjs';
 import assert from 'node:assert/strict';
 import { taskRuntime } from './tasks/task-tool.mjs';
 import { groupRuntime } from './group/group-context.mjs';
+import { workspaceFamily } from './project/project-access.mjs';
+import { cardsPath } from './project/project-state.mjs';
+import { createProjectStore } from './project/project-store.mjs';
 
 export function observe(ctx) {
   ctx.on('agent/created', ({ agent }) => {
@@ -42,6 +45,11 @@ export function observe(ctx) {
           facts.autoResume = !!ctx.get('sessionAutoResume');
           facts.kind = hostCapabilities(ctx).sessionKind(agent.session);
           facts.workspace = hostCapabilities(ctx).workspace(agent.session).kind;
+          // The conversation runs in a subfolder; its cards belong to the workspace the host registered above it.
+          const project = dirname(agent.session.header.cwd);
+          await ctx.get('workspaceRegistry').create(project);
+          facts.projectFile = cardsPath(ctx, createProjectStore(), agent.session);
+          facts.family = workspaceFamily(ctx, project)?.nodes.map(node => node.path) ?? null;
           facts.layers = [!!ledgerRuntime.store, !!taskRuntime.api, !!groupRuntime.api];
           facts.missing = ['task', 'ask_user', 'ui_card', 'deep_ptc_tools', 'skill', 'deep_group']
             .filter(name => !facts.bindings.includes(name) || !sdk.includes(name));

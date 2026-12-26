@@ -1,5 +1,15 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.0.9 · 2026-12-26
+
+桌面与网页使用 `dsh-deep-ptc-mode@3.0.9`。终端使用 `dsh-deep-ptc-tui@3.0.9-tui`，固定依赖 3.0.9 内核。运行要求仍为 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。
+
+本版在 DSH 0.4.0-rc.1 宿主上验证。0.4.0 将工作区目录移到环境记录中，插件改为读取环境的主目录，并保留对 0.3.x 目录字段的读取。第三方工具的精简说明改由宿主自身的工具注册表生成。0.3.x 宿主未在本版重新实测。
+
+升级后请重启 DSH。仅刷新页面时，旧版模块可能仍在内存中，按需加载要到重启后才生效。
+
+Restart DSH after upgrading. This release was verified on DSH 0.4.0-rc.1. DSH 0.3.x remains in the supported range but was not retested on a live host for this release.
+
 ## 3.0.2 · 2026-12-25
 
 桌面与网页使用 `dsh-deep-ptc-mode@3.0.2`。终端使用 `dsh-deep-ptc-tui@3.0.2-tui`，固定依赖 3.0.2 内核。运行要求仍为 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。
