@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0 · 2026-12-26
+
+- 修复 [#117](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/117)。问题卡含有 `effect: "pause"` 选项时，桌面与网页端恢复正常显示，可以选择并提交。
+- 单张卡片渲染出错时只隐藏该卡片，同一会话的其他卡片继续显示。
+- 终端版 3.2.0-tui 同步内核，终端功能没有变化。
+
 ## 3.0.9 · 2026-12-26
 
 - 适配 DSH 0.4.0-rc.1（[#116](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/116)）。最低版本要求不变，仍支持 DSH 0.3.0-rc.1 起的 RC 版本。

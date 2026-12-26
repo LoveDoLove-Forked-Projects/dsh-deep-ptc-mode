@@ -2,7 +2,7 @@
 
 [中文](deep-group-team.zh.md)
 
-For Deep PTC 3.0.9. Tested on an isolated DSH 0.4.0-rc.1 web profile.
+For Deep PTC 3.2.0. Tested on an isolated DSH 0.4.0-rc.1 web profile.
 
 ## Proposing a task with a Codex leader
 

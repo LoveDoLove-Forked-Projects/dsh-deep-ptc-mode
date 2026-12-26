@@ -1,5 +1,13 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.2.0 · 2026-12-26
+
+桌面与网页使用 `dsh-deep-ptc-mode@3.2.0`。终端使用 `dsh-deep-ptc-tui@3.2.0-tui`，固定依赖 3.2.0 内核。运行要求与 3.0.9 相同，在 DSH 0.4.0-rc.1 宿主上验证。
+
+升级后重启 DSH 并刷新页面。之前因「选后暂停」选项无法显示的问题卡，只要仍未回答，会重新出现并可以作答。
+
+Requirements are unchanged from 3.0.9. Restart DSH and reload the page after upgrading. Unanswered cards that could not be shown before appear again.
+
 ## 3.0.9 · 2026-12-26
 
 桌面与网页使用 `dsh-deep-ptc-mode@3.0.9`。终端使用 `dsh-deep-ptc-tui@3.0.9-tui`，固定依赖 3.0.9 内核。运行要求仍为 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。

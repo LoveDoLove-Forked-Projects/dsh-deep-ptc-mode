@@ -254,6 +254,43 @@ test('a question card collects every answer and sends it as one command', async 
   } finally { await act(async () => answered.unmount()); }
 });
 
+test('an option that pauses renders its mark in the chat and in the dock, and can be sent (#117)', async () => {
+  const f = fixture();
+  for (const type of ['single', 'multi']) {
+    const question = { id: 'start-' + type, kind: 'question', title: '开始吗', phase: 'open', questions: [
+      { id: 'q', prompt: '现在开始？', type, options: [{ value: 'now', label: '现在开始' }, { value: 'later', label: '稍后', effect: 'pause' }] }] };
+    const after = { id: 'next', kind: 'question', title: '下一张卡', phase: 'open', questions: [{ id: 'n', prompt: '名字', type: 'text' }] };
+    const view = await render(f, [question, after]);
+    try {
+      assert.deepEqual(view.root.findAll(node => node.props?.['data-effect'] === 'pause').map(node => node.props.children), ['cardEffectPause']);
+      assert.match(JSON.stringify(view.toJSON()), /下一张卡/u, 'cards after it are shown too');
+      const role = type === 'multi' ? 'checkbox' : 'radio';
+      await act(async () => view.root.findAll(node => node.props?.role === role)[1].props.onClick());
+      await act(async () => view.root.findAll(node => node.type === 'form')[0].props.onSubmit({ preventDefault() {} }));
+      const sent = JSON.parse(f.calls.at(-1)[1].slice('/deep-ptc-card-act '.length));
+      assert.deepEqual(sent.answers, { q: type === 'multi' ? ['later'] : 'later' });
+    } finally { await act(async () => view.unmount()); }
+    let dock;
+    await act(async () => { dock = Renderer.create(React.createElement(f.dock.render, { ...f.dock.slot.inject('session-A'),
+      useProjection: key => key === 'deepPtcCards' ? stateOf([question]) : undefined })); });
+    await act(async () => { for (const node of dock.root.findAll(item => item.type === 'button' && item.props['aria-expanded'] === false)) node.props.onClick(); });
+    try { assert.match(JSON.stringify(dock.toJSON()), /cardEffectPause/u); } finally { await act(async () => dock.unmount()); }
+  }
+});
+
+test('a card that cannot render hides only itself (#117)', async t => {
+  const f = fixture();
+  t.mock.method(console, 'error', () => {});
+  const broken = { id: 'broken', kind: 'question', title: '坏卡', phase: 'open', questions: [{ id: 'q', type: 'single', prompt: '缺少选项' }] };
+  const after = { id: 'next', kind: 'question', title: '下一张卡', phase: 'open', questions: [{ id: 'n', prompt: '名字', type: 'text' }] };
+  const view = await render(f, [broken, after]);
+  try {
+    const text = JSON.stringify(view.toJSON());
+    assert.match(text, /下一张卡/u);
+    assert.doesNotMatch(text, /坏卡/u);
+  } finally { await act(async () => view.unmount()); }
+});
+
 test('every option question offers 其他 and sends the written answer', async () => {
   const f = fixture();
   const question = { id: 'pick', kind: 'question', title: '选择方案', phase: 'open', questions: [
