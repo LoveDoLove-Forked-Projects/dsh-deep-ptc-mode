@@ -1,5 +1,11 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.5.0 · 2026-12-27
+
+桌面与网页端新增官方模型菜单接入、按会话的子代理授权及工作项审核。以 DSH 0.4.0-rc.1 为主要验证环境，使用 0.3.0-rc.5 回归兼容。子代理需要宿主启用可选模型及其允许列表。项目卡依赖 DSH 工作区身份，未绑定的会话不会按目录推断规则。使用前请阅读[使用与迁移指南](docs/model-workspace.zh.md)。
+
+Deep PTC 3.5.0 for desktop and web. The official picker can list native CLI channels. Native execution is restricted to Deep PTC. Use the DSH subagent allowlist before granting a narrower set for the current session. For long CLI conversations configure a separate DSH summarization model. Native CLI auto-review is disabled. Existing project card files remain available for migration and explicit export.
+
 ## 3.2.0 · 2026-12-26
 
 桌面与网页使用 `dsh-deep-ptc-mode@3.2.0`。终端使用 `dsh-deep-ptc-tui@3.2.0-tui`，固定依赖 3.2.0 内核。运行要求与 3.0.9 相同，在 DSH 0.4.0-rc.1 宿主上验证。

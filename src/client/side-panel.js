@@ -216,5 +216,5 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, useFeatures, ToolS
       section.node)));
   }
 
-  return { subagentRows, DeepPtcPanel };
+  return { subagentRows, DeepPtcPanel, openSubagent };
 }

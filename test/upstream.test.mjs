@@ -9,7 +9,7 @@ import { loadCreativePreset, loadOfficialPreset, OFFICIAL_PRESET_SPECIFIER, pars
 import { check, assertDerivation, assertPeerCoverage, requiredPeerPackages } from '../scripts/check.mjs';
 
 const fixtureUrl = name => new URL(`fixtures/${name}`, import.meta.url);
-const current = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.3.0-rc.1.patch.yml'), 'utf8'));
+const current = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.4.0-rc.1.patch.yml'), 'utf8'));
 const older = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.1-rc.3.patch.yml'), 'utf8'));
 const derive = (upstream, overrides = {}) => deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '', ...overrides }, 'win32');
 

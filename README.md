@@ -1,8 +1,10 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 3.2.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.2.0) · [Terminal 3.2.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.2.0-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 3.5.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.5.0) · [Terminal 3.5.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.5.0-tui)
 
 Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code and Antigravity.
+
+**3.5.0**  Choose a primary model in the official composer. Use Deep Group in the session panel to restrict delegation, review progress and verify deliveries. CLI channels require matching local installations and permission to hand off the conversation. Text-only CLI background calls are opt-in. See the [workspace and model guide in Chinese](docs/model-workspace.zh.md). Workspace rules follow the DSH workspace ID across folder and model changes. Restart DSH and reload the page after upgrading.
 
 **3.2.0** fixes question cards with a “Pauses” option, which failed to render and hid later cards in the same conversation. A card that fails to render no longer affects the others. Restart DSH and reload the page after upgrading.
 
@@ -16,20 +18,20 @@ Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation
 
 **2.9.9 · [Group System](docs/deep-group-team.md#group-system)** adds event-driven handoffs, independent reviews, bounded rework and quota-aware scheduling. Approve plans directly in the conversation.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.2.0/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.5.0/tui/README.md)
 
 **New in 2.9.5** [Choose a team leader, rate members, approve consultations and share temporary cards](docs/deep-group-team.md). Set ratings and relative costs under Deep PTC settings → Deep Group, then appoint an awake member from chat or Team progress. The leader can work alone on simple tasks.
 
 **Fixed in 2.9.8** “Continue in DSH” on the Windows desktop notice now opens the right conversation and avoids repeated-focus flicker. Multi-question notices move between questions and submit normally, and settled card drafts are no longer restored.
 
-## Using 3.2.0
+## Using 3.5.0
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` (this release is verified on `0.4.0-rc.1`) with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.2.0` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.2.0-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` (this release is verified on `0.4.0-rc.1`) with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.5.0` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.5.0-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
 - **Explore results.** Consecutive display cards pair up on wide screens and stack on narrow ones. Switch tabs, scrub through scenarios, filter and sort tables locally. Submitting a decision sends a structured result to the model.
-- **Use the native session panel.** Choose the shell for new sessions, manage deep sleep and creative mode, open or stop virtual DSH, or set up project rules and their scope. The panel reuses host activity sections when available.
+- **Use the native session panel.** Choose the shell for new sessions, manage deep sleep and creative mode, open or stop virtual DSH, or set up workspace rules and export Markdown. The panel reuses host activity sections when available.
 - **Turn off deep sleep.** Once the sleep confirmation card appears, the session switch stays locked through pauses and revisions until the task finishes or you confirm cancellation. To exit early, select **Cancel task** in the task bar, confirm on the adjustment card, then turn the switch off.
 - **Manage skills.** Nine of the 20 bundled skills follow their features. Manage the other 11 individually, including the new on-demand guides for readable code and for code-driven video and 3D modeling.
 
@@ -162,7 +164,7 @@ The core (cards, tasks, deep sleep, project cards, provenance) was rewritten fro
 
 Prompt modules now change by appending. The preset prompt, the prompts of enabled features, the deep sleep and deep creative mode prompts, project cards, the task brief, reminders and the skill catalog are never rewritten in place once they reach the conversation. The system prompt stays fixed between compactions. When a section is turned on, turned off or edited, a short change note is appended at the end: a line diff for small edits, the new full text for large ones. Each request extends the previous one, so the provider's prefix cache keeps hitting.
 
-Compaction rearranges everything once. The first request after a compaction starts a new cache series anyway, so that is when the plugin tidies up: the system prompt moves to its latest version, earlier module copies and change notes become one-line placeholders, one complete current state is appended, and the skill catalog keeps a single full list. The summarizer is told that these are restored after the compaction and need not be copied into the summary.
+Compaction rearranges everything once. The first request after a compaction starts a new cache series anyway, so that is when the plugin tidies up: the system prompt moves to its latest version, earlier module copies and change notes become one-line placeholders, one complete current state is appended, and the skill catalog keeps a single full list. DSH now owns the summary. Deep PTC synchronizes its own state and leaves user messages unchanged.
 
 Skills are kept or released at compaction instead of at the end of every turn. When a compaction starts, the skill card appears above the input with every skill kept; turn off the ones you no longer need and select Confirm. A kept skill that the summary absorbed is added again in its latest version. A released skill leaves a one-line marker, and the model can still read the copy it saw with `skill name=… ref=s…`. Every skill stays when no conversation view is open, during an unattended deep sleep run, when you send a message instead, or when the card does not appear within 15 seconds.
 
@@ -481,11 +483,11 @@ Two optional skills ship with the plugin. The model sees their names and summari
 
 On-demand skills include DSH operations, local web testing, frontend design, interface visual design, primary-source research, Office delivery, scientific figures, Windows and WSL, DSH plugin development, virtual DSH testing and tool evaluation. Frontend design, visual design, primary-source research, Office delivery and scientific figures include a working HTML form, a light/dark variables and components page, a source passage locator, an Excel/Word report generator, and a measurement-to-SVG and card generator. The skill loader supplies the directory containing their examples.
 
-## Project cards (1.9.9)
+## Workspace project cards
 
-The project's standing rules and records, kept in `PROJECT-CARDS.md` at the workspace root. Like AGENTS.md it lives in the workspace, and other AI tools read it as plain documentation. Each DSH workspace uses its own file at its root: a nested workspace neither inherits its parent's cards nor writes into them; only a host without a workspace registry searches upward.
+Settings and records belong to the DSH workspace ID. Directory changes and model switches preserve that identity. The legacy PROJECT-CARDS.md file stays in place after one-time migration. Use the project view to preview imports and export Markdown for sharing.
 
-- **Current file on each request**. Only Deep PTC conversations of the workspace whose root holds it include the current PROJECT-CARDS.md in the system prompt. User-approved settings take precedence among project documents. Earlier copies quoted in the conversation are historical. Standard, ptc and cordis conversations in the same workspace receive no project-card prompt, tool, command or side-panel page; ordinary file tools can still read the file.
+- **Automatic settings.** Every Deep PTC conversation in the same workspace uses the current approved rules. Child agents inherit the assignment workspace. An unbound session needs an explicit workspace. Folder nesting confers no access.
 - **Four kinds**:
   - **Setting cards** (R ids) are yours, grouped as stack and environment, code conventions, constraints, workflow, product and other. The model can only propose changes, which take effect once you approve them.
   - **Implemented features** (F): the model records verified behavior, its entry point and relevant checks. Before changing related code, it reads these entries and retests existing behavior affected by the change. Users can question records for the model to verify and correct.
@@ -493,7 +495,7 @@ The project's standing rules and records, kept in `PROJECT-CARDS.md` at the work
   - **Task records** (T ids) store archived work for on-demand lookup. Cancellation stays in conversation history.
 - **The Project cards view** sits next to Chat / Trajectory / Stats in Deep PTC sessions. It opens with this conversation's task and the workspace's past tasks. You can browse cards by group, edit and submit them, or tick a box to have the model polish your edit first (it comes back as a proposal for you to approve). You can also browse history and roll back, approve or reject proposals, and question the model's records. Each submit, approval and rollback sends the model a message.
 - **Getting started**: when project cards are enabled and a project has no setting cards, the model should initiate setup in its first visible reply with a specific question or grounded draft. Setup started in chat offers approval in that chat. Starting setup in the Project cards panel opens the main chat. Proposals from an existing setup guide also appear there. A reply steers its current task.
-- **Edit protection**. Submit, delete and rollback check the file version from when the edit began. On a conflict, the editor keeps the draft and offers to merge it with the current content. Writes preserve Markdown outside the managed lines. History and proposals live in `$DSH_HOME/storages/deep-ptc-project-cards.json`.
+- **Edit protection.** Submit, delete, rollback and import check identity and revision. A stale draft can be reviewed again. History, proposals and the document share an atomic record under $DSH_HOME/storages/deep-ptc-workspaces.
 - Under **Settings → Deep PTC → Cards** you can switch off conversation cards and project cards separately (both on by default).
 
 ## Task cards (the Deep task system since 2.8.2)
@@ -695,13 +697,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 3.2.0 requirements above.
+For the supported Node and DSH versions see the 3.5.0 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.2.0" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.5.0" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.2.0.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.5.0.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyUpdate, blankBrief, clauses, coverage, substantive } from '../lib/tasks/task-brief.mjs';
+import { install as installTask } from '../lib/tasks/task-context.mjs';
 import { asksWork } from '../lib/tasks/brief-work.mjs';
 import { acceptanceProgress } from '../lib/tasks/brief-progress.mjs';
 import { BRIEF_EVENT, briefView, cardAnswerText, foldBrief } from '../lib/tasks/brief-state.mjs';
@@ -105,6 +106,12 @@ function fakeHost({ failRegister = 0 } = {}) {
   out.modules = { onRebase: step => { out.rebase = step; return () => {}; } };
   return out;
 }
+
+test('a task card does not register a history rewrite after a host checkpoint', async () => {
+  const host = fakeHost();
+  await installTask(host.ctx, host.records, { modules: host.modules, main: () => true });
+  assert.equal(host.rebase, undefined);
+});
 
 test('a one-line task asks for work, while greetings and acknowledgements do not', () => {
   assert.equal(asksWork('好的谢谢'), false);

@@ -467,7 +467,9 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
         h(ToggleRow, { form, t, setting: 'autoKeepSkills', defaultOn: false, labelKey: 'autoKeepSkills', hintKey: 'autoKeepSkillsHint' }),
         h(SkillsSettingsSection, { form, t })),
       h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })),
-      h(SettingsPanel, { id: 'group', tab }, form ? h(React.Fragment, null, h(Ratings, { form, t }),
+      h(SettingsPanel, { id: 'group', tab }, form ? h(React.Fragment, null,
+        h(ToggleRow, { form, t, setting: 'nativeText', defaultOn: false, labelKey: 'nativeText', hintKey: 'nativeTextHint' }),
+        h(Ratings, { form, t }),
         h(GroupCliPathsSection, { form, t })) : h('p', null, t('readOnly'))));
   }
 

@@ -326,6 +326,86 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
       message ? h('p', { role: 'alert' }, message) : null);
   }
 
+  // A file selected by the user is sent as text, never as a host path. Inspect before committing.
+  function WorkspaceTransfer({ state, run, t }) {
+    const [selection, setSelection] = React.useState([]);
+    const [preview, setPreview] = React.useState();
+    const [busy, setBusy] = React.useState(false);
+    const [error, setError] = React.useState('');
+    const [confirm, setConfirm] = React.useState('');
+    const request = async (op, more = {}) => {
+      const result = projectOutcome(await run({ op, path: state.path, baseVersion: state.fileVersion, ...more }), t);
+      if (result.error) throw new Error(result.error);
+      return result.text;
+    };
+    const perform = async action => {
+      if (busy) return;
+      setBusy(true); setError('');
+      try { await action(); setConfirm(''); }
+      catch (e) { setError(e.message); }
+      finally { setBusy(false); }
+    };
+    const button = (label, action, disabled = false) => h('button', { type: 'button', className: 'dpt-cc-btn', disabled: busy || disabled,
+      onClick: () => { void perform(action); } }, t(label));
+    const guarded = (label, second, action) => confirm === label
+      ? h(React.Fragment, null, button(second, action), button('projectCancelTransfer', () => setConfirm('')))
+      : h('button', { type: 'button', className: 'dpt-cc-btn', disabled: busy, onClick: () => setConfirm(label) }, t(label));
+    const choices = (rows, multi) => rows.map(row => {
+      const value = row.token ?? row.id;
+      return h('div', { key: row.path ?? row.id },
+        h('label', null, h('input', { type: multi ? 'checkbox' : 'radio', checked: selection.includes(value),
+          disabled: busy || !value, onChange: e => setSelection(!multi ? [value] : e.target.checked ? [...selection, value] : selection.filter(v => v !== value)) }),
+        row.path ?? row.title + ' · ' + row.id.slice(-8)),
+        row.issue ? h('p', { role: 'alert' }, row.issue) : null,
+        row.proposals ? h('p', null, tf(t, 'projectPendingCount', { count: row.proposals })) : null,
+        row.setup ? h('p', null, t('projectSetup_' + row.setup)) : null,
+        ...(row.cards ?? []).map((card, i) => details(card, i)));
+    });
+    const details = (card, i) => h('details', { key: i }, h('summary', null, card.title + ' · ' + card.items.length),
+      card.before?.length ? h('div', null, t('projectWas'), h('ul', null, ...card.before.map((item, j) => h('li', { key: j }, item)))) : null,
+      h('div', null, t('projectIncoming'), h('ul', null, ...card.items.map((item, j) => h('li', { key: j }, item)))));
+    const alert = error ? h('p', { className: 'dpt-cc-errors', role: 'alert' }, error) : null;
+    if (state.unbound) return h('section', { className: 'dpt-transfer' }, h('p', null, t('projectUnbound')),
+      ...choices(state.choices ?? [], false), h('div', { className: 'dpt-cc-actions' },
+        button('projectRefresh', () => request('refresh')),button('projectLegacyExport', () => download('legacy-export')),
+        selection.length ? button('projectBind', () => request('bind-workspace', { workspaceId: selection[0] })) : null), alert);
+    if (state.migration) {
+      const migrate = tokens => request('migrate', { tokens, generation: state.migration.generation });
+      return h('section', { className: 'dpt-transfer' }, h('p', null, t('projectMigrate')),
+        ...choices(state.migration.candidates, true), h('div', { className: 'dpt-cc-actions' },
+          button('projectMerge', () => migrate(selection), !selection.length),
+          guarded('projectSkip', 'projectConfirmEmpty', () => migrate([])), button('projectRefresh', () => request('refresh'))), alert);
+    }
+    async function download(op = 'export') {
+      const { source } = JSON.parse(await request(op));
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([source], { type: 'text/markdown;charset=utf-8' }));
+      link.href = url; link.download = 'PROJECT-CARDS.md';
+      try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    }
+    const load = async file => {
+      setPreview(undefined);
+      const source = await file.text();
+      const result = JSON.parse(await request('import-preview', { source }));
+      setPreview({ ...result, source, version: state.fileVersion });
+    };
+    const apply = async mode => {
+      await request('import', { source: preview.source, token: preview.token, baseVersion: preview.version, mode });
+      setPreview(undefined);
+    };
+    return h('details', { className: 'dpt-transfer' }, h('summary', null, t('projectTransfer')),
+      state.migrated ? h('p', null, t('projectMigrated')) : null,
+      h('div', { className: 'dpt-cc-actions' }, state.exists ? button('projectExport', download) : null,
+        state.backup ? guarded('projectRestore', 'projectConfirmRestore', () => request('restore-import')) : null),
+      h('label', null, t('projectImport'), h('input', { type: 'file', accept: '.md,text/markdown', disabled: busy, onChange: event => {
+        const file = event.target.files?.[0]; event.target.value = ''; if (file) void perform(() => load(file));
+      } })),
+      preview ? h('div', null, ...preview.changes.map(details),
+        preview.removed.length ? h('p', null, t('projectRemoved') + ' · ' + preview.removed.join(', ')) : null,
+        h('div', { className: 'dpt-cc-actions' }, button('projectMerge', () => apply('merge')),
+          state.exists ? button('projectReplace', () => apply('replace')) : null, button('projectCancelTransfer', () => setPreview(undefined)))) : null, alert);
+  }
+
   function ProjectView({ sessionId, useProjection, run, reply, t }) {
     const state = projectionValue(useProjection, 'deepPtcProject');
     const [busy, setBusy] = React.useState(false);
@@ -333,12 +413,14 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
     const editorKey = cardDrafts.key(sessionId, 'project-editor', state?.path);
     const [editing, setEditing] = cardDrafts.useField(editorKey, 'editing');
     const delegated = projectionValue(useProjection, 'deepPtcTask')?.delegated;
-    React.useEffect(() => { if (!delegated) void run?.({ op: 'refresh' }); }, [delegated]);
+    React.useEffect(() => { if (!delegated) void run?.({ op: 'refresh' }); }, [sessionId, delegated]);
     if (delegated) return null;
     if (typeof useProjection !== 'function') return h('div', { className: 'dpt-pv' }, h('p', { className: 'dpt-pv-empty-line' }, t('projectUnavailable')));
     const cards = Array.isArray(state?.cards) ? state.cards : [];
     const proposals = Array.isArray(state?.proposals) ? state.proposals : [];
     const fileBasis = { path: state?.path, baseVersion: state?.fileVersion };
+    const transfer = state?.workspaceId || state?.unbound ? h(WorkspaceTransfer, { key: sessionId + ':' + state.path + ':' + (state.migration?.generation ?? ''), state, run, t }) : null;
+    if (state?.migration || state?.unbound) return h('div', { className: 'dpt-pv' }, h('h2', null, state.workspaceTitle || t('projectTab')), transfer);
     const beginEdit = card => setEditing({ initial: { ...fileBasis, card }, id: newDraftId() });
     const closeEdit = done => { if (done) cardDrafts.clear(editorKey); };
     const say = async (key, values) => {
@@ -401,12 +483,14 @@ export function createProjectCards({ React, h, tf, DecisionCard, commandError, c
       h('header', { className: 'dpt-pv-head' },
         h('div', { className: 'dpt-pv-titles' },
           h('h2', { className: 'dpt-pv-title' }, t('projectTab')),
-          h('p', { className: 'dpt-pv-sub', title: state?.path }, state?.exists ? file : t('projectNoFile'))),
+          h('p', { className: 'dpt-pv-sub', title: state?.path }, state?.workspaceTitle || (state?.exists ? file : t('projectNoFile')))),
         h('div', { className: 'dpt-cc-actions' },
           cards.length > 0 && !state?.guide ? h('button', { type: 'button', className: 'dpt-cc-btn', disabled: busy, onClick: () => { void guideInChat(); } }, t(cards.length === 0 ? 'projectPanelGuideFirst' : 'projectPanelGuideMore')) : null,
           h('button', { type: 'button', className: 'dpt-cc-btn', 'data-ghost': '', disabled: busy, onClick: () => { void run?.({ op: 'refresh' }); } }, t('projectRefresh')),
           h('button', { type: 'button', className: 'dpt-cc-btn', disabled: busy || editing !== undefined, onClick: () => beginEdit() }, t('projectNewCard')))),
       h('p', { className: 'dpt-pv-intro' }, t('projectIntro')),
+      state?.legacyScope ? h('p', { className: 'dpt-pv-warn' }, t('projectOldScope')) : null,
+      transfer,
       TaskSection ? h(TaskSection, { sessionId, useProjection, t }) : null,
       h('section', { className: 'dpt-pv-group', 'aria-label': t('projectPastTasks') },
         h('h3', { className: 'dpt-pv-group-title' }, t('projectPastTasks'), h('span', { className: 'dpt-pv-tally' }, t('projectWholeWorkspace'))),

@@ -36,6 +36,7 @@ export function localModel(ctx) {
   }
   ctx.inject(['llm'], child => { child.llm.registerAdapter(['gs-fixture'], new Offline()); });
   ctx.on('agent/created', ({ agent }) => {
+    if (agent.session.header.origin==='subagent') return;
     agent.model.select({provider:'gs-fixture',model:'loopback'});
   },{global:true});
 }
@@ -55,6 +56,11 @@ export function setupBoard(ctx) {
 }
 
 export const fixture = {
+  probeOptions: async member => ({ available:true, member, restricted:true, source:member==='antigravity'?'agy-acp':'fixture',
+    permissions:[{id:'workspace-write'},{id:'plan'},{id:'acceptEdits'}], models:[
+    {id:'fixture-review',name:member==='codex'?'Offline Review':member+' · Review',efforts:[{id:'low',name:'Low'}]},
+    {id:'fixture-main',name:member==='codex'?'Offline Main':member+' · Main',efforts:[{id:'high',name:'High'}]},
+  ] }),
   detect: () => ['codex','claude','antigravity'].map(id => ({ id, name:id, available:true, path:id + '.exe', transport:'binary', source:'test' })),
   runnerFactory(id, options) {
     const env = mcpServerEnv(options.bridge, options.sessionId, id);
@@ -69,10 +75,43 @@ export const fixture = {
     };
     return {
       id, cwd: options.cwd, stop() {}, interrupt() {},
-      async send(prompt, { onTurnReady }) {
+      async send(prompt, { onTurnReady, onDelta, settings }) {
         onTurnReady?.();
         const envelope = JSON.parse(prompt);
         const view = await call('overview');
+        if (options.strictResume) {
+          if (!envelope.project?.some(c=>c.id==='guide' && c.items[0]?.text==='项目记录按工作区隔离')) throw Error('Missing fixture project rule');
+          const answer = text => {
+            onDelta(text);
+            return { text, nativeSessionId:'offline-' + options.sessionId, tools:[] };
+          };
+          if (envelope.role === 'child') {
+            const row=view.work.items[0];
+            const result=await call('work.progress',{itemId:row.itemId,expectRev:row.rev,done:'已核对模型目录',next:'提交复核证据'});
+            await new Promise(resolve=>setTimeout(resolve,2600));
+            await call('work.deliver',{itemId:row.itemId,expectRev:result.rev,summary:'已验证工作区隔离',evidence:['两份独立的工作区快照']});
+            return answer('复核结果已提交给主代理。');
+          }
+          if (envelope.request.text==='验证项目卡隔离') {
+            await call('host.task',{action:'file',items:[{section:'goal',text:'验证项目卡隔离',quote:'验证项目卡隔离'},
+              {section:'acceptance',text:'由子代理复核两个工作区的记录',inferred:true}]});
+            await call('host.task',{action:'propose'});
+            return answer('请先确认任务范围。');
+          }
+          if (view.task.status==='confirmed' && !view.work.items.length) {
+            await call('work.delegate',{opId:'browser-delegate',title:'检查工作区边界',summary:'只读检查工作区记录',
+              acceptance:['两个工作区的项目卡互相独立'],provider:'deep-group-codex',model:'fixture-review'});
+            return answer('复核工作已交给子代理。');
+          }
+          const row=view.work.items[0];
+          if (view.task.status==='confirmed' && row?.delivery?.status==='submitted') {
+            await call('work.review',{itemId:row.itemId,expectRev:row.rev,deliveryId:row.delivery.id,verdict:'pass',text:'已核对两个工作区的快照'});
+            await call('host.task',{action:'complete',verdicts:view.task.items.filter(i=>['goal','acceptance'].includes(i.section))
+              .map(i=>({id:i.id,pass:true,evidence:'离线夹具已核对工作区快照'}))});
+            return answer('已完成离线工作区隔离检查。');
+          }
+          return answer('当前是离线测试会话。');
+        }
         if (envelope.text === 'propose-fixture') {
           await call('task.propose', { leaderRev: view.leaderRev, taskRev: view.task.rev, items:[
             { section:'goal', text:'Test the controlled handoff' },

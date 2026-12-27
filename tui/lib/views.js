@@ -83,7 +83,7 @@ export function projectView(state, sessionId = '') {
     session: proposal.session, chat: proposal.chat,
   }));
   const mine = sessionId === '' ? proposals : proposals.filter(p => p.session === undefined || p.session === '' || p.session === sessionId || p.chat === sessionId);
-  return { available: true, path: text(state.path), exists: state.exists === true, cards,
+  return { available: !state.unbound, path: text(state.workspaceTitle || state.path), ...state.migration ? { migration: true } : {}, exists: state.exists === true, cards,
     proposals: mine, pending: mine.find(p => p.stale !== true) ?? mine[0] };
 }
 

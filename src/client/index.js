@@ -317,7 +317,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch { /* kept in memory */ } };
   // @client side-panel
-  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, useFeatures, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, TaskControlBanner, projectionValue, readStored, writeStored });
+  const { subagentRows, DeepPtcPanel, openSubagent } = createSidePanel({ React, h, tf, HOST, PLUGIN, useFeatures, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, TaskControlBanner, projectionValue, readStored, writeStored });
+  // @client model-console
+  const { ModelPanel, ModelHeader, legacy } = createModelConsole({ React,h,tf,ReactDOM,HOST,projectionValue,useFeatures,openSubagent,openConversationTab,commandError,DeepGroupHeaderButton,GROUP_STORE });
   // @client panel-host
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SessionPanelSection, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
@@ -549,18 +551,18 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       optional(ctx.slots, { name: 'conversation.chat.commandview', key, locale: 'deep-ptc' }, quietCommand(key));
     }
     optional(ctx.slots, { name: 'conversation.chat.commandview', key: GROUP_COMMAND, locale: 'deep-ptc' }, quietCommand(GROUP_COMMAND));
-    // Deep Group header button (beside official Agent Team controls): wake local CLIs and review cards.
+    // The header focuses the model console, with the same content in a compact overlay.
     optional(ctx.slots, { name: 'conversation.session.header.actions', id: 'deep-ptc-group', order: 30, locale: 'deep-ptc' },
-      props => h(Boundary, null, h(LocalizedSlot, { ...props, form, component: DeepGroupHeaderButton })));
+      props => h(Boundary, null, h(LocalizedSlot, { ...props, form, component: ModelHeader })));
     try {
-      // Dynamic CLI chat tabs (Codex 对话 / Claude 对话 / Antigravity 对话) next to 对话 / 轨迹 / 统计 / 特点卡片.
+      // Only an explicit legacy session opt-in can mount one of the old chat tabs.
       ctx.inject?.(['remote', 'remote.commands'], child => {
         child.effect(() => {
           const tabDisposers = new Map();
           const syncGroupTabs = () => {
             const current = SESSIONS.current();
             const deepOn = current?.preset === 'deep-ptc' && formValue(form, 'deepGroup') !== false;
-            const awake = deepOn ? GROUP_STORE.awakeOf(current.id) : [];
+            const awake = deepOn && legacy.has(current.id) ? GROUP_STORE.awakeOf(current.id) : [];
             GROUP_CLI_IDS.forEach((member, idx) => {
               const wanted = awake.includes(member);
               const existing = tabDisposers.get(member);
@@ -645,6 +647,14 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     try {
       ctx.inject?.(['remote', 'remote.commands'], child => {
         // RC's Session panel supplies its own session hooks, including in the narrow overlay.
+        child.effect(() => {
+          const run = (id, input) => child.remote.commands.execute(id, '/deep-ptc-group ' + JSON.stringify({ ...input, sessionId:id }), []);
+          HOST.runModels = run;
+          return () => { if (HOST.runModels === run) delete HOST.runModels; };
+        });
+        optional(child.slots, { name:'conversation.session.panel.section', id:'deep-ptc-models', order:3,
+          locale:'deep-ptc', label:()=>t('groupTitle') },
+          props => h(Boundary,null,h(LocalizedSlot,{ ...props, form, component:ModelPanel })));
         optional(child.slots, { name: 'conversation.session.panel.section', id: 'deep-ptc', order: 5,
           locale: 'deep-ptc', label: () => t('sideTitle'), inject: sessionTools(child) },
           props => h(Boundary, null, h(LocalizedSlot, { ...props, form, component: SessionPanelSection })));

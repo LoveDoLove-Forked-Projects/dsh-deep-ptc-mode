@@ -68,6 +68,46 @@ async function renderView(f, state = project()) {
 }
 const buttons = (view, label) => view.root.findAll(node => node.type === 'button' && JSON.stringify(node.props.children ?? '').includes(label));
 
+test('project UI offers only explicit attachment when no owner exists, with no model prompt', async () => {
+  const f = fixture();
+  const { header, view } = await renderView(f, { unbound:true, path:'', choices:[{id:'work-01', title:'Example'}] });
+  try {
+    assert.equal(buttons(view,'projectNewCard').length,0);
+    await act(async () => view.root.findByType('input').props.onChange({target:{checked:true}}));
+    await act(async () => buttons(view,'projectBind')[0].props.onClick());
+    assert.match(f.calls.at(-1)[1], /"op":"bind-workspace".*"workspaceId":"work-01"/);
+    assert.equal(f.prompts.length,0);
+  } finally { await act(async () => { view.unmount(); header.unmount(); }); }
+});
+
+test('legacy sources require a selection and migration uses only the signed-in workspace snapshot', async () => {
+  const f = fixture();
+  const state = { workspaceId:'alpha', path:'workspace:alpha', migration:{generation:3,
+    candidates:[{path:'legacy',token:'source-1',cards:[{title:'Old rules',items:['use tests']}]}]} };
+  const { header, view } = await renderView(f,state);
+  try {
+    assert.equal(buttons(view,'projectMerge')[0].props.disabled,true);
+    await act(async () => view.root.findByType('input').props.onChange({target:{checked:true}}));
+    await act(async () => buttons(view,'projectMerge')[0].props.onClick());
+    assert.match(f.calls.at(-1)[1], /"op":"migrate".*"path":"workspace:alpha".*"tokens":\["source-1"\].*"generation":3/);
+    assert.equal(f.prompts.length,0);
+  } finally { await act(async () => { view.unmount(); header.unmount(); }); }
+});
+
+test('Markdown import remains a preview until an explicit action, pinned to the original version', async () => {
+  const f = fixture({ commandText:JSON.stringify({token:'digest',changes:[{title:'Test',items:['incoming']}],removed:[]}) });
+  const { header, view } = await renderView(f,{...project(), workspaceId:'a', path:'workspace:a' });
+  try {
+    const picker = view.root.find(row=>row.type==='input' && row.props.type==='file');
+    await act(async () => picker.props.onChange({target:{files:[{text:async ()=>'portable'}]}}));
+    assert.match(f.calls.at(-1)[1], /"op":"import-preview"/);
+    assert.match(JSON.stringify(view.toJSON()), /incoming/);
+    await act(async () => buttons(view,'projectMerge')[0].props.onClick());
+    assert.match(f.calls.at(-1)[1], /"op":"import".*"baseVersion":"alpha".*"source":"portable".*"token":"digest".*"mode":"merge"/);
+    assert.equal(f.prompts.length,0);
+  } finally { await act(async () => { view.unmount(); header.unmount(); }); }
+});
+
 test('the inline proposal group includes its guide proposals and excludes unrelated chats', async () => {
   const receipts = [];
   const f = fixture({ fetch: async (_, opts) => { receipts.push(JSON.parse(opts.body).key); return { ok: true }; } });

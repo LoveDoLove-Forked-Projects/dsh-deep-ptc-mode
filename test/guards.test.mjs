@@ -69,6 +69,8 @@ test('the zh and en client dictionaries have the same keys', () => {
 test('per-conversation state stays in session projections; the profile config holds preferences only (#67, 2.6.9 audit)', () => {
   const contract = json('../scripts/snapshots/contract.json');
   const keys = new Set(contract.projections.map(row => row.key));
+  assert.ok(keys.has('deepPtcModel'), 'model consent, thread cursors and grants are per conversation');
+  assert.ok(!contract.failures.some(line => line.includes('deep-group-models')), 'the model layer starts on the contract host');
   for (const key of ['deepPtcTask', 'deepPtcBrief', 'deepPtcSleep', 'deepPtcCards', 'deepPtcSkills', 'deepPtcTools', 'deepPtcCreative', 'deepPtcProject', 'deepPtcVirtual', 'deepPtcInterventions', 'deepPtcActivity', 'deepPtcGroup']) {
     assert.ok(keys.has(key), `${key} is a session projection`);
   }
@@ -77,7 +79,7 @@ test('per-conversation state stays in session projections; the profile config ho
   // the feature tree switches (creativeMode … virtualDsh) are preferences (design decision 18).
   assert.deepEqual(Object.keys(Config.dict).sort(), [
     'autoKeepSkills', 'compactToolCatalog', 'conversationCards', 'creativeMode', 'deepGroup', 'deepSleep', 'disabledShellTools', 'environment', 'foregroundSeconds',
-    'groupCliPaths', 'groupRatings', 'hostPlatform', 'mobileCards', 'noticeAnswers', 'notifyCardSound', 'notifyDone', 'notifyDoneSound', 'notifyHost', 'notifyPopup',
+    'groupCliPaths', 'groupRatings', 'hostPlatform', 'mobileCards', 'nativeText', 'noticeAnswers', 'notifyCardSound', 'notifyDone', 'notifyDoneSound', 'notifyHost', 'notifyPopup',
     'notifySound', 'notifyVolume', 'pluginLab', 'presetCompat', 'presetFallback', 'presetSupport', 'projectCards',
     'projectProposals', 'questionCards', 'shellChoices', 'shellExecutable', 'sounds', 'sshClient', 'sshHosts', 'surface', 'taskBrief',
     'taskSystem', 'toolCompatibility', 'toolOverrides', 'toolPreferences', 'virtualDsh', 'wslDistribution',

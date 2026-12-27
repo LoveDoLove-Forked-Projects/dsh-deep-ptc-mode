@@ -23,9 +23,17 @@ process.env.USERPROFILE = home;
 process.env.DSH_HOME = path.join(home, '.dsh');
 
 const scenario = process.argv[2] ?? 'plain';
+if (scenario === 'fallback') process.env.DSH_DEEP_PTC_PRESET = path.join(home, 'unavailable.patch.yml');
 const useWsl = scenario === 'cards-wsl';
 const parentURL = pathToFileURL(path.join(modules, '__parity__.mjs')).href;
-registerHooks({ resolve(specifier, context, next) {
+registerHooks({ load(url, context, next) {
+  const result = next(url, context);
+  if (scenario !== 'native-models' || url !== localPackage('dsh-deep-ptc-mode')) return result;
+  const source = Buffer.from(result.source).toString();
+  assert.ok(source.includes('applyDeepGroup(ctx, { host,'));
+  return { ...result, source: "import { offlineOptions } from '../scripts/fixtures/native-models.mjs';\n" +
+    source.replace('applyDeepGroup(ctx, { host,', 'applyDeepGroup(ctx, { ...offlineOptions, host,') };
+}, resolve(specifier, context, next) {
   if (scenario === 'own-row-fails' && specifier === 'dsh-deep-ptc-mode/guard') throw new Error('simulated: this row cannot load');
   if (specifier.startsWith('@deepseek-ai/')) return next(specifier, { ...context, parentURL });
   return next(localPackage(specifier) ?? specifier, context);
@@ -42,6 +50,8 @@ const config = path.join(home, 'cordis.yml');
 writeFileSync(config, '[]\n');
 const extra = {
   plain: [], 'deep-skills': [], creative: [{ id: 'cordis-host-runner', name: '@deepseek-ai/dsh-cordis-host-runner' }], live: [], cards: [], guide: [], 'cards-wsl': [], 'tool-overrides': [], 'runtime-update': [], 'own-row-fails': [],
+  fallback: [], 'native-models': [{ id: 'subagent-model-selection-settings', name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings',
+    config: { enabled:true, allowedModels:[{provider:'deep-group-codex',model:'beta'},{provider:'offline-provider',model:'worker'}] } }],
   misbehaving: [{ id: 'misbehaving', name: fixture('misbehaving-plugin.mjs') }],
   'broken-plugin': [{ id: 'broken', name: fixture('broken-plugin.mjs') }],
 }[scenario];
@@ -58,6 +68,7 @@ const patches = [
       toolOverrides: [{ tool: 'todo_write', row: 'tool-todo', replacement: 'profile_todo' }],
     } : {},
   } }] },
+  ...['guide','cards','cards-wsl','native-models'].includes(scenario) ? [{ insert: [{ id: 'workspace', name: '@deepseek-ai/dsh-workspace' }] }] : [],
   ...extra.length ? [{ insert: extra }] : [],
 ];
 if (scenario === 'live') {
@@ -103,6 +114,11 @@ for (let i = 0; i < 200 && (await inventoryOf('deep-ptc')) === undefined; i++) a
 if (scenario === 'own-row-fails') for (let i = 0; i < 200 && (await inventoryOf('deep-ptc'))?.broken; i++) await sleep(25);
 assert.equal((await inventoryOf('ptc')).broken, undefined, 'the official preset itself must mount');
 assert.equal((await inventoryOf('deep-ptc')).broken, undefined, 'Deep PTC must mount');
+if (scenario === 'native-models') {
+  const { checkNative } = await import('./fixtures/native-models.mjs');
+  await checkNative(ctx, presets, workspace, await load('@deepseek-ai/dsh-llm'));
+  process.exit(0);
+}
 if (scenario === 'live') {
   const { runBehaviorCases } = await import('./live-behavior.mjs');
   await runBehaviorCases(ctx, presets, home, await load('@deepseek-ai/dsh-llm'));
@@ -243,6 +259,8 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
       assert.match(assembled.sections.find(section => section.name === 'deep-ptc:conversation-cards')?.text ?? '', /Proactively use ui_card/u);
       return liveParts(input).find(part => part.name === 'deep-ptc:project-cards-state')?.text ?? '';
     };
+    const registered = await ctx.get('workspaceRegistry').create(workspace);
+    await registered.attachSession(agent.session.id);
     assert.match(await assembleProject(), /Start setup yourself/u);
     const run = async (name, payload) => (await ctx.commands.execute(agent, `/${name} ${JSON.stringify(payload)}`, [], signal)).result;
     if (scenario === 'guide') {
@@ -270,7 +288,8 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
       assert.equal(proposals[0].session, agent.session.id);
       const approved = await run(PROJECT_COMMAND, { op: 'approve', proposal: proposals[0].id });
       assert.equal(approved.kind, 'success', approved.text);
-      assert.match(readFileSync(path.join(workspace, 'PROJECT-CARDS.md'), 'utf8'), /Use Node 24/u);
+      assert.match(await assembleProject(), /Use Node 24/u);
+      assert.throws(() => readFileSync(path.join(workspace, 'PROJECT-CARDS.md')), { code: 'ENOENT' });
       console.log('ok  in-conversation setup and user approval of the original session proposal using an offline test model');
       process.exit(0);
     }
@@ -296,13 +315,13 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
     const shellResult = await press();
     assert.equal(shellResult.kind, 'success', shellResult.text);
 
-    const cardsFile = path.join(workspace, 'PROJECT-CARDS.md');
+    const cardsFile = 'workspace:' + registered.id;
     const submit = await run(PROJECT_COMMAND, { op: 'submit', path: cardsFile, baseVersion: null, title: 'Rules', items: ['Use the test workspace'] });
     assert.equal(submit.kind, 'success', submit.text);
     const project = bindingOf(agent.ctx.tools, PROJECT_TOOL, agent);
     const { proposal } = await project.execute({ action: 'propose', card: 'rules', items: [{ id: 'R1', text: 'Use the isolated test workspace' }] }, { agent });
     assert.equal((await run(PROJECT_COMMAND, { op: 'approve', proposal })).kind, 'success');
-    assert.match(readFileSync(cardsFile, 'utf8'), /Use the isolated test workspace/u);
+    assert.throws(() => readFileSync(path.join(workspace, 'PROJECT-CARDS.md')), { code: 'ENOENT' });
     assert.match(await assembleProject(), /Use the isolated test workspace/u);
     assert.doesNotMatch(await assembleProject(), /Start setup yourself/u);
     console.log(`ok  real host card command (${useWsl ? 'WSL' : expectedShell}), host policy denial, and project proposal approval`);

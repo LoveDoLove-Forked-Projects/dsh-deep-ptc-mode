@@ -2,7 +2,9 @@
 
 [中文](deep-group-team.zh.md)
 
-For Deep PTC 3.2.0. Tested on an isolated DSH 0.4.0-rc.1 web profile.
+For the new primary and child model flow see [the guide](model-workspace.zh.md). This page covers existing advanced teams and legacy controls.
+
+For Deep PTC 3.5.0. Tested on an isolated DSH 0.4.0-rc.1 web profile.
 
 ## Proposing a task with a Codex leader
 

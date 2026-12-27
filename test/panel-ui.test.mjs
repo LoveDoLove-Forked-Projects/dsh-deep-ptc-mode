@@ -109,7 +109,7 @@ test('native session panel owns only missing sections and preserves the virtual 
   await withPanel(f, { entry, creative }, async view => {
     const keys = view.root.findAllByProps({ className: 'dpt-sortable' }).map(n => n.props['data-key']);
     assert.deepEqual(keys, ['environment', 'sleep', 'creative', 'project', 'outputs', 'ssh', 'tools']);
-    for (const label of ['projectPanelGuideFirst', 'accessTitle', 'virtualOpen', 'virtualStop']) assert.ok(text(view).includes(label), label);
+    for (const label of ['projectPanelGuideFirst', 'virtualOpen', 'virtualStop']) assert.ok(text(view).includes(label), label);
     const click = label => act(async () => { view.root.findByProps({ children: label }).props.onClick(); });
     await click('virtualOpen');
     assert.equal(opened[0][1].params.url, status.url);
@@ -1140,45 +1140,12 @@ test('the panel renders the finished run and the settings gate', async () => {
   });
 });
 
-test('the project section lists related workspaces and saves this conversation’s access choice', async () => {
+test('the project panel shows the workspace and no longer offers cross-workspace access', async () => {
   const f = fixture({ snapshot: windows({ projectCards: true }) });
-  const node = (path, parent, cards = 0) => ({ path, title: path.split('/').at(-1), parent, cards });
-  const project = { v: 1, cards: [], proposals: [], access: { include: [], exclude: ['/r/app/child/deep'], noChildren: false }, family: { self: '/r/app', nodes: [
-    node('/r', null, 1), node('/r/app', '/r', 2), node('/r/app/child', '/r/app', 3), node('/r/app/child/deep', '/r/app/child'),
-    node('/r/lib', '/r', 1), node('/r/lib/inner', '/r/lib'), node('/s', null),
-  ] } };
+  const project = { v: 1, workspaceTitle: 'Workspace ABC', cards: [], proposals: [], family: { self: '/legacy', nodes: [] } };
   await withPanel(f, { project }, async view => {
-    const head = view.root.find(item => item.props.className === 'dpt-access-head');
-    assert.match(JSON.stringify(view.toJSON()), /accessLinked/u, 'the nested child is read by default');
-    await act(async () => head.props.onClick());
-    const rows = () => view.root.findAll(item => item.props.className === 'dpt-access-name').map(item => item.props.children);
-    const more = () => view.root.findAll(item => item.props.className === 'dpt-access-more');
-    assert.deepEqual(rows(), ['r', 'app', 'child'], 'by default only the parent, this workspace and its children');
-    assert.equal(more().length, 1, 'the sibling folds into one row');
-    assert.match(more()[0].props.children, /accessSiblings/u);
-    const box = name => view.root.findAll(item => item.props.className === 'dpt-access-label').find(item => item.props.title.split('\n')[0].endsWith('/' + name)).findByType('input');
-    assert.equal(box('app').props.disabled, true, 'the own workspace is always read');
-    assert.equal(box('child').props.checked, true);
-    // Unfold the siblings, then tick one.
-    await act(async () => more()[0].props.onClick());
-    assert.deepEqual(rows(), ['r', 'app', 'child', 'lib']);
-    assert.equal(box('lib').props.checked, false);
-    await act(async () => box('lib').props.onChange());
-    assert.equal(f.calls.at(-1)[1], '/deep-ptc-project ' + JSON.stringify({ op: 'access', include: ['/r/lib'], exclude: ['/r/app/child/deep'], noChildren: false, serverNotice: true }));
-    // Deeper children open on request.
-    const closed = view.root.findAll(item => item.props.className === 'dpt-access-twist' && item.props['aria-expanded'] === false);
-    assert.equal(closed.length, 2, 'child and lib have nested workspaces');
-    await act(async () => closed[0].props.onClick());
-    assert.deepEqual(rows(), ['r', 'app', 'child', 'deep', 'lib']);
-    assert.equal(box('deep').props.checked, false, 'an excluded nested workspace stays unticked');
-    // Higher folders: the other top-level folder folds into its own row.
-    await act(async () => view.root.find(item => item.props.className === 'dpt-access-raise').props.onClick());
-    assert.equal(rows().includes('s'), false);
-    await act(async () => more().find(item => /accessOthers/u.test(item.props.children)).props.onClick());
-    assert.ok(rows().includes('s'), 'the other top-level folder shows once unfolded');
-    const option = view.root.find(item => item.props.className === 'dpt-access-option').findByType('input');
-    await act(async () => option.props.onChange());
-    assert.match(f.calls.at(-1)[1], /"noChildren":true/u);
+    assert.match(text(view), /Workspace ABC/u);
+    assert.doesNotMatch(text(view), /accessTitle|accessLinked/u);
   });
 });
 

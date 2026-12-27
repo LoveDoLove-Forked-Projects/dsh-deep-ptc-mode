@@ -32,7 +32,7 @@ async function check() {
   const taskLayer = await plugin('tasks/task-context');
   const { taskRuntime } = await plugin('tasks/task-tool');
   const { TASK_EVENT, blankTask, foldTask, records: taskRecords } = await plugin('tasks/task-state');
-  const { installContextModules, COMPACTION_NOTE, STATE_KIND, GUIDANCE_KIND } = await plugin('context/context-modules');
+  const { installContextModules, STATE_KIND, GUIDANCE_KIND } = await plugin('context/context-modules');
   const ctx = new Context();
   const requests = [];
   class Adapter extends LlmAdapter {
@@ -57,7 +57,7 @@ async function check() {
     let rule = 'Keep the public API stable.';
     const card = () => ({ id: 'rules', kind: 'setting', title: 'PROJECT_BODY', rev: 1,
       items: [{ id: 'R0', text: rule }, ...Array.from({ length: 40 }, (_, i) => ({ id: 'R' + (i + 1), text: 'X'.repeat(400) }))] });
-    const store = { target: () => 'work', read: () => ({ doc: { cards: [card()] } }) };
+    const store = { bind: () => 'workspace:work', info: () => ({}), read: () => ({ doc: { cards: [card()] } }) };
     let taskBody = 'TASK_OLD';
     const enabled = () => true;
     // The confirmed task card is a fixture: one version whose goal changes between requests.
@@ -108,7 +108,8 @@ async function check() {
     const result = await ctx.compaction.compactNow(agent, new AbortController().signal);
     assert.ok(result, 'the compaction found history to fold');
     const summarizer = requests.filter(request => request.purpose === 'compaction').at(-1);
-    assert.ok(summarizer.messages.at(-1).text.endsWith(COMPACTION_NOTE), 'the summarizer reads the note last');
+    assert.ok(summarizer?.messages.length, 'the host asked for a summary');
+    assert.doesNotMatch(summarizer.messages.at(-1).text, /Deep PTC: after this checkpoint/u);
     const after = await step();
     const text = all(after);
     assert.equal(count(after[0].text, 'FEATURE_ON'), 1, 'the rebased system prompt carries the feature');

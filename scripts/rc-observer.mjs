@@ -12,7 +12,6 @@ import { sessionRecords } from './core/layer.mjs';
 import assert from 'node:assert/strict';
 import { taskRuntime } from './tasks/task-tool.mjs';
 import { groupRuntime } from './group/group-context.mjs';
-import { workspaceFamily } from './project/project-access.mjs';
 import { cardsPath } from './project/project-state.mjs';
 import { createProjectStore } from './project/project-store.mjs';
 
@@ -38,18 +37,44 @@ export function observe(ctx) {
         facts.direct = toolStep.declarations.map(t => t.name);
         facts.groupVisible = sdk.includes('deep_group');
         facts.updates = prompt.systemUpdates(false).length;
+        if (preset === 'ptc' && sdk.includes('session_search')) {
+          const { createUserMessage } = await import('@deepseek-ai/dsh-llm');
+          const content = [{ type: 'text', text: 'projectmarkeralpha was recorded in this temporary session.' }];
+          agent.session.append('user/message', createUserMessage({ source: { kind: 'user' }, content }), { surfaceOp: 'append' });
+        }
         if (preset === 'deep-ptc') {
           const defs = bindingsOf(tools, agent, toolStep);
           facts.bindings = defs.map(d => d.name);
+          facts.searchSdk = facts.bindings.filter(name => name.startsWith('session_') && sdk.includes(name));
           facts.timeline = !!ctx.get('timeline');
           facts.autoResume = !!ctx.get('sessionAutoResume');
           facts.kind = hostCapabilities(ctx).sessionKind(agent.session);
           facts.workspace = hostCapabilities(ctx).workspace(agent.session).kind;
           // The conversation runs in a subfolder; its cards belong to the workspace the host registered above it.
           const project = dirname(agent.session.header.cwd);
-          await ctx.get('workspaceRegistry').create(project);
-          facts.projectFile = cardsPath(ctx, createProjectStore(), agent.session);
-          facts.family = workspaceFamily(ctx, project)?.nodes.map(node => node.path) ?? null;
+          const registry = ctx.get('workspaceRegistry');
+          // 0.3 accepts only an exact cwd match. 0.4 also supports a session under a resource.
+          const workspace = await registry.create(registry.environments ? project : agent.session.header.cwd);
+          const store = createProjectStore();
+          await workspace.attachSession(agent.session.id);
+          facts.workspaceId = workspace.id;
+          facts.projectFile = cardsPath(ctx, store, agent.session);
+          store.setSetup(facts.projectFile, 'deferred', agent.session.id);
+          const command = async payload => (await ctx.get('commands').execute(agent, '/deep-ptc-project ' +
+            JSON.stringify({ ...payload, path:facts.projectFile }), [], signal)).result;
+          assert.equal((await command({ op:'submit',baseVersion:null,title:'Project rule',items:['Bound to workspace'] })).kind,'success');
+          if (registry.environments?.setResources) {
+            const id = workspace.defaultEnvironmentId;
+            const original = registry.environments.require(id).resources;
+            const other = join(dirname(project), 'second-project');
+            await registry.environments.setResources(id, [{ kind: 'dir', path: other }, ...original]);
+            facts.reorderedFile = cardsPath(ctx, store, agent.session) ?? null;
+            facts.afterReorder = store.setup(facts.reorderedFile)?.status;
+            await registry.environments.setResources(id,[{kind:'dir',path:other}]);
+            assert.equal(cardsPath(ctx,store,agent.session),facts.projectFile);
+            assert.match(JSON.parse((await command({op:'export'})).text).source,/Bound to workspace/u);
+            await registry.environments.setResources(id, original);
+          }
           facts.layers = [!!ledgerRuntime.store, !!taskRuntime.api, !!groupRuntime.api];
           facts.missing = ['task', 'ask_user', 'ui_card', 'deep_ptc_tools', 'skill', 'deep_group']
             .filter(name => !facts.bindings.includes(name) || !sdk.includes(name));
@@ -62,6 +87,13 @@ export function observe(ctx) {
             if (result.isError) throw Error(name + ': ' + result.error?.message);
             return result.value;
           };
+          if (facts.bindings.includes('session_search')) {
+            facts.searchResult = await execute('session_search', { query: 'projectmarkeralpha', fields: ['prompt'] });
+          }
+          const activeProject=await execute('project_cards',{action:'read'});
+          assert.equal(activeProject.workspaceId,workspace.id);
+          assert.equal(activeProject.cards[0].items[0].text,'Bound to workspace');
+          facts.workspaceRule=true;
           await execute('deep_ptc_tools', {action:'load', names:['probe_rc_extension']});
           const updated = await agent.ctx.systemPrompt.assemble({ ...input, toolStep: ToolStep.capture(tools, agent) });
           facts.disclosed = updated.sections.find(s => s.name === 'tools:sdk')?.text.includes('probe_rc_extension');

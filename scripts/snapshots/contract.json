@@ -91,8 +91,8 @@
     },
     "cards/card-skill.mjs:PROJECT_SKILL_REGISTRATION": {
       "name": "deep-ptc-project-cards",
-      "description": "Read and maintain PROJECT-CARDS.md using project_cards. Covers approvals, drafts, requirements and feature records.",
-      "content": "# Project cards\nUse the current workspace and proposal id in the server receipt. Clarification, returned drafts and scope selection do not approve a proposal. If chat interrupts, reissue the proposal for an explicit click. Re-read the current file after a conflict and obtain approval on the merged version.\nProject cards (`project_cards` tool) are stored in PROJECT-CARDS.md. The cards arrive as a Project cards snapshot in the conversation, together with the setup state; only the newest snapshot applies, and earlier snapshots or quotes are historical. Your `project_cards` writes and the user's edits update it. The user's edits in the Project cards view also arrive as `[Project cards: …]` notices that name what changed by id. Setting cards arrive in full; record cards (F features, Q requirements, T completed tasks) arrive as one index line each, so read one with `project_cards read card=<id>` before working in its area. A workspace holds up to 1000 cards; when they exceed the context budget the snapshot names the rest, and `project_cards read` returns them.\n- **Setting cards (R ids) belong to the user.** Never change them directly: `propose` with `card` set to the card id and only the changes (a reworded item keeps its id, a new item has none, deletions go in `remove`; items you leave out stay as they are), plus a short reason. The proposal appears in the main chat at once and the conversation waits for the user to approve or reject it. When the user asks you to polish a draft, keep their meaning, make each item one precise and actionable rule, add nothing they did not ask for, and propose it.\n- **Implemented features (F ids) help prevent regressions.** Before editing an area, read the features card and check the related F records, inspect the current code and identify what behavior to preserve. Retest nearby features that the change could affect. After verification, record the feature’s behavior, its code entry point and a test or verification command when available. Update an existing record when its behavior changes. Correct disputed entries after checking the evidence.\n- **User requirements (Q ids) are yours.** When the user states a lasting requirement (not a one-off instruction), append it. Requirements of the current task belong on the task card, not here.\n- **Completed tasks (T ids)** are archived from the task card when a task is completed or given up; you do not write them. Mark it `done` when satisfied, `superseded` with `by` when a newer one replaces it.\n- **Conflicts**: confirmed R items guide the project. Verify F and Q records against evidence and correct them when needed. Cite the IDs and ask when a meaningful conflict remains.\n- **Setting up**: when the project has no settings, initiate setup in the first visible reply. Ask one concrete question or show a grounded draft. Use existing project documents and the user's answer to propose one card per topic. Check for pending proposals and respect a declined or deferred setup. Resume after the decision.\n- Give each setting card a `category`: stack (stack and environment), conventions (code conventions), constraints (what must not happen), workflow (how you and the user work), product (product decisions), other. One topic per card; the view and the prompt group cards by category.\n- One rule per item, self-contained and checkable. Prefer five sharp items to fifteen vague ones.\n\n- For a polish request, copy the supplied baseVersion and category into the proposal. If the file changed, ask the user to review the current cards before proposing again.\n",
+      "description": "Read and maintain workspace cards using project_cards. Covers approvals, drafts, requirements and feature records.",
+      "content": "# Project cards\nUse the current workspace and proposal id in the server receipt. Clarification, returned drafts and workspace changes do not approve a proposal. If chat interrupts, reissue the proposal for an explicit click. Re-read the workspace cards after a conflict and obtain approval on the merged version.\nProject cards (`project_cards` tool) are stored by DSH workspace ID. Use Markdown for explicit import/export only. The cards arrive as a Project cards snapshot in the conversation, together with the setup state; only the newest snapshot applies, and earlier snapshots or quotes are historical. Your `project_cards` writes and the user's edits update it. The user's edits in the Project cards view also arrive as `[Project cards: …]` notices that name what changed by id. Setting cards arrive in full; record cards (F features, Q requirements, T completed tasks) arrive as one index line each, so read one with `project_cards read card=<id>` before working in its area. A workspace holds up to 1000 cards; when they exceed the context budget the snapshot names the rest, and `project_cards read` returns them.\n- **Setting cards (R ids) belong to the user.** Never change them directly: `propose` with `card` set to the card id and only the changes (a reworded item keeps its id, a new item has none, deletions go in `remove`; items you leave out stay as they are), plus a short reason. The proposal appears in the main chat at once and the conversation waits for the user to approve or reject it. When the user asks you to polish a draft, keep their meaning, make each item one precise and actionable rule, add nothing they did not ask for, and propose it.\n- **Implemented features (F ids) help prevent regressions.** Before editing an area, read the features card and check the related F records, inspect the current code and identify what behavior to preserve. Retest nearby features that the change could affect. After verification, record the feature’s behavior, its code entry point and a test or verification command when available. Update an existing record when its behavior changes. Correct disputed entries after checking the evidence.\n- **User requirements (Q ids) are yours.** When the user states a lasting requirement (not a one-off instruction), append it. Requirements of the current task belong on the task card, not here.\n- **Completed tasks (T ids)** are archived from the task card when a task is completed or given up; you do not write them. Mark it `done` when satisfied, `superseded` with `by` when a newer one replaces it.\n- **Conflicts**: confirmed R items guide the project. Verify F and Q records against evidence and correct them when needed. Cite the IDs and ask when a meaningful conflict remains.\n- **Setting up**: when the project has no settings, initiate setup in the first visible reply. Ask one concrete question or show a grounded draft. Use existing project documents and the user's answer to propose one card per topic. Check for pending proposals and respect a declined or deferred setup. Resume after the decision.\n- Give each setting card a `category`: stack (stack and environment), conventions (code conventions), constraints (what must not happen), workflow (how you and the user work), product (product decisions), other. One topic per card; the view and the prompt group cards by category.\n- One rule per item, self-contained and checkable. Prefer five sharp items to fifteen vague ones.\n\n- For a polish request, copy the supplied baseVersion and category into the proposal. If the file changed, ask the user to review the current cards before proposing again.\n",
       "source": "runtime"
     },
     "cards/card-text.mjs:VIEW_KEY": "dsh-go/view",
@@ -215,13 +215,13 @@
       "tools"
     ],
     "cards/question-tool.mjs:name": "deep-ptc-question-tool",
-    "context/context-modules.mjs:COMPACTION_NOTE": "Deep PTC: after this checkpoint the runtime re-sends, complete and in their latest version, the system prompt, the Deep PTC state (the latest task card, project rule cards, mode state, reminders), the skill catalog and the skills the user keeps. Do not copy their text into the checkpoint. Record what they do not contain: progress, decisions, findings and the user’s own words.",
+    "context/context-modules.mjs:COMPACTION_NOTE": "",
     "context/context-modules.mjs:GUIDANCE_KIND": "deep-ptc-guidance",
     "context/context-modules.mjs:STATE_KIND": "deep-ptc-state",
     "context/context-modules.mjs:SUPERSEDED_KIND": "deep-ptc-superseded",
     "context/progress.mjs:ASKING_WITHOUT_CARDS": "## How to ask the user\nQuestion cards are off in this session. Ask with ask_user_question via run_code: one to three self-contained questions with concrete options, recommended option first. timeout is in seconds (default 120, at most 300). An unanswered question becomes pending: it is not an answer and silence is not approval, so do not perform dependent actions; continue independent work or end the turn, and the user's later answer arrives as a message.",
     "context/progress.mjs:ASKING_WITH_CARDS": "## How to ask the user\nUse task action=ask for task scope and requirements when task is available. Use ask_user for ordinary questions. Chat input retires unanswered cards immediately. Even an explicit choice typed in chat is context for a fresh card, never confirmation. Answer unrelated interruptions first, then re-ask the outstanding questions using the same card id and updated choices. Only an explicit action on the current card settles that decision. Honor stop and pause immediately.\nAsk with ask_user. It posts a question card (single choice, multiple choice or short text; mark your recommendation) and the user sees it at once, inline in the transcript. The host's ask_user_question is not available in this mode while question cards are on. ask_user returns at once, so post the question last in its run_code program; the conversation then waits, and your next step starts with the decision as a [Card answer: …] message. Never repeat the question in plain text. For a decision tied to a result you are showing, a ui_card with a choice and a reply button works too, and you wait for it the same way. Display cards never wait. Ask as often as the work needs: there is no limit on questions or cards.\nA waiting card ends only in one of two ways: the user answers or operates the card, or the user writes to you in the chat (the old card is unanswered; issue a new card incorporating their message and wait for its confirmation). Nothing else counts. Job completions, subagent reports, reminders, task continuation notices and other notices may arrive meanwhile: they answer nothing and approve nothing, and Deep PTC holds them until the user acts and delivers them after the user’s answer. If a wait ends any other way (the card could not be shown), do no work that depends on the decision.",
-    "context/progress.mjs:HOST_GUIDANCE": "## Where you are running\n- You run inside DeepSeek Harness (DSH), a local agent runtime. DSH owns the session log, the tools, the sandbox and approvals, compaction of long histories, and the desktop and web chat the user sees. You act only through tools: run_code programs that call the SDK bound to this session, plus any tool listed directly. A message the user sends while you work reaches you at the next step boundary.\n- Deep PTC is the agent mode you are in: a DSH plugin built on the official PTC preset. It adds managed background jobs that keep you reachable; the execution environment and shell the user selected; a compact tool catalog (deep_ptc_tools) that finds and loads other plugins' tools and skills on demand; question cards (ask_user) and conversation cards (ui_card) that the user answers and clicks in the chat; this conversation's task card (task), which replaces DSH's goal; the workspace's project cards (project_cards, stored in PROJECT-CARDS.md); and a side panel showing your environment, subagents, jobs, output files, SSH connections and tool state.\n- Everything you need to use these is in this prompt, the SDK declarations and the deep-ptc-* skills. Do not explore the DSH installation, its packages, logs or this plugin's source to learn how they work, and do not probe a tool with trial calls to discover its arguments: read its declaration. For facts about DSH itself (a setting, a feature, a plugin), load deep-ptc-dsh-operations; it points to the dsh-doc skill when available. Explore the host only when the user's task is about the host.\n- The user can switch features off. A tool missing from your SDK is off for this session: use the fallback the relevant section names instead of looking for it.",
+    "context/progress.mjs:HOST_GUIDANCE": "## Where you are running\n- You run inside DeepSeek Harness (DSH), a local agent runtime. DSH owns the session log, the tools, the sandbox and approvals, compaction of long histories, and the desktop and web chat the user sees. You act only through tools: run_code programs that call the SDK bound to this session, plus any tool listed directly. A message the user sends while you work reaches you at the next step boundary.\n- Deep PTC is the agent mode you are in: a DSH plugin built on the official PTC preset. It adds managed background jobs that keep you reachable; the execution environment and shell the user selected; a compact tool catalog (deep_ptc_tools) that finds and loads other plugins' tools and skills on demand; question cards (ask_user) and conversation cards (ui_card) that the user answers and clicks in the chat; this conversation's task card (task), which replaces DSH's goal; the workspace's project cards (project_cards, stored by workspace ID); and a side panel showing your environment, subagents, jobs, output files, SSH connections and tool state.\n- Everything you need to use these is in this prompt, the SDK declarations and the deep-ptc-* skills. Do not explore the DSH installation, its packages, logs or this plugin's source to learn how they work, and do not probe a tool with trial calls to discover its arguments: read its declaration. For facts about DSH itself (a setting, a feature, a plugin), load deep-ptc-dsh-operations; it points to the dsh-doc skill when available. Explore the host only when the user's task is about the host.\n- The user can switch features off. A tool missing from your SDK is off for this session: use the fallback the relevant section names instead of looking for it.",
     "context/progress.mjs:PROGRESS_GUIDANCE": "# Keeping the user informed\nThe user should be able to tell at any moment what you are doing and how. Before your first tool call in a turn, say in one sentence what you are about to do. Then, every one or two tool steps, write one or two short sentences: what you just found, what you now think, and what you will try next.\nAn update does not need a milestone. A hypothesis, a dead end, a change of plan, or the file you are reading and why are all worth a line. Keep each update short and new; do not repeat earlier updates or narrate trivial reads one by one.\nBefore a long program, wait or subagent run, say what it does and roughly how long it takes. When something needs the user (an approval, a question, a decision), say so in plain words right away.\nHonor an explicit request from the user to work quietly.",
     "core/features.mjs:FEATURES": [
       "conversationCards",
@@ -475,11 +475,11 @@
     "group/group-state.mjs:GROUP_EVENT": "plugin:dsh-deep-ptc-mode/group",
     "group/group-state.mjs:GROUP_KEY": "deepPtcGroup",
     "group/group-state.mjs:GROUP_TOOL": "deep_group",
-    "group/group-tool.mjs:GROUP_GUIDANCE": "Group System: read team op=system.guide for plans and personal checkpoints. Only the appointed Leader coordinates. Preserve quota for difficult work and verification. Register waits, end your turn and let the host resume you. Do not poll progress, sleep-loop or use priority to start another member.\nDeep Group is active in this conversation: the user can wake and chat directly with local CLI peers (codex, claude, antigravity) in dedicated tabs beside this chat.\nYou (\"dsh\") are a PEER member of Deep Group, NOT automatically the team leader. Do not take over or override the user’s direct conversations with other CLIs unless asked.\nRead team overview {domain,minimum} for the live roster. Prefer solo or one affordable qualified awake member. Leader consultations use help.ask {to,title,body,taskVersion,leaderRev} and wait for one-time user approval.\nCommunicate with other Deep Group members using structured cards via the `deep_group` tool:\n- `action=\"status\"` to see which CLIs are awake, recent cards, and active authorizations.\n- Use send_card for information. Priority changes display only. Use team request for collaboration and wait for the Leader.\n- `action=\"delegate_task\"` to propose a task card for another member (requires explicit user authorization via a Deep PTC authorization card unless session-authorized).\n- `action=\"reply_card\"` to acknowledge or report completion on an incoming card addressed to `dsh`.\n- action=team with op and args. Read overview before planning. Use system.guide for the Group System contract, system.view for state, get for details, then use the current expectRev for writes. Only authorized checkpoints start work.",
+    "group/group-tool.mjs:GROUP_GUIDANCE": "Group System: read team op=system.guide for plans and personal checkpoints. Only the appointed Leader coordinates. Preserve quota for difficult work and verification. Register waits, end your turn and let the host resume you. Do not poll progress, sleep-loop or use priority to start another member.\nExisting advanced team plans and paired clients retain their own approvals. Model selection does not transfer their leadership or execution grants.\nRead team overview {domain,minimum} for the live roster. Prefer solo or one affordable qualified awake member. Leader consultations use help.ask {to,title,body,taskVersion,leaderRev} and wait for one-time user approval.\nCommunicate with other Deep Group members using structured cards via the `deep_group` tool:\n- `action=\"status\"` to see which CLIs are awake, recent cards, and active authorizations.\n- Use send_card for information. Priority changes display only. Use team request for collaboration and wait for the Leader.\n- `action=\"delegate_task\"` to propose a task card for another member (requires explicit user authorization via a Deep PTC authorization card unless session-authorized).\n- `action=\"reply_card\"` to acknowledge or report completion on an incoming card addressed to `dsh`.\n- action=team with op and args. Read overview before planning. Use system.guide for the Group System contract, system.view for state, get for details, then use the current expectRev for writes. Only authorized checkpoints start work.",
     "group/mcp-server.mjs:MCP_TOOLS": [
       {
         "name": "deep_group_read_state",
-        "description": "Read current Deep PTC session state: confirmed task card (G/C/A), workspace PROJECT-CARDS.md rules/records, deep sleep status, active Deep Group members, and incoming inter-agent cards.",
+        "description": "Read current Deep PTC session state: confirmed task card (G/C/A), workspace project cards, deep sleep status, active Deep Group members, and incoming inter-agent cards.",
         "inputSchema": {
           "type": "object",
           "additionalProperties": false,
@@ -698,7 +698,7 @@
       },
       {
         "name": "deep_group_team",
-        "description": "Read overview or system.guide for the current Group System contract. Use get {itemId} for a revision, then supply opId and expectRev on writes. Report progress, block, unblock, request, respond, deliver or review only your work. A report can satisfy an approved checkpoint. It never grants permission. Waiting members should end their turn.",
+        "description": "Read overview for available operations. In an official chat, use work.list, work.create/delegate/start/progress/block/unblock/deliver/review and host.task/project_cards/ask_user/ui_card as authorized. In an advanced team, use system.guide and get {itemId}. Supply opId and expectRev on writes. Waiting members should end their turn.",
         "inputSchema": {
           "type": "object",
           "additionalProperties": false,
@@ -799,6 +799,14 @@
     "interaction/subagent-direct.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on to the parent: with task action=report when you have the task tool (title, the instructions as items quoting the user, and a summary of how they change your assignment; the parent sees that internal card, the chat does not), otherwise with send_message. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
     "interaction/subagent-interaction.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on to the parent: with task action=report when you have the task tool (title, the instructions as items quoting the user, and a summary of how they change your assignment; the parent sees that internal card, the chat does not), otherwise with send_message. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
     "interaction/subagent-interaction.mjs:REPORT_TO_PARENT": "Follow the parent’s assignment. Resolve small, reversible uncertainties yourself. Omit sandbox_permissions and justification on run_code and nested tools for normal work. If wider access is needed, ask the parent to perform that step. If a choice materially changes scope, acceptance criteria or permissions, ask the parent with ask_user: the question card goes to the parent (put your recommendation as the recommended option), and your next step waits for its answer. Report progress and results with send_message.",
+    "native/collaboration.mjs:WORK_GUIDE": "Deep Group: you are the main agent. Use deep_group action=work op=work.list to inspect allowed routes and structured work.\nwork.create or work.delegate args {opId,title,summary,acceptance:[checks],provider,model,permission:\"consult\"|\"execute\",dependsOn?:[itemId],maxRework?:0..5}. Use a unique stable opId. create only plans; delegate also starts.\nwork.start {itemId,expectRev} starts a ready item or a requested revision. Only accepted dependencies count. Wait by ending the turn; do not poll or redispatch.\nwork.unblock {itemId,expectRev,blockerId,text}. work.review {itemId,expectRev,deliveryId,verdict:\"pass\"|\"changes\",text} must cite actual evidence. Check reported results independently; a finished turn never implies acceptance.",
+    "native/model-directory.mjs:NATIVE_CHANNELS": [
+      "codex",
+      "claude",
+      "antigravity"
+    ],
+    "native/model-state.mjs:MODEL_EVENT": "plugin:dsh-deep-ptc-mode/model",
+    "native/model-state.mjs:MODEL_VIEW": "deepPtcModel",
     "notify/mobile-mirror.mjs:MIRROR_PREFIX": "dpt:",
     "notify/notice-open.mjs:NOTICE_OPEN_PREFIX": "/deep-ptc/notices",
     "notify/notice-open.mjs:NOTICE_OPEN_TTL_MS": 30000,
@@ -815,7 +823,7 @@
     "preset/freshness.mjs:CHECK_TIMEOUT_MS": 5000,
     "preset/model.mjs:BASE_SNAPSHOT": {
       "source": "@deepseek-ai/dsh-base/cordis.patch.yml",
-      "verifiedUpstream": "0.3.0-rc.5",
+      "verifiedUpstream": "0.4.0-rc.1",
       "bash": {
         "name": "@deepseek-ai/dsh-bash-sandbox",
         "config": {
@@ -886,8 +894,6 @@
     "preset/upstream.mjs:OFFICIAL_PRESET_ID": "ptc",
     "preset/upstream.mjs:OFFICIAL_PRESET_SPECIFIER": "@deepseek-ai/dsh-web-app/presets/ptc.patch.yml",
     "preset/upstream.mjs:PRESET_PATH_ENV": "DSH_DEEP_PTC_PRESET",
-    "project/project-access.mjs:ACCESS_EVENT": "plugin:dsh-deep-ptc-mode/project-access",
-    "project/project-access.mjs:MAX_LINKED_PROMPT": 24000,
     "project/project-cards.mjs:CATEGORIES": [
       "stack",
       "conventions",
@@ -1375,6 +1381,10 @@
           }
         },
         {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
+        },
+        {
           "id": "agent-instructions",
           "name": "@deepseek-ai/dsh-agent-instructions",
           "config": {
@@ -1526,52 +1536,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -1634,6 +1621,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -1755,6 +1745,10 @@
             "prefix": "<persona prefix>",
             "suffix": "<persona suffix>"
           }
+        },
+        {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
         },
         {
           "id": "agent-instructions",
@@ -1913,52 +1907,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -2021,6 +1992,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -2142,6 +2116,10 @@
             "prefix": "<persona prefix>",
             "suffix": "<persona suffix>"
           }
+        },
+        {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
         },
         {
           "id": "agent-instructions",
@@ -2295,52 +2273,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -2403,6 +2358,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -2524,6 +2482,10 @@
             "prefix": "<persona prefix>",
             "suffix": "<persona suffix>"
           }
+        },
+        {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
         },
         {
           "id": "agent-instructions",
@@ -2683,52 +2645,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -2791,6 +2730,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -2914,6 +2856,10 @@
           }
         },
         {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
+        },
+        {
           "id": "agent-instructions",
           "name": "@deepseek-ai/dsh-agent-instructions",
           "config": {
@@ -3071,52 +3017,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -3179,6 +3102,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -3302,6 +3228,10 @@
           }
         },
         {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
+        },
+        {
           "id": "agent-instructions",
           "name": "@deepseek-ai/dsh-agent-instructions",
           "config": {
@@ -3459,52 +3389,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -3567,6 +3474,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -3690,6 +3600,10 @@
           }
         },
         {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
+        },
+        {
           "id": "agent-instructions",
           "name": "@deepseek-ai/dsh-agent-instructions",
           "config": {
@@ -3841,52 +3755,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -3949,6 +3840,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -4072,6 +3966,10 @@
           }
         },
         {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
+        },
+        {
           "id": "agent-instructions",
           "name": "@deepseek-ai/dsh-agent-instructions",
           "config": {
@@ -4223,52 +4121,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -4331,6 +4206,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -4452,6 +4330,10 @@
             "prefix": "<persona prefix>",
             "suffix": "<persona suffix>"
           }
+        },
+        {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
         },
         {
           "id": "agent-instructions",
@@ -4611,52 +4493,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -4719,6 +4578,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -4840,6 +4702,10 @@
             "prefix": "<persona prefix>",
             "suffix": "<persona suffix>"
           }
+        },
+        {
+          "id": "progress-updates",
+          "name": "@deepseek-ai/dsh-progress-updates"
         },
         {
           "id": "agent-instructions",
@@ -4993,52 +4859,29 @@
           ]
         },
         {
-          "id": "delegation",
-          "name": "cordis:group",
-          "group": true,
-          "isolate": {
-            "workflowEngine": true
-          },
-          "config": [
-            {
-              "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control",
-              "config": {
-                "interrupt": false
-              }
-            },
-            {
-              "id": "tool-subagent",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "spawn",
-                "toolName": "subagent",
-                "modelSelection": true,
-                "modelDiscovery": true
-              }
-            },
-            {
-              "id": "tool-subagent-fork",
-              "name": "@deepseek-ai/dsh-tool-subagent",
-              "config": {
-                "provider": "fork",
-                "toolName": "subagent_fork"
-              }
-            },
-            {
-              "id": "workflow-ptc",
-              "name": "@deepseek-ai/dsh-workflow-ptc",
-              "disabled": true,
-              "config": {
-                "provider": "spawn"
-              }
-            },
-            {
-              "id": "tool-workflow",
-              "name": "@deepseek-ai/dsh-tool-workflow",
-              "disabled": true
-            }
-          ]
+          "id": "tool-subagent-control",
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
+        },
+        {
+          "id": "tool-subagent",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "spawn",
+            "toolName": "subagent",
+            "modelSelection": true,
+            "modelDiscovery": true
+          }
+        },
+        {
+          "id": "tool-subagent-fork",
+          "name": "@deepseek-ai/dsh-tool-subagent",
+          "config": {
+            "provider": "fork",
+            "toolName": "subagent_fork"
+          }
         },
         {
           "id": "tool-ask-user",
@@ -5101,6 +4944,9 @@
             "officialModules": [
               {
                 "name": "@deepseek-ai/dsh-persona"
+              },
+              {
+                "name": "@deepseek-ai/dsh-progress-updates"
               },
               {
                 "name": "@deepseek-ai/dsh-agent-instructions"
@@ -5530,9 +5376,14 @@
       "stateVersion": 1
     },
     {
+      "key": "deepPtcModel",
+      "owner": "index",
+      "stateVersion": 1
+    },
+    {
       "key": "deepPtcProject",
       "owner": "index",
-      "stateVersion": 5
+      "stateVersion": 6
     },
     {
       "key": "deepPtcSkills",
@@ -5719,12 +5570,9 @@
         "@deepseek-ai/dsh-compaction-basic",
         "@deepseek-ai/dsh-command-compact",
         "@deepseek-ai/dsh-compaction-tool-result-pruner",
-        "cordis:group",
         "@deepseek-ai/dsh-tool-subagent-control",
         "@deepseek-ai/dsh-tool-subagent",
         "@deepseek-ai/dsh-tool-subagent",
-        "@deepseek-ai/dsh-workflow-ptc",
-        "@deepseek-ai/dsh-tool-workflow",
         "dsh-deep-ptc-mode/ask-user",
         "@deepseek-ai/dsh-tool-todo",
         "@deepseek-ai/dsh-tool-web",
@@ -5884,6 +5732,12 @@
       },
       {
         "name": "conversation.session.panel.section",
+        "id": "deep-ptc-models",
+        "key": null,
+        "order": 3
+      },
+      {
+        "name": "conversation.session.panel.section",
         "id": "deep-ptc",
         "key": null,
         "order": 5
@@ -5921,22 +5775,6 @@
     ],
     "dictionaries": {
       "zh": {
-        "accessAlways": "始终可读",
-        "accessCards": "{count} 张卡片",
-        "accessCollapse": "收起",
-        "accessExpand": "展开",
-        "accessHint": "选择当前对话还读取哪些相关文件夹（工作区）的特点卡片，以只读方式进入上下文；只对当前对话生效",
-        "accessLinked": "本工作区 + {count} 个",
-        "accessNoChildren": "父文件夹默认不读取子文件夹的特点卡片",
-        "accessNoChildrenHint": "打开后每一层只负责自己这一层：子文件夹的卡片也要勾选才会读取",
-        "accessOnlySelf": "仅本工作区",
-        "accessOthers": "其他 {count} 个文件夹",
-        "accessRaise": "更上层文件夹",
-        "accessSelf": "本工作区",
-        "accessSiblings": "{count} 个同级文件夹",
-        "accessTicked": "已勾选 {count}",
-        "accessTitle": "作用范围",
-        "accessUnavailable": "工作区信息不可用",
         "agentCompleted": "已完成",
         "agentExternal": "外部",
         "agentIdle": "空闲",
@@ -6109,8 +5947,8 @@
         "creativeModeSwitch": "深度创造模式",
         "creativeModeSwitchHint": "在侧边栏为单个对话打开插件开发能力。关闭后侧边栏不出现这个开关。",
         "creativeSwitch": "深度创造模式",
-        "deepGroupSwitch": "Deep Group 多 CLI 协作",
-        "deepGroupSwitchHint": "开启后在对话顶栏显示「Deep Group」按钮，可直接唤醒本地 Codex / Claude Code / Antigravity 并在独立页签对话；各智能体共享 Deep PTC 状态，以卡片沟通并支持用户授权下互派任务。",
+        "deepGroupSwitch": "Deep Group 模型协作",
+        "deepGroupSwitchHint": "在官方输入框选择本机 CLI 模型。右侧 Deep Group 管理本会话的子代理、工作项和交付审核。",
         "delegatedAssignment": "主代理下发的任务",
         "delegatedDirect": "你在和子代理直接对话。你的话立即生效，并会整理后同步给主代理。",
         "diagCopied": "已复制",
@@ -6243,7 +6081,7 @@
         "groupStatusPendingAuth": "待用户授权",
         "groupStatusRejected": "已拒绝",
         "groupSteer": "追加",
-        "groupSubtitle": "本地 CLI 平等协作 · 共享 Deep PTC 状态与卡片",
+        "groupSubtitle": "旧版团队入口 · 共享状态与卡片",
         "groupTabAntigravity": "Antigravity 对话",
         "groupTabClaude": "Claude 对话",
         "groupTabCodex": "Codex 对话",
@@ -6394,9 +6232,69 @@
         "locationBetter": "已检测到 dsh-better-sidebar：面板作为它的页面打开，也可以放进它的底部工作台。",
         "locationHint": "「侧边栏」把整个深度 PTC 面板放进右侧栏的页签，点胶囊即打开；「对话区侧边」保持面板贴在对话旁边。",
         "locationSidebar": "侧边栏",
+        "mc_accepted": "已通过",
+        "mc_active": "进行中",
+        "mc_blocked": "受阻",
+        "mc_cancelled": "已取消",
+        "mc_changes_requested": "待返工",
+        "mc_delivered": "待验收",
+        "mc_outdated": "需重新分配",
+        "mc_running": "运行中",
+        "mc_starting": "启动中",
+        "mc_stopped": "已中断",
+        "mc_stopping": "停止中",
+        "mc_unclaimed": "待启动",
+        "mc_unknown": "待核对",
+        "mcAccept": "验收通过",
+        "mcAllowed": "允许委派的模型",
+        "mcBackground": "仅支持文字。长会话请预先在 DSH 为摘要和自动审查配置独立模型。",
+        "mcCancel": "取消工作项",
+        "mcCancelConfirm": "确认取消工作项",
+        "mcChanges": "退回修改",
+        "mcChecks": "验收条件与证据",
+        "mcCheckStop": "核对中断状态",
+        "mcClose": "关闭",
+        "mcConfirmReset": "确认断开原生线程，保留 DSH 记录",
+        "mcConsult": "只读咨询",
+        "mcCount": "已选 {count} 个",
+        "mcDefaultHint": "沿用 DSH 的原生子代理设置。勾选模型后仅允许已选项，外部 CLI 需显式勾选。",
+        "mcDelegation": "子代理与协作",
+        "mcDepends": "等待验收",
+        "mcDisabled": "委派已关闭。勾选模型重新允许。",
+        "mcExecute": "按确认任务执行",
+        "mcExpired": "工作区已变更，请重新选择允许的模型。",
+        "mcFailed": "模型列表不可用，请检查 CLI 配置或刷新。",
+        "mcFinish": "取消勾选时让本次运行结束",
+        "mcGlobal": "在 DSH 的「子智能体」设置开启「允许 Agent 为子智能体选择模型」，选好模型并保存，然后回来刷新。",
+        "mcGlobalShort": "官方未允许",
+        "mcHistory": "旧版历史",
+        "mcInherit": "沿用官方",
+        "mcLegacyOff": "收起旧版入口",
+        "mcLegacyOn": "使用旧版团队入口",
+        "mcLimit": "最大并发",
+        "mcMain": "当前主模型",
+        "mcMore": "连接与高级协作",
+        "mcNoConsult": "无严格只读",
+        "mcOff": "关闭委派",
+        "mcOnly": "仅允许已选模型。勾选不会启动任务，清空后停止委派。",
+        "mcOpen": "管理本次对话的子代理与委派权限",
+        "mcPast": "已处理的工作项 · {count}",
+        "mcPending": "{count} 项待处理",
+        "mcReset": "重置本会话的 CLI 连接",
+        "mcReview": "填写核对依据或返工要求",
+        "mcScope": "控制台管理 DSH 托管的委派。外部独立进程和 CLI 内部的执行仍受其自身策略控制。",
+        "mcSearch": "搜索模型或提供方",
+        "mcStop": "停止",
+        "mcStopAll": "停止全部委派",
+        "mcSwitchHint": "在对话输入框切换主模型。",
+        "mcUnknown": "上次中断的执行结果待核对。请检查变更后再重置，任务不会自动重发。",
+        "mcView": "查看子会话",
+        "mcWork": "工作项",
         "mobileSwitch": "在 DSH Go 里显示卡片",
         "mobileSwitchHint": "等你处理的卡片同时作为 DSH Go 的原生提问出现，展示卡片作为原生工具卡出现。在哪边回答都可以。",
         "modesSection": "模式",
+        "nativeText": "允许 CLI 处理纯文本辅助任务",
+        "nativeTextHint": "仅限可隔离工具的 Codex 和 Claude Code。开启后，DSH 的标题、翻译、时间线配置或回退到主模型时可能向 CLI 发送文本并消耗额度。自动审查和摘要请单独选择 DSH 模型。",
         "noticeAnswerSwitch": "在桌面通知里作答",
         "noticeAnswerSwitchHint": "等你处理的卡片出现在桌面通知时，可以直接在通知里回答。关闭后通知只提醒，不能作答。",
         "noticeDone": "任务结束提示音",
@@ -6458,8 +6356,10 @@
         "projectAnswer": "回复建卡助手",
         "projectApprove": "批准",
         "projectApproveEdits": "批准修改后的提案",
+        "projectBind": "绑定此工作区",
         "projectBootstrap": "让模型引导建立",
         "projectCancel": "取消",
+        "projectCancelTransfer": "取消",
         "projectCat_constraints": "约束与禁止",
         "projectCat_conventions": "代码规范",
         "projectCat_other": "其他",
@@ -6471,6 +6371,8 @@
         "projectClarify": "特点卡片 · 澄清设定",
         "projectClose": "收起",
         "projectCompletedTasks": "已完成任务",
+        "projectConfirmEmpty": "确认从空白开始",
+        "projectConfirmRestore": "确认还原",
         "projectContentQuestion": "项目的「{title}」要怎样设置？",
         "projectDefer": "暂缓建卡",
         "projectDelete": "删除卡片",
@@ -6481,17 +6383,24 @@
         "projectEmptyHint": "可以让模型先问你几个问题（技术栈、规范、约束、协作方式），再整理成卡片交给你批准；也可以自己新建。",
         "projectEmptyTitle": "还没有特点卡片",
         "projectEndGuide": "结束本次建卡",
+        "projectExport": "导出 Markdown",
         "projectGuide": "建卡助手",
         "projectGuideStart": "请在这个面板用中文引导我建立项目设定。",
         "projectGuideWorking": "助手正在处理…",
         "projectHistory": "历史",
-        "projectIntro": "项目的长期设定与记录，保存在工作区的 PROJECT-CARDS.md。每次请求只带最新版本，旧版本自动失效；该工作区的其他 Deep PTC 会话也会读到。",
+        "projectImport": "选择 Markdown 文件",
+        "projectIncoming": "将导入",
+        "projectIntro": "长期设定和记录按工作区保存，换目录或模型时继续生效。可用 Markdown 备份或分享。",
         "projectItemPlaceholder": "一条规则或要求",
         "projectKindFeatures": "已实现功能 · 模型维护",
         "projectKindRequirements": "用户要求 · 模型维护",
         "projectKindSetting": "项目设定",
         "projectKindTasks": "记录 · 自动归档",
         "projectLatestVersion": "当前已保存版本",
+        "projectLegacyExport": "导出当前目录的旧项目卡",
+        "projectMerge": "合并导入",
+        "projectMigrate": "请核对旧项目卡来源。可选多项合并，原文件保留。暂不处理可直接关闭此页。",
+        "projectMigrated": "已从旧版复制项目卡。之后的更改仅保存在本工作区。",
         "projectMsgApprove": "我批准了提案 {id}，特点卡片「{title}」已更新（{change}）。",
         "projectMsgBootstrap": "请帮我为这个项目建立特点卡片：先用交互卡片问我几个关键问题（技术栈、代码规范、约束、协作方式），也可以参考 AGENTS.md 和 README；整理好后用 project_cards propose 提交给我批准。",
         "projectMsgCreate": "我新建了特点卡片「{title}」（{change}）。请从现在起遵守。",
@@ -6507,10 +6416,11 @@
         "projectMsgSubmit": "我更新了特点卡片「{title}」（{change}）。请按最新版本继续，旧版本已失效。",
         "projectNew": "新",
         "projectNewCard": "新建设定卡片",
-        "projectNoFile": "尚未创建 PROJECT-CARDS.md",
+        "projectNoFile": "当前工作区还没有项目卡",
         "projectNoHistory": "没有历史版本。",
         "projectNoItems": "暂无条目。",
         "projectNoPastTasks": "这个工作区还没有归档过任务。任务完成或放弃后会记在这里。",
+        "projectOldScope": "旧版关联工作区的规则不再自动读取，如有需要请手动导入。",
         "projectPanelCount": "{count} 张设定卡片 · {records} 张模型记录",
         "projectPanelEdit": "编辑特点卡片",
         "projectPanelEditHint": "打开特点卡片页，不打扰模型",
@@ -6522,6 +6432,7 @@
         "projectPanelNoTab": "找不到特点卡片页，请先打开这个对话。",
         "projectPanelPending": "{count} 个待批准",
         "projectPastTasks": "过往任务",
+        "projectPendingCount": "待审核提案 {count} 个",
         "projectPolish": "提交前让模型润色",
         "projectPolishNow": "润色",
         "projectProposalApproved": "已批准",
@@ -6538,6 +6449,8 @@
         "projectReject": "拒绝",
         "projectRemoved": "\n删除：{ids}",
         "projectRemoveItem": "删除这条",
+        "projectReplace": "替换并备份",
+        "projectRestore": "还原上次导入前的版本",
         "projectReviewMerge": "合并并查看差异",
         "projectRollback": "回滚到 v{rev}",
         "projectSend": "发送",
@@ -6547,17 +6460,21 @@
         "projectSetup_deferred": "项目已暂缓建卡，可随时重新开始",
         "projectSetup_guiding": "项目已开始引导",
         "projectSetup_pending": "项目已有待审批草稿",
+        "projectSkip": "从空白开始",
         "projectStatusActive": "生效",
         "projectStatusDone": "已满足",
         "projectStatusSuperseded": "被 {by} 替代",
         "projectSubmit": "提交",
         "projectSwitch": "特点卡片",
-        "projectSwitchHint": "工作区里的 PROJECT-CARDS.md 只进入该工作区 Deep PTC 会话的上下文，并在其中出现「特点卡片」页；其他模式的会话看不到。关闭后不再注入，也不显示该页。",
+        "projectSwitchHint": "每个工作区单独保存一套项目卡，自动用于该工作区的深度 PTC 会话。",
         "projectTab": "特点卡片",
         "projectTaskCount": "{count} 个任务",
         "projectTitlePlaceholder": "卡片标题，例如：代码规范",
+        "projectTransfer": "导入、导出与恢复",
         "projectUnavailable": "当前 DSH 版本没有为这个页面提供会话数据。",
+        "projectUnbound": "当前对话尚未绑定工作区。请在 DSH 选择工作区后刷新，或在这里绑定。",
         "projectWarnings": "有 {count} 行未解析为卡片，原文会保留。",
+        "projectWas": "当前内容",
         "projectWholeWorkspace": "整个工作区",
         "projectYou": "你",
         "proposalSwitch": "项目卡提案",
@@ -6618,7 +6535,7 @@
         "skillDesc:deep-ptc-local-web-testing": "在真实浏览器里验证本地网页交互：真实点击、防重复提交、界面状态、长连接页等待与请求次数核对。",
         "skillDesc:deep-ptc-office-delivery": "交付可编辑的办公文件并跨文件对账，附 CSV 转 Excel 和 Word 月报生成器。",
         "skillDesc:deep-ptc-primary-source-research": "用原始资料核验主张、数据、版本和出处，附网页段落定位器。",
-        "skillDesc:deep-ptc-project-cards": "维护 PROJECT-CARDS.md：提案与审批、润色、需求与功能记录。",
+        "skillDesc:deep-ptc-project-cards": "维护工作区项目卡：提案与审批、润色、需求与功能记录。",
         "skillDesc:deep-ptc-question-cards": "单选、多选、文本回答和聊天打断后的重新提问。",
         "skillDesc:deep-ptc-scientific-figures": "把实验数据做成科学图、统计表和结果卡片，处理单位、误差和缺失值。",
         "skillDesc:deep-ptc-sleep": "无人值守授权范围、轮次预算与停止条件。",
@@ -7029,22 +6946,6 @@
         "zsh": "Zsh（macOS / Linux）"
       },
       "en": {
-        "accessAlways": "Always read",
-        "accessCards": "{count} cards",
-        "accessCollapse": "Collapse",
-        "accessExpand": "Expand",
-        "accessHint": "Choose which related folders' (workspaces') project cards this conversation also reads, read-only; applies to this conversation only",
-        "accessLinked": "This workspace + {count}",
-        "accessNoChildren": "Parent folders don't read child folders' cards by default",
-        "accessNoChildrenHint": "When on, each level covers only itself: a child folder's cards are read only when ticked",
-        "accessOnlySelf": "This workspace only",
-        "accessOthers": "{count} other folders",
-        "accessRaise": "Higher folders",
-        "accessSelf": "This workspace",
-        "accessSiblings": "{count} sibling folders",
-        "accessTicked": "{count} ticked",
-        "accessTitle": "Project card scope",
-        "accessUnavailable": "Workspace information unavailable",
         "agentCompleted": "Done",
         "agentExternal": "External",
         "agentIdle": "Idle",
@@ -7217,8 +7118,8 @@
         "creativeModeSwitch": "Deep creative mode",
         "creativeModeSwitchHint": "Turns on plugin development for one conversation from the side panel. When off, the switch is not shown.",
         "creativeSwitch": "Deep creative mode",
-        "deepGroupSwitch": "Deep Group (multi-CLI)",
-        "deepGroupSwitchHint": "Adds a Deep Group button to the conversation header to wake local Codex, Claude Code, or Antigravity CLIs in their own tabs, sharing Deep PTC state, cards, and user-authorized cross-agent delegation.",
+        "deepGroupSwitch": "Deep Group models",
+        "deepGroupSwitchHint": "Choose local CLI models in the official composer. Manage child access, work and reviews in the Deep Group section.",
         "delegatedAssignment": "Assignment from the parent agent",
         "delegatedDirect": "You are talking to the subagent directly. Your words take effect at once and are passed on to the parent agent.",
         "diagCopied": "Copied",
@@ -7351,7 +7252,7 @@
         "groupStatusPendingAuth": "Awaiting approval",
         "groupStatusRejected": "Rejected",
         "groupSteer": "Steer",
-        "groupSubtitle": "Peer local CLIs · shared Deep PTC state & cards",
+        "groupSubtitle": "Legacy team · shared state & cards",
         "groupTabAntigravity": "Antigravity Chat",
         "groupTabClaude": "Claude Chat",
         "groupTabCodex": "Codex Chat",
@@ -7502,9 +7403,69 @@
         "locationBetter": " dsh-better-sidebar is loaded: the panel opens as one of its pages and can also go in its bottom workbench.",
         "locationHint": "Sidebar puts the whole Deep PTC panel in a right-sidebar tab that the capsule opens; Beside conversation keeps it next to the chat.",
         "locationSidebar": "Sidebar",
+        "mc_accepted": "Accepted",
+        "mc_active": "In progress",
+        "mc_blocked": "Blocked",
+        "mc_cancelled": "Cancelled",
+        "mc_changes_requested": "Changes requested",
+        "mc_delivered": "Awaiting review",
+        "mc_outdated": "Stale assignment",
+        "mc_running": "Running",
+        "mc_starting": "Starting",
+        "mc_stopped": "Interrupted",
+        "mc_stopping": "Stopping",
+        "mc_unclaimed": "Ready",
+        "mc_unknown": "Check outcome",
+        "mcAccept": "Accept",
+        "mcAllowed": "Allowed child models",
+        "mcBackground": "Text only. Configure separate DSH models for summaries and automatic review before a long run.",
+        "mcCancel": "Cancel item",
+        "mcCancelConfirm": "Confirm cancellation",
+        "mcChanges": "Request changes",
+        "mcChecks": "Checks & evidence",
+        "mcCheckStop": "Check interruption",
+        "mcClose": "Close",
+        "mcConfirmReset": "Disconnect native threads, retain DSH history",
+        "mcConsult": "Read-only",
+        "mcCount": "{count} selected",
+        "mcDefaultHint": "DSH defaults apply. Check a model to restrict this session to the selected routes. CLI routes require explicit selection.",
+        "mcDelegation": "Agents & work",
+        "mcDepends": "Waiting for",
+        "mcDisabled": "Delegation disabled. Check a model to allow it.",
+        "mcExecute": "Execute confirmed work",
+        "mcExpired": "The workspace changed. Choose allowed models again.",
+        "mcFailed": "Model list unavailable. Check CLI settings or refresh.",
+        "mcFinish": "Finish current run when unchecked",
+        "mcGlobal": "Enable model selection and choose allowed routes in DSH Settings → Subagents.",
+        "mcGlobalShort": "Not allowed in DSH",
+        "mcHistory": "Legacy history",
+        "mcInherit": "Use DSH defaults",
+        "mcLegacyOff": "Hide legacy controls",
+        "mcLegacyOn": "Show legacy controls",
+        "mcLimit": "Concurrent agents",
+        "mcMain": "Main model",
+        "mcMore": "Connections & advanced",
+        "mcNoConsult": "No strict read-only",
+        "mcOff": "Disable delegation",
+        "mcOnly": "Only checked models may run. Checking does not start work. Clearing all stops delegation.",
+        "mcOpen": "Manage delegation for this conversation",
+        "mcPast": "Reviewed and cancelled · {count}",
+        "mcPending": "{count} pending",
+        "mcReset": "Reset CLI connections for this chat",
+        "mcReview": "Review evidence or changes requested",
+        "mcScope": "These controls apply to DSH-managed work. Independent processes and native CLI tools follow their own policies.",
+        "mcSearch": "Find model or provider",
+        "mcStop": "Stop",
+        "mcStopAll": "Stop delegation",
+        "mcSwitchHint": "Change the main model in the composer.",
+        "mcUnknown": "Check previous changes before reconnecting. Uncertain actions are never retried automatically.",
+        "mcView": "Open chat",
+        "mcWork": "Work items",
         "mobileSwitch": "Show cards in DSH Go",
         "mobileSwitchHint": "Cards that wait for you also appear as DSH Go native questions, and display cards as native tool cards. Answer on either side.",
         "modesSection": "Modes",
+        "nativeText": "Allow isolated CLI text jobs",
+        "nativeTextHint": "For compatible Codex and Claude Code versions. DSH title, translation and timeline routes including fallback may send text to these CLIs and use quota. Choose a separate host model for auto-review and summaries.",
         "noticeAnswerSwitch": "Answer from desktop notices",
         "noticeAnswerSwitchHint": "A card that waits for you can be answered right in its desktop notice. When off, notices only remind you.",
         "noticeDone": "Task end sound",
@@ -7566,8 +7527,10 @@
         "projectAnswer": "Reply to the assistant",
         "projectApprove": "Approve",
         "projectApproveEdits": "Approve edited proposal",
+        "projectBind": "Attach workspace",
         "projectBootstrap": "Set up with the model",
         "projectCancel": "Cancel",
+        "projectCancelTransfer": "Cancel",
         "projectCat_constraints": "Constraints",
         "projectCat_conventions": "Code conventions",
         "projectCat_other": "Other",
@@ -7579,6 +7542,8 @@
         "projectClarify": "Project card · Clarification",
         "projectClose": "Close",
         "projectCompletedTasks": "Completed tasks",
+        "projectConfirmEmpty": "Confirm empty workspace",
+        "projectConfirmRestore": "Confirm restore",
         "projectContentQuestion": "How should “{title}” be set for this project?",
         "projectDefer": "Defer setup",
         "projectDelete": "Delete card",
@@ -7589,17 +7554,24 @@
         "projectEmptyHint": "Let the model ask you a few questions (stack, conventions, constraints, how you work) and turn the answers into cards for you to approve, or create one yourself.",
         "projectEmptyTitle": "No project cards yet",
         "projectEndGuide": "End setup",
+        "projectExport": "Export Markdown",
         "projectGuide": "Project card assistant",
         "projectGuideStart": "Help me set up this project's settings here in the panel.",
         "projectGuideWorking": "Assistant working…",
         "projectHistory": "History",
-        "projectIntro": "The project's standing rules and records, kept in PROJECT-CARDS.md in the workspace. Each request carries only the latest version; older versions are withdrawn. Other Deep PTC conversations in this workspace read them too.",
+        "projectImport": "Choose Markdown file",
+        "projectIncoming": "Incoming",
+        "projectIntro": "Rules and records stay with this workspace across directory and model changes. Export Markdown for backup or sharing.",
         "projectItemPlaceholder": "One rule or requirement",
         "projectKindFeatures": "Implemented features · kept by the model",
         "projectKindRequirements": "User requirements · kept by the model",
         "projectKindSetting": "Project setting",
         "projectKindTasks": "Record · archived automatically",
         "projectLatestVersion": "Current saved version",
+        "projectLegacyExport": "Export legacy cards from this folder",
+        "projectMerge": "Merge",
+        "projectMigrate": "Review legacy sources. Select several to merge, or close this page to decide later. Original files stay intact.",
+        "projectMigrated": "Legacy cards copied. Changes now stay with this workspace.",
         "projectMsgApprove": "I approved proposal {id}; the project card “{title}” is updated ({change}).",
         "projectMsgBootstrap": "Please set up project cards for this project: first ask me a few key questions with interactive cards (stack, code conventions, constraints, how I like to work), and use AGENTS.md and README if present; then propose the cards to me with project_cards propose.",
         "projectMsgCreate": "I created the project card “{title}” ({change}). Follow it from now on.",
@@ -7615,10 +7587,11 @@
         "projectMsgSubmit": "I updated the project card “{title}” ({change}). Continue with the latest version; the old one no longer applies.",
         "projectNew": "new",
         "projectNewCard": "New setting card",
-        "projectNoFile": "No PROJECT-CARDS.md yet",
+        "projectNoFile": "No cards for this workspace yet",
         "projectNoHistory": "No earlier versions.",
         "projectNoItems": "No entries yet.",
         "projectNoPastTasks": "No task has been archived in this workspace yet. Finished or abandoned tasks are recorded here.",
+        "projectOldScope": "Previously linked workspaces are no longer read automatically. Import any rules you still need.",
         "projectPanelCount": "{count} setting cards · {records} model records",
         "projectPanelEdit": "Edit project cards",
         "projectPanelEditHint": "Open the Project cards view without involving the model",
@@ -7630,6 +7603,7 @@
         "projectPanelNoTab": "The Project cards view is not available; open this conversation first.",
         "projectPanelPending": "{count} waiting for approval",
         "projectPastTasks": "Past tasks",
+        "projectPendingCount": "{count} pending proposals",
         "projectPolish": "Let the model polish it first",
         "projectPolishNow": "Polish",
         "projectProposalApproved": "Approved",
@@ -7646,6 +7620,8 @@
         "projectReject": "Reject",
         "projectRemoved": "\nDelete: {ids}",
         "projectRemoveItem": "Remove",
+        "projectReplace": "Replace and back up",
+        "projectRestore": "Restore previous import backup",
         "projectReviewMerge": "Merge and review",
         "projectRollback": "Roll back to v{rev}",
         "projectSend": "Send",
@@ -7655,17 +7631,21 @@
         "projectSetup_deferred": "Project setup deferred; restart when ready",
         "projectSetup_guiding": "Project setup started",
         "projectSetup_pending": "Drafts await review",
+        "projectSkip": "Start empty",
         "projectStatusActive": "Active",
         "projectStatusDone": "Done",
         "projectStatusSuperseded": "Superseded by {by}",
         "projectSubmit": "Submit",
         "projectSwitch": "Project cards",
-        "projectSwitchHint": "PROJECT-CARDS.md in the workspace reaches only Deep PTC conversations there, which get a Project cards view; other modes in the same workspace do not see it. When off, nothing is added and the view is hidden.",
+        "projectSwitchHint": "Each workspace has its own project cards, applied to its Deep PTC conversations.",
         "projectTab": "Project cards",
         "projectTaskCount": "{count} tasks",
         "projectTitlePlaceholder": "Card title, e.g. Code style",
+        "projectTransfer": "Import, export and restore",
         "projectUnavailable": "This DSH version does not provide session data to this view.",
+        "projectUnbound": "This conversation has no workspace. Select one in DSH and refresh, or attach it here.",
         "projectWarnings": "{count} lines are outside the card format and will be preserved.",
+        "projectWas": "Current content",
         "projectWholeWorkspace": "whole workspace",
         "projectYou": "You",
         "proposalSwitch": "Project card proposals",
@@ -7726,7 +7706,7 @@
         "skillDesc:deep-ptc-local-web-testing": "Verify a local web interaction in a real browser: real clicks, duplicate-submit checks, visible updates and network request counts.",
         "skillDesc:deep-ptc-office-delivery": "Deliver editable Office files with cross-file reconciliation, with a CSV to Excel and Word report generator.",
         "skillDesc:deep-ptc-primary-source-research": "Check claims, numbers, versions and citations against primary sources, with a web passage locator.",
-        "skillDesc:deep-ptc-project-cards": "Maintain PROJECT-CARDS.md: proposals and approval, polishing, requirement and feature records.",
+        "skillDesc:deep-ptc-project-cards": "Maintain workspace project cards: proposals and approval, polishing, requirement and feature records.",
         "skillDesc:deep-ptc-question-cards": "Choice and text answers, including reissues after chat.",
         "skillDesc:deep-ptc-scientific-figures": "Turn experimental data into scientific figures, statistics tables and result cards, with units, error bars and missing values.",
         "skillDesc:deep-ptc-sleep": "Unattended authorization, budgets and stop conditions.",
@@ -8171,6 +8151,9 @@
       "data-dpt-group-workspace",
       "data-dpt-hidden-command",
       "data-dpt-mcp",
+      "data-dpt-model-console",
+      "data-dpt-model-dialog",
+      "data-dpt-models",
       "data-dpt-panel-open",
       "data-dpt-resizing",
       "data-dpt-send",
@@ -8180,21 +8163,6 @@
       "data-dpt-ui"
     ],
     "classNames": [
-      "dpt-access",
-      "dpt-access-body",
-      "dpt-access-count",
-      "dpt-access-head",
-      "dpt-access-item",
-      "dpt-access-label",
-      "dpt-access-list",
-      "dpt-access-more",
-      "dpt-access-name",
-      "dpt-access-option",
-      "dpt-access-raise",
-      "dpt-access-row",
-      "dpt-access-tag",
-      "dpt-access-tree",
-      "dpt-access-twist",
       "dpt-agent",
       "dpt-agent-dot",
       "dpt-agent-duration",
@@ -8447,6 +8415,17 @@
       "dpt-lead-briefs",
       "dpt-lead-row",
       "dpt-link",
+      "dpt-mc",
+      "dpt-mc-buttons",
+      "dpt-mc-dialog",
+      "dpt-mc-label",
+      "dpt-mc-line",
+      "dpt-mc-models",
+      "dpt-mc-muted",
+      "dpt-mc-options",
+      "dpt-mc-state",
+      "dpt-mc-switch",
+      "dpt-mc-work",
       "dpt-native-panel",
       "dpt-panel",
       "dpt-panel-mark",
@@ -8673,6 +8652,7 @@
       "dpt-tk-row",
       "dpt-tk-rows",
       "dpt-tool-failures",
+      "dpt-transfer",
       "dpt-virtual",
       "dpt-virtual-dot",
       "dpt-virtual-error",

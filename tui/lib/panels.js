@@ -72,9 +72,10 @@ export function taskMarkdown(view) {
 }
 
 export function projectMarkdown(view) {
-  if (!view || !view.project?.available) return '**项目卡**\n\n没有读到项目卡（这个工作区还没有 PROJECT-CARDS.md，或 Deep PTC 未启用）。';
+  if (!view || !view.project?.available) return '**项目卡**\n\n没有读到项目卡（请先绑定工作区并启用 Deep PTC）。';
   const project = view.project;
-  const lines = ['**项目卡**', project.exists ? project.path : '尚未创建（' + (project.path || '未知路径') + '）'];
+  if (project.migration) return '**项目卡**\n\n请在网页或桌面端核对旧项目卡的迁移来源。';
+  const lines = ['**项目卡**', project.exists ? project.path : '尚未创建（' + (project.path || '未知工作区') + '）'];
   if (project.cards.length === 0) lines.push('', '还没有卡片。');
   for (const card of project.cards) {
     lines.push('', '- ' + truncate(oneLine(card.title), 60) + ' · ' + card.kind + ' · ' + card.count + ' 条');

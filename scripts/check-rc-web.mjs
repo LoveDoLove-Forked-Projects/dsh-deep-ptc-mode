@@ -30,6 +30,8 @@ try {
   const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', manifest.name];
   if (process.argv.includes('--timeline')) bundles.push('@deepseek-ai/dsh-timeline');
   if (process.argv.includes('--resume')) bundles.push('@deepseek-ai/dsh-session-auto-resume');
+  const search = process.argv.includes('--search');
+  if (search) bundles.push('@deepseek-ai/dsh-experimental-session-search');
   write(path.join(profile, 'package.json'), { name: 'dsh-profile-web', private: true,
     dependencies: { [manifest.name]: manifest.version }, dsh: { profile: { bundles } } });
   fs.copyFileSync(path.join(src, 'scripts/rc-observer.mjs'), path.join(dir, 'lib/rc-observer.mjs'));
@@ -57,7 +59,9 @@ try {
   const client = await connect(url);
   const project = path.join(fs.realpathSync.native(test), 'project'), cwd = path.join(project, 'src');
   fs.mkdirSync(cwd, { recursive: true });
-  for (const agentPreset of ['deep-ptc', 'ptc']) {
+  const other = path.join(path.dirname(project), 'second-project');
+  fs.mkdirSync(other);
+  for (const agentPreset of search ? ['ptc', 'deep-ptc'] : ['deep-ptc', 'ptc']) {
     const created = await client.call('session/create', { request: { agentPreset, cwd } }, AbortSignal.timeout(30000));
     assert.equal(created.agentPreset, agentPreset);
     const file = path.join(home, agentPreset + '-facts.json');
@@ -71,8 +75,20 @@ try {
     if (agentPreset === 'ptc') continue;
     assert.equal(facts.timeline, process.argv.includes('--timeline'));
     assert.equal(facts.autoResume, process.argv.includes('--resume'));
-    assert.equal(facts.projectFile, path.join(project, 'PROJECT-CARDS.md'), 'project cards stay at the registered workspace');
-    assert.ok(facts.family?.includes(project), 'the workspace registry is readable');
+    if (search) {
+      assert.match(facts.searchResult, /projectmarkeralpha/u, 'PTC history is searchable from Deep PTC');
+      for (const name of ['session_search', 'session_event_search', 'session_trace', 'session_event_trace', 'session_event_read']) {
+        assert.ok(facts.bindings.includes(name), name + ' is registered');
+        assert.ok(facts.searchSdk.includes(name), name + ' is visible to the model');
+      }
+    }
+    assert.equal(facts.projectFile, 'workspace:' + facts.workspaceId, 'project cards use the registry identity');
+    assert.equal(facts.workspaceRule,true);
+    for (const dir of [project,cwd,other]) assert.equal(fs.existsSync(path.join(dir,'PROJECT-CARDS.md')),false);
+    if (facts.reorderedFile !== undefined) {
+      assert.equal(facts.reorderedFile, facts.projectFile, 'a reordered workspace keeps its attached session');
+      assert.equal(facts.afterReorder, 'deferred');
+    }
     assert.deepEqual(facts.layers, [true, true, true]);
     assert.equal(facts.writeDenied, true, 'hold denies a closing verdict through the RC tool pipeline');
     assert.equal(facts.sleepLock, true, 'sleep stays on until cancellation or completion');

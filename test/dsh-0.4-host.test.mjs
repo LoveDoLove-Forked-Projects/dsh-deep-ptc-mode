@@ -7,7 +7,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { workspaceRows } from '../lib/project/workspace-registry.mjs';
 import { workspaceRootOf } from '../lib/project/project-workspace.mjs';
-import { workspaceFamily } from '../lib/project/project-access.mjs';
 import { createProjectStore } from '../lib/project/project-store.mjs';
 import { cardsPath } from '../lib/project/project-state.mjs';
 import { rememberRoot } from '../lib/tools/bindings.mjs';
@@ -29,7 +28,10 @@ function registry(workspaces) {
   return {
     list: () => workspaces.map((row, i) => ({ id: 'ws-' + i, title: row.title ?? '', sessionIds: row.sessionIds ?? [],
       defaultEnvironmentId: ids.get(row.dirs) ?? 'env-missing' })),
-    environments: { mainDirectory(id) {
+    environments: { get(id) {
+      const dirs = environments.get(id);
+      return dirs && { id, resources: dirs.map(path => ({ kind: 'dir', path })) };
+    }, mainDirectory(id) {
       if (!environments.has(id)) throw new Error('unknown environment ' + id);
       return environments.get(id)[0];
     } },
@@ -45,24 +47,45 @@ test('0.4 workspaces are read by the main directory of their environment', () =>
   assert.equal(workspaceRootOf(ctx, session('other', src)), app, 'a subfolder belongs to its workspace');
 });
 
+test('0.4 an attached session in another resource uses the current main directory, even after reordering', () => {
+  const other = join(root, 'other');
+  mkdirSync(other, { recursive: true });
+  const dirs = [app, other];
+  const ctx = host([{ dirs, sessionIds: ['attached'] }, { dirs: [app] }]);
+  const store = createProjectStore({ sidecar: join(root, 'multi.json') });
+  const existing = session('attached', src);
+  assert.equal(cardsPath(ctx, store, existing), 'workspace:ws-0');
+  dirs.reverse();
+  assert.equal(cardsPath(ctx, store, existing), 'workspace:ws-0');
+  assert.equal(workspaceRootOf(ctx, session('unrelated', src)), app, 'extra directories do not claim other sessions');
+  dirs.pop();
+  assert.equal(workspaceRootOf(ctx, existing), app, 'removing the resource ends that association');
+});
+
+test('0.4 an extra directory alone is not a workspace or a grant to sibling sessions', () => {
+  const ctx = host([{ dirs: [app, join(root, 'shared')], sessionIds: ['owner'] }]);
+  const cwd = join(root, 'shared', 'src');
+  assert.equal(workspaceRootOf(ctx, session('owner', cwd)), app);
+  assert.equal(workspaceRootOf(ctx, session('stranger', cwd)), undefined);
+  const child = { ...session('child', cwd), readonlyView: () => ({ getState: key => key === 'environment' && { value: { id: 'env-0' } } }) };
+  assert.equal(workspaceRootOf(ctx, child), app, 'an inherited environment does not require a separate attachment');
+  assert.equal(workspaceRootOf(ctx, session('owner', join(root, 'shared-other'))), undefined);
+  assert.equal(workspaceRootOf({ get: key => key === 'workingDirectory' ? { host: () => ({ id: 'host', cwd }) } : ctx.get(key) }, session('owner', cwd)), undefined);
+});
+
 test('0.4 workspace with a missing environment does not hide the others', () => {
   const ctx = host([{ title: 'broken' }, { dirs: [app] }]);
   assert.deepEqual(workspaceRows(ctx).map(row => row.path), [app]);
   assert.equal(workspaceRootOf(ctx, session('x', src)), app);
 });
 
-test('0.4 project cards stay at the workspace root, neither in the subfolder nor in a parent project', () => {
+test('0.4 project cards use an explicit workspace identity and never read a parent file', () => {
   const store = createProjectStore({ sidecar: join(root, 'sidecar.json') });
-  const ctx = host([{ dirs: [app] }]);
-  assert.equal(cardsPath(ctx, store, session('x', src)), join(app, 'PROJECT-CARDS.md'));
-  // Without workspace identity the upward search would pick this file up.
+  const ctx = host([{ dirs: [app], sessionIds: ['x'] }]);
   writeFileSync(join(outer, 'PROJECT-CARDS.md'), '# Outer\n');
-  assert.equal(cardsPath(ctx, store, session('x', src)), join(app, 'PROJECT-CARDS.md'));
-});
-
-test('0.4 linked workspaces are found again', () => {
-  const family = workspaceFamily(host([{ dirs: [outer], title: 'Outer' }, { dirs: [app], title: 'App' }]), app);
-  assert.deepEqual(family, { self: app, nodes: [{ path: outer, title: 'Outer', parent: null }, { path: app, title: 'App', parent: outer }] });
+  assert.equal(cardsPath(ctx, store, session('x', src)), 'workspace:ws-0');
+  assert.equal(store.read('workspace:ws-0'), undefined);
+  assert.equal(cardsPath(ctx, store, session('unbound', app)), undefined);
 });
 
 // ---- SDK: the registry drops the escalation fields when the runtime confines programs ----

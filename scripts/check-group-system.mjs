@@ -76,6 +76,7 @@ try {
   const code = fs.readFileSync(entry,'utf8');
   assert.ok(code.includes('applyDeepGroup(ctx, { host,'));
   const browser = !!process.env.GS_BROWSER_MODULE;
+  if (browser) fs.appendFileSync(path.join(dir,'cordis.patch.yml'), '\n- id: subagent-model-selection-settings\n  config:\n    enabled: true\n    allowedModels:\n      - provider: deep-group-codex\n        model: fixture-review\n');
   fs.writeFileSync(entry, "import { fixture, setupBoard, localModel } from './fixture.mjs';\n" +
     code.replace('applyDeepGroup(ctx, { host,','applyDeepGroup(ctx, { ...fixture, host,')
       .replace('installLayers(ctx, config);', 'installLayers(ctx, config); localModel(ctx);' + (browser ? ' setupBoard(ctx);' : '')));
@@ -83,6 +84,11 @@ try {
   ({ sessionId } = await http.call('session/create',{request:{agentPreset:'deep-ptc',cwd:test}},AbortSignal.timeout(30000)));
   if (browser) await until(async()=> fs.existsSync(path.join(home,'model-checks.txt')) &&
     !(await http.call('session/state',{request:{sessionId}})).running);
+  if (browser && process.argv.includes('--native-chat')) {
+    await (await import('./check-group-system-browser.mjs')).authorize(url,undefined,{ native:true });
+    await check(b=>b.task.status==='done' && b.items.some(i=>i.phase==='accepted'));
+    console.log('PASS native UI task, delegated work, accepted delivery, and completed main task');
+  } else {
   for (const member of ['codex','claude']) await act({op:'wake',member});
   await team({op:'leader.set',leader:'codex',leaderRev:0});
   await act({op:'send',member:'codex',text:'propose-fixture'});
@@ -187,6 +193,7 @@ try {
     assert.equal(last.system.usage.total,previous.system.usage.total+2);
     assert.deepEqual(modelCalls(),['W2','W3']);
     console.log('PASS Leader',leader,'owner',owner,'scoped brief, receipt, independent review');
+  }
   }
 } catch (err) {
   if (http && sessionId) {

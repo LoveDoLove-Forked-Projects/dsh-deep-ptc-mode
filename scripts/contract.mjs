@@ -64,6 +64,7 @@ function standInHost(record, owner) {
   };
   const services = {
     agentPresets: presets,
+    workspaceRegistry: { list: () => [{ id: 'contract', sessionIds: ['contract-deep-ptc', 'contract-parent'] }] },
     workingDirectory: { get: session => session.header.cwd, host: () => undefined },
     toolExecHosts: { selectionOf: () => undefined },
     systemPrompt: {
@@ -139,7 +140,7 @@ async function render(text, agent) {
 const HOST_STUBS = {
   '@deepseek-ai/dsh-tool-registry-ptc': 'export function renderToolsSdk() { return ""; } export class PtcToolRegistry { get() { return {name:"run_code"}; } mountRoot() {} }',
   '@deepseek-ai/dsh-session-store': 'export function appendPluginRecord() {}',
-  '@deepseek-ai/dsh-llm': 'export function createUserMessage(message) { return message; }',
+  '@deepseek-ai/dsh-llm': 'export class LlmAdapter {} export function createUserMessage(message) { return message; }',
   '@deepseek-ai/dsh-scope': 'export function scopeTarget() { return undefined; }',
   '@deepseek-ai/dsh-skill': 'export function isModelInvocable() { return true; }',
   '@deepseek-ai/dsh-tools/pipeline': 'export {};',
