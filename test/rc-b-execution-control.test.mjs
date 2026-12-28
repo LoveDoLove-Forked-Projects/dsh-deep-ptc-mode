@@ -236,6 +236,54 @@ test('with several cards a pause holds whatever the other answers say; writing p
   });
 });
 
+test('#119 chat cannot resume a hold, and keep unlocks Resume only after confirmation', async () => {
+  const c = conversation();
+  await run(c, async () => {
+    await confirm(c);
+    c.say('先暂停一下');
+    const pause = await c.call({ action: 'pause', reason: '先暂停一下' });
+    assert.equal(pause.resumeEnabled, false);
+    c.say('继续');
+    const read = () => c.call({ action: 'read' });
+    const resume = () => c.command({ op: 'resume', rev: c.task().rev, via: 'panel' });
+    assert.equal((await read()).blockedBy, 'need-reconfirm');
+    for (const text of [stateText(c.task()), pause.next, c.preExecute('bash', {}).reason, (await read()).next]) {
+      assert.match(text, /Resume is disabled.*task action=keep.*task action=adjust/u);
+      assert.match(text, /never release a hold/u);
+    }
+    assert.match((await resume()).text, /need-reconfirm/u);
+    const posted = await c.call({ action: 'keep' });
+    assert.equal((await read()).blockedBy, 'waiting-card');
+    assert.match((await resume()).text, /waiting-card/u);
+    assert.equal((await c.answer(posted.card, { decision: 'confirm' })).kind, 'success');
+    assert.match(c.steered.at(-1).content[0].text, /remains on hold/u);
+    assert.equal((await read()).resumeEnabled, true);
+    assert.ok(c.task().hold);
+    assert.equal(c.followups.length, 0);
+    assert.equal((await resume()).kind, 'success');
+    assert.equal(c.task().hold, undefined);
+    assert.equal(c.followups.length, 1);
+  });
+});
+
+test('#119 an adjustment and a pending question both preserve the user hold', async () => {
+  const c = conversation();
+  await run(c, async () => {
+    await confirm(c);
+    await c.call({ action: 'pause' });
+    c.say('检查日志');
+    const posted = await c.call({ action: 'adjust', rows: [{ op: 'add', section: 'goal', text: '检查日志', because: '新增要求' }] });
+    assert.equal((await c.answer(posted.card, { decision: 'apply' })).kind, 'success');
+    assert.match(c.steered.at(-1).content[0].text, /remains on hold/u);
+    await c.store.post(c.session, 'q2', question('测试还是推进'));
+    assert.equal((await c.call({ action: 'read' })).blockedBy, 'waiting-card');
+    assert.match(c.preExecute('edit', {}).reason, /pending card answer/u);
+    assert.equal((await c.command({ op: 'resume', rev: c.task().rev, via: 'tui' })).kind, 'error');
+    assert.ok(c.task().hold);
+    assert.equal(c.followups.length, 0);
+  });
+});
+
 test('chat during a hold reconfirms the card and keeps the hold; the resume then starts exactly one round', async () => {
   const c = conversation();
   await run(c, async () => {

@@ -76,7 +76,6 @@ try {
   const code = fs.readFileSync(entry,'utf8');
   assert.ok(code.includes('applyDeepGroup(ctx, { host,'));
   const browser = !!process.env.GS_BROWSER_MODULE;
-  if (browser) fs.appendFileSync(path.join(dir,'cordis.patch.yml'), '\n- id: subagent-model-selection-settings\n  config:\n    enabled: true\n    allowedModels:\n      - provider: deep-group-codex\n        model: fixture-review\n');
   fs.writeFileSync(entry, "import { fixture, setupBoard, localModel } from './fixture.mjs';\n" +
     code.replace('applyDeepGroup(ctx, { host,','applyDeepGroup(ctx, { ...fixture, host,')
       .replace('installLayers(ctx, config);', 'installLayers(ctx, config); localModel(ctx);' + (browser ? ' setupBoard(ctx);' : '')));

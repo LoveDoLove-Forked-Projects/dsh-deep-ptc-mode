@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createGroupCatalog } from '../lib/group/group-catalog.mjs';
 import { detectCli, detectClis } from '../lib/group/cli-detect.mjs';
 import { augmentedPath } from '../lib/group/platform-probe.mjs';
+import { spawnSpecFor } from '../lib/group/cli-process.mjs';
 import { installGroupRoutes, GROUP_CLIS_PATH, GROUP_STATE_PATH } from '../lib/group/group-routes.mjs';
 
 const noProbes = { windowsPathDirs: () => [], macPathDirs: () => [], msixCodexPath: () => '', npmGlobalRoot: () => '' };
@@ -73,6 +74,32 @@ test('a worker failure after changing paths never reports the old executable or 
   assert.ok(rows.every(r => !r.available && !r.path && r.source === 'probe-error' && r.note));
   fail = false;
   assert.equal((await catalog.loadClis(true))[0].path, '/two');
+});
+
+test('#118 Windows npm Codex launches its own hidden native executable, skipping the JS grandchild', () => {
+  const dir = 'D:\\My Tools\\node_modules\\@openai\\codex';
+  const path = dir + '\\bin\\codex.js';
+  const vendor = dir + '\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc';
+  const exe = vendor + '\\bin\\codex.exe';
+  const helper = vendor + '\\path';
+  const env = { Path: 'C:\\Windows' };
+  const opts = { platform: 'win32', arch: 'x64', env, exists: file => [path, exe, helper].includes(file) };
+  for (const entry of [path, 'D:\\My Tools\\codex.cmd']) {
+    for (const args of [['--help'], ['app-server', '--stdio']]) {
+      const spec = spawnSpecFor({ path: entry }, args, opts);
+      assert.equal(spec.command, exe);
+      assert.deepEqual(spec.args, args);
+      assert.equal(spec.options.windowsHide, true);
+      assert.equal(spec.options.env.Path, helper + ';' + env.Path);
+    }
+  }
+  assert.equal(spawnSpecFor({ path }, [], { ...opts, exists: () => false }).command, process.execPath);
+  assert.equal(spawnSpecFor({ path: 'D:\\custom\\codex.js' }, [], opts).command, process.execPath);
+  let msix = 0;
+  const detected = detectClis({ platform: 'win32', env: { ...winEnv, PATH: 'D:\\My Tools' },
+    probes: { ...noProbes, msixCodexPath: () => { msix++; return ''; } }, exists: p => p === 'D:\\My Tools\\codex.cmd' });
+  assert.equal(detected[0].available, true);
+  assert.equal(msix, 0);
 });
 
 test('Windows: Codex desktop MSIX package is discovered even when not on PATH', () => {

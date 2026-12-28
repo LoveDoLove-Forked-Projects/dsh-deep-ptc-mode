@@ -247,6 +247,24 @@ test('abort interrupts a live runner, revokes its bridge, and records cancellati
   assert.equal(h.history.at(-1).op, 'stopped');
 });
 
+test('#118 polling the DSH catalog never relaunches Windows probes after two minutes, refresh retries', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  let runs = 0;
+  const directory = nativeDirectory({
+    manager: { loadClis: async () => [{ id: 'codex', available: true, path: 'codex' }], getPathDirs: () => [] },
+    enabled: () => true,
+    probeOptions: async () => ({ available: ++runs > 1, models: [{ id: 'a' }] }),
+  });
+  for (const count of [1, 2]) {
+    await directory.list(provider);
+    t.mock.timers.tick(180000);
+    assert.equal((await directory.list(provider)).length, count - 1);
+    assert.equal(runs, count);
+    directory.reset();
+  }
+  directory.dispose();
+});
+
 test('catalog discovery de-duplicates entries, but dispatch rechecks exact local capabilities', async () => {
   const models = [
     { id: 'a', name: 'first' },

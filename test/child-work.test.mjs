@@ -44,7 +44,10 @@ function harness() {
     agents,
     subagentModelSelection: { allowedRoutes: () => configured, defaultRoute: () => a },
     subagents: { maxActiveSubagents: 2, resolveMaxDepth: () => 1 },
-    llm: { listModels: async p => [a, b].filter(r => r.provider === p).map(r => ({ id: r.model })) },
+    llm: {
+      listProviders: () => [a, b].map(r => ({ id: r.provider, name: r.provider })),
+      listModels: async p => [a, b].filter(r => r.provider === p).map(r => ({ id: r.model })),
+    },
   };
   const handlers = {};
   const ctx = {
@@ -58,7 +61,7 @@ function harness() {
     enabled: () => true,
     covers: s => s === parent || s === other,
     manager: { workspaceInfoOf: () => ws },
-    native: { turns: { stop() {} } },
+    native: { turns: { stop() {}, active: () => false } },
   };
   const team = { service };
   const policy = delegationPolicy(ctx, api, journal);
@@ -96,7 +99,7 @@ function harness() {
   };
 }
 
-test('session permission is the intersection with the host; an empty selection disables, and forks receive no grants', async () => {
+test('manual grants are session-only, an empty selection disables, and forks receive no grants', async () => {
   const h = harness(),
     { policy, parent, other } = h;
   assert.deepEqual(policy.routes(parent), [a]);
@@ -109,7 +112,7 @@ test('session permission is the intersection with the host; an empty selection d
   await assert.rejects(policy.set(parent, { rev: 0 }), /Stale/);
   await assert.rejects(h.config([{ ...b, model: 'not-real' }]), /DSH/);
   h.configured.pop();
-  assert.deepEqual(policy.routes(parent), []);
+  assert.deepEqual(policy.routes(parent), [b]);
   await h.config([]);
   assert.equal(policy.read(parent).mode, 'off');
   assert.throws(() => policy.permitted(parent, b, 'consult'), /not allowed/);
@@ -118,6 +121,26 @@ test('session permission is the intersection with the host; an empty selection d
     data: { v: 1, op: 'policy', sessionId: parent.id, policy: { rev: 1, mode: 'selected', routes: [b] } },
   });
   assert.equal(inherited.policy.mode, 'inherit');
+});
+
+test('an unrelated, disabled or invalid host list never pre-checks models or prevents manual CLI and API grants', async () => {
+  for (const allowedRoutes of [() => [a], () => undefined, () => { throw Error('incomplete'); }]) {
+    const h = harness();
+    h.services.subagentModelSelection.allowedRoutes = allowedRoutes;
+    const rows = async () => (await h.policy.directory(h.parent)).groups.flatMap(g => g.entries);
+    assert.deepEqual((await rows()).map(m => [m.enabled, m.checked]), [[true, false], [true, false]]);
+    await h.config([b]);
+    assert.deepEqual(h.policy.routes(h.parent), [b]);
+    assert.throws(() => h.policy.permitted(h.parent, a, 'consult'), /not allowed/);
+    assert.equal(h.policy.allowed(h.other, b), false);
+    await h.config([a, b]);
+    assert.deepEqual(h.policy.routes(h.parent), [a, b]);
+    assert.deepEqual((await rows()).map(m => m.checked), [true, true]);
+    await assert.rejects(h.config([{ provider: b.provider, model: a.model }]), /unavailable/);
+    h.ws.localAvailable = false;
+    assert.deepEqual(h.policy.routes(h.parent), [a]);
+    await assert.rejects(h.config([b]), /unavailable/);
+  }
 });
 
 test('delivery, evidence, review and rework are versioned and dependencies require acceptance', async () => {

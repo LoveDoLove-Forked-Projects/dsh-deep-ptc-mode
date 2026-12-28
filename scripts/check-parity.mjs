@@ -51,7 +51,7 @@ writeFileSync(config, '[]\n');
 const extra = {
   plain: [], 'deep-skills': [], creative: [{ id: 'cordis-host-runner', name: '@deepseek-ai/dsh-cordis-host-runner' }], live: [], cards: [], guide: [], 'cards-wsl': [], 'tool-overrides': [], 'runtime-update': [], 'own-row-fails': [],
   fallback: [], 'native-models': [{ id: 'subagent-model-selection-settings', name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings',
-    config: { enabled:true, allowedModels:[{provider:'deep-group-codex',model:'beta'},{provider:'offline-provider',model:'worker'}] } }],
+    config: { enabled:process.env.PTC_DISABLED_SELECTION !== '1', allowedModels:[{provider:'unrelated',model:'host-default'}] } }],
   misbehaving: [{ id: 'misbehaving', name: fixture('misbehaving-plugin.mjs') }],
   'broken-plugin': [{ id: 'broken', name: fixture('broken-plugin.mjs') }],
 }[scenario];

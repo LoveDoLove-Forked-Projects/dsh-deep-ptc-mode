@@ -21,6 +21,8 @@ export async function authorize(url,propose,{native=false}={}) {
     await Promise.race([first.waitFor({timeout:9000}),page.getByText('System Trial',{exact:true}).first().waitFor({timeout:9000})]).catch(()=>{});
     if (await first.isVisible() && await first.isEnabled()) await first.click({timeout:1500}).catch(()=>{});
     await page.waitForTimeout(800);
+    // The initial workspace can render before the preview dialog on a cold start.
+    if (await first.isVisible() && await first.isEnabled()) await first.click({ timeout: 5000 }).catch(()=>{});
     for(let i=0;i<5;i++) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(400);
@@ -30,6 +32,8 @@ export async function authorize(url,propose,{native=false}={}) {
       if(await button.isVisible() && await button.isEnabled()) await button.click({timeout:1200}).catch(()=>{});
     }
     const sessionTab = page.getByText('System Trial',{exact:true}).first();
+    await sessionTab.waitFor({timeout:20000});
+    if (await first.isVisible() && await first.isEnabled()) await first.click({timeout:5000}).catch(()=>{});
     await sessionTab.click({timeout:15000});
     await page.waitForTimeout(1200);
     const openTab = async pattern => {
@@ -74,10 +78,19 @@ export async function authorize(url,propose,{native=false}={}) {
     await controls.getByText('Offline Main',{exact:true}).first().waitFor({timeout:15000});
     await controls.scrollIntoViewIfNeeded();
     const option=controls.locator('label').filter({hasText:'Offline Review'}).first().getByRole('checkbox');
+    const apiOption=controls.locator('label').filter({hasText:'Offline API'}).first().getByRole('checkbox');
+    assert.ok(await apiOption.isEnabled());
+    await apiOption.click(); // controlled checkbox changes only after server acknowledgment
+    await controls.getByText(/仅允许已选模型|Only checked models/u).waitFor();
+    assert.ok(await apiOption.isChecked());
+    assert.equal(await option.isChecked(),false);
+    await controls.locator('label').filter({hasText:'Offline Review'}).first().locator('input:enabled').waitFor();
     assert.ok(await option.isEnabled(),'configured model can be delegated to');
     await option.click();
-    await controls.getByText(/仅允许已选模型|Only checked models/u).waitFor();
+    await controls.getByText(/已选 2 个|2 selected/u).first().waitFor();
     assert.ok(await option.isChecked());
+    assert.ok(await apiOption.isChecked());
+    console.log('PASS grant both a DSH API and a CLI outside the global list');
     await page.mouse.move(20,20);
     await page.waitForTimeout(300);
     await picture('models');
@@ -116,8 +129,8 @@ export async function authorize(url,propose,{native=false}={}) {
       assert.equal(await page.locator('[data-dpt-group-chat]').count(),0);
       assert.deepEqual(errors,[]);return;
     }
-    await controls.getByRole('button',{name:/^(沿用官方|Use DSH defaults)$/u}).click();
-    await controls.getByText(/沿用 DSH|DSH defaults apply/u).waitFor();
+    await controls.getByRole('button',{name:/^(恢复 DSH 默认|Restore DSH defaults)$/u}).click();
+    await controls.getByText(/当前使用 DSH 默认|DSH defaults apply/u).waitFor();
     console.log('PASS scoped model grant and restore host defaults');
     assert.ok(await controls.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await controls.getByRole('searchbox').fill('fixture-review');

@@ -161,7 +161,7 @@ export function createModelConsole({
             ? tf(t, 'mcPending', { count })
             : model?.policy?.mode === 'selected'
               ? tf(t, 'mcCount', { count: model.policy.routes.length })
-              : t(model?.policy?.mode === 'off' ? 'mcOff' : 'mcInherit')
+              : t(model?.policy?.mode === 'off' ? 'mcOff' : 'mcChoose')
         )
       ),
       open ? h(ConsoleBody, { ...props, key: sessionId }) : null
@@ -329,9 +329,12 @@ export function createModelConsole({
         error ? button('projectRefresh', refresh) : null
       );
     const p = data.policy;
-    const change = fields => void save({ op: 'model-policy', ...p, ...fields, finishCurrent: finish });
     const all = data.groups.flatMap(g => g.entries);
-    const picked = all.filter(m => m.enabled && m.checked);
+    const picked = p.mode === 'selected' ? all.filter(m => m.enabled && m.checked) : [];
+    const change = fields => void save({
+      op: 'model-policy', ...p, routes: picked.map(({ provider, model }) => ({ provider, model })),
+      ...fields, finishCurrent: finish,
+    });
     const pick = m => {
       const routes = m.checked ? picked.filter(item => !same(item, m)) : [...picked, m];
       change({ mode: 'selected', routes: routes.map(({ provider, model }) => ({ provider, model })) });
@@ -390,7 +393,7 @@ export function createModelConsole({
       h(
         'div',
         { className: 'dpt-mc-options' },
-        button('mcInherit', () => change({ mode: 'inherit', routes: [] }), p.mode === 'inherit'),
+        p.mode !== 'inherit' ? button('mcInherit', () => change({ mode: 'inherit', routes: [] })) : null,
         button('mcOff', () => change({ mode: 'off', routes: [] }), p.mode === 'off')
       ),
       chips('permission', [
@@ -438,8 +441,8 @@ export function createModelConsole({
                   disabled: busy || (!!reason && !m.checked),
                   onChange: () => pick(m),
                 }),
-                h('span', null, m.name),
-                reason ? h('small', null, reason) : null
+                h('span', null, h('span', null, m.name), m.name !== m.model ? h('small', null, ' · ' + m.model) : null,
+                  reason ? h('small', { style: { display: 'block' } }, reason) : null)
               );
             })
           );

@@ -34,7 +34,13 @@ export function localModel(ctx) {
       yield {type:'finish',reason:{kind:'stop'}};
     }
   }
-  ctx.inject(['llm'], child => { child.llm.registerAdapter(['gs-fixture'], new Offline()); });
+  class ApiFixture extends Offline {
+    listModels(provider) { return [{ provider, id:'api-review', name:'Offline API' }]; }
+  }
+  ctx.inject(['llm'], child => {
+    child.llm.registerAdapter(['gs-fixture'], new Offline());
+    child.llm.registerAdapter(['gs-api'], new ApiFixture());
+  });
   ctx.on('agent/created', ({ agent }) => {
     if (agent.session.header.origin==='subagent') return;
     agent.model.select({provider:'gs-fixture',model:'loopback'});
