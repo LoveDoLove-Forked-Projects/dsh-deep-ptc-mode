@@ -67,6 +67,19 @@ for (const lang of ['zh','en']) test('plan builder preview, user authorization a
   assert.equal(ui.find('gs_authorize'),undefined);
 });
 
+test('plan preview includes OpenCode as a built-in owner and reviewer without starting work', async t=>{
+  const h=await world(t);
+  await h.create('opencode',['codex']);
+  await h.create('codex',['opencode']);
+  const ui=await render(t,h);
+  await ui.click('gs_preview');
+  assert.deepEqual(ui.posts[0].plan.rules.map(rule=>rule.action),[
+    {start:'W1',target:'opencode'},{review:'W1',target:'codex'},
+    {start:'W2',target:'codex'},{review:'W2',target:'opencode'},
+  ]);
+  assert.equal(h.calls.length,0);
+});
+
 test('a plan cannot be approved from a different session or while paused', async t=>{
   const h=await world(t);
   await h.create('codex');

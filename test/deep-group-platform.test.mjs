@@ -22,18 +22,18 @@ test('#113: an eval-bootstrapped host can load real file workers through the cat
   const child = spawnSync(process.execPath, ['--input-type=module', '--eval', [
     "import { detectClisAsync } from './lib/group/cli-detect-async.mjs';",
     "import { createGroupCatalog } from './lib/group/group-catalog.mjs';",
-    "const customPaths = () => ({codex:process.execPath,claude:process.execPath,antigravity:process.execPath});",
+    "const customPaths = () => ({codex:process.execPath,claude:process.execPath,antigravity:process.execPath,opencode:process.execPath});",
     "const catalog = createGroupCatalog({detect:detectClisAsync,customPaths,onChange(){}});",
     "console.log(JSON.stringify((await catalog.loadClis()).map(r=>[r.id,r.source,r.path===process.execPath])));",
   ].join('\n')], { cwd: new URL('../', import.meta.url), env, encoding: 'utf8', windowsHide: true, timeout: 30000 });
   assert.equal(child.status, 0, child.error?.message || child.stderr);
-  assert.deepEqual(JSON.parse(child.stdout), ['codex','claude','antigravity'].map(id => [id,'config',true]));
+  assert.deepEqual(JSON.parse(child.stdout), ['codex','claude','antigravity','opencode'].map(id => [id,'config',true]));
 });
 
 test('custom CLI locations accept a quoted file, a folder and an installation root on different drives', () => {
-  const files = ['E:\\开发 工具\\Codex\\bin\\codex.exe', 'F:\\My Tools\\claude.cmd', 'G:\\agy\\custom.mjs'];
+  const files = ['E:\\开发 工具\\Codex\\bin\\codex.exe', 'F:\\My Tools\\claude.cmd', 'G:\\agy\\custom.mjs', 'H:\\开发 工具\\bin\\opencode.exe'];
   const rows = detectClis({ platform: 'win32', env: winEnv, home: 'C:\\Users\\u', probes: noProbes,
-    customPaths: { codex: '"E:\\开发 工具\\Codex"', claude: 'F:\\My Tools', antigravity: '"G:\\agy\\custom.mjs"' },
+    customPaths: { codex: '"E:\\开发 工具\\Codex"', claude: 'F:\\My Tools', antigravity: '"G:\\agy\\custom.mjs"', opencode: '"H:\\开发 工具"' },
     exists: p => files.includes(p) });
   assert.deepEqual(rows.map(r => r.path), files);
   assert.ok(rows.every(r => r.available && r.source === 'config'));
@@ -52,13 +52,87 @@ test('PATH handles Unicode and stale overrides, ignoring relative entries and th
 
 test('POSIX custom folders support home expansion, bin and explicit environment precedence', () => {
   for (const platform of ['darwin','linux']) {
-    const files = ['/home/me/tools/bin/codex','/opt/other cli/claude','/custom/antigravity'];
+    const files = ['/home/me/tools/bin/codex','/opt/other cli/claude','/custom/antigravity','/home/me/tools/bin/opencode'];
     const rows = detectClis({ platform, home: '/home/me', probes: noProbes, exists: p => files.includes(p),
-      env: { DEEP_GROUP_CLAUDE_PATH: '/opt/other cli' },
-      customPaths: { codex: '~/tools', claude: '/wrong', antigravity: '/custom' } });
+      env: { DEEP_GROUP_CLAUDE_PATH: '/opt/other cli', DEEP_GROUP_OPENCODE_PATH: '~/tools' },
+      customPaths: { codex: '~/tools', claude: '/wrong', antigravity: '/custom', opencode: '/wrong' } });
     assert.deepEqual(rows.map(r => r.path), files);
     assert.equal(rows[1].source, 'env');
+    assert.equal(rows[3].source, 'env');
   }
+});
+
+test('OpenCode finds installer and package-manager paths without launching a client', () => {
+  for (const [platform, home, file, source] of [
+    ['linux', '/home/u', '/home/u/.opencode/bin/opencode', 'opencode-home'],
+    ['darwin', '/Users/u', '/opt/homebrew/bin/opencode', 'homebrew'],
+    ['win32', 'C:\\Users\\u', 'C:\\Users\\u\\.opencode\\bin\\opencode.exe', 'opencode-home'],
+    ['win32', 'C:\\Users\\u', 'D:\\工具\\opencode.exe', 'path-registry'],
+  ]) {
+    const row = detectCli('opencode', { platform, home, env: {}, exists: p => p === file,
+      probes: { ...noProbes, windowsPathDirs: () => ['D:\\工具'] } });
+    assert.equal(row.name, 'OpenCode');
+    assert.equal(row.path, file);
+    assert.equal(row.source, source);
+    assert.equal(row.available, true);
+  }
+});
+
+test('Windows OpenCode follows the native executable selected by npm even with both versions installed', () => {
+  const prefix = winEnv.APPDATA + '\\npm';
+  const shim = prefix + '\\opencode.cmd';
+  const entries = ['@opencode\\cli', 'opencode-ai'].map(pkg => 'node_modules\\' + pkg + '\\bin\\opencode.exe');
+  const files = new Set([shim, ...entries.map(file => prefix + '\\' + file)]);
+  const base = { platform: 'win32', home: 'C:\\Users\\u', env: winEnv, probes: noProbes, exists: p => files.has(p) };
+  for (const entry of entries) {
+    const headerOf = path => Buffer.from(path === shim ? '@ECHO off\r\n"%dp0%\\' + entry + '"   %*\r\n' : '');
+    const row = detectCli('opencode', { ...base, headerOf });
+    assert.equal(row.path, prefix + '\\' + entry);
+    assert.equal(row.source, 'npm-global');
+    const spec = spawnSpecFor(row, ['models'], { platform: 'win32', env: winEnv, exists: base.exists });
+    assert.equal(spec.command, row.path);
+    assert.equal(spec.options.windowsHide, true);
+  }
+  const custom = detectCli('opencode', { ...base, customPaths: { opencode: shim }, headerOf: () => Buffer.from('@custom-launcher %*') });
+  assert.equal(custom.path, shim);
+  assert.equal(custom.source, 'config');
+});
+
+test('OpenCode skips Desktop launchers and can use their separate CLI or another PATH entry', () => {
+  const dir = winEnv.LOCALAPPDATA + '\\Programs\\OpenCode';
+  const gui = dir + '\\OpenCode.exe';
+  const cli = dir + '\\resources\\opencode-cli.exe';
+  const files = new Set([gui.toLowerCase()]);
+  const base = { platform: 'win32', home: 'C:\\Users\\u', env: { ...winEnv, Path: dir + ';D:\\工具' },
+    probes: noProbes, exists: p => files.has(p.toLowerCase()) };
+  const desktop = detectCli('opencode', base);
+  assert.equal(desktop.appOnly, true);
+  assert.equal(desktop.available, false);
+  assert.match(desktop.note, /DEEP_GROUP_OPENCODE_PATH/u);
+  files.add('d:\\工具\\opencode.exe');
+  assert.equal(detectCli('opencode', base).path, 'D:\\工具\\opencode.exe');
+  files.add(cli.toLowerCase());
+  assert.equal(detectCli('opencode', { ...base, customPaths: { opencode: gui } }).path, cli);
+  const mac = '/Applications/OpenCode.app/Contents/MacOS/OpenCode';
+  assert.equal(detectCli('opencode', { platform: 'darwin', env: {}, home: '/Users/u', customPaths: { opencode: mac },
+    probes: noProbes, exists: p => p === mac }).appOnly, true);
+});
+
+test('Windows OpenCode distinguishes a portable CLI from a same-named GUI by reading the executable header', () => {
+  const headerOf = subsystem => () => {
+    const bytes = Buffer.alloc(256);
+    bytes.write('MZ');
+    bytes.writeUInt32LE(120, 0x3c);
+    bytes.write('PE', 120);
+    bytes.writeUInt16LE(subsystem, 212);
+    return bytes;
+  };
+  const select = (path, subsystem) => detectCli('opencode', {
+    platform: 'win32', home: 'C:\\Users\\u', env: winEnv, customPaths: { opencode: path },
+    probes: noProbes, exists: p => p === path, headerOf: headerOf(subsystem),
+  });
+  assert.equal(select('D:\\Tools\\opencode.exe', 2).appOnly, true);
+  assert.equal(select(winEnv.LOCALAPPDATA + '\\Programs\\OpenCode\\opencode.exe', 3).available, true);
 });
 
 test('a worker failure after changing paths never reports the old executable or a missing installation', async () => {
@@ -70,7 +144,7 @@ test('a worker failure after changing paths never reports the old executable or 
   fail = true;
   assert.deepEqual(catalog.listClis(), []);
   const rows = await catalog.loadClis();
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, 4);
   assert.ok(rows.every(r => !r.available && !r.path && r.source === 'probe-error' && r.note));
   fail = false;
   assert.equal((await catalog.loadClis(true))[0].path, '/two');
@@ -176,7 +250,7 @@ test('detection is exception-free: throwing probes degrade to unavailable, never
   const boom = { windowsPathDirs: () => { throw new Error('reg fail'); }, macPathDirs: () => { throw new Error('shell fail'); },
     msixCodexPath: () => { throw new Error('ps fail'); }, npmGlobalRoot: () => { throw new Error('npm fail'); } };
   const list = detectClis({ platform: 'win32', home: 'C:\\Users\\u', env: winEnv, where: () => [], exists: () => false, probes: boom });
-  assert.equal(list.length, 3);
+  assert.equal(list.length, 4);
   assert.ok(list.every(row => row.available === false));
 });
 

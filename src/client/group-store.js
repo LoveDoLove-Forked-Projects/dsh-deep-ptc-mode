@@ -158,15 +158,18 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
 
   // Keep probe results local to the active chat. A slow response from the previous
   // workspace must never replace the current model or permission choices.
-  function useMemberCatalog(sessionId, member, workspace, workspaceInfo) {
+  function useMemberCatalog(sessionId, member, workspace, workspaceInfo, selectedModel) {
     const [result, setResult] = React.useState({});
     const [revision, refresh] = React.useReducer(n => n + 1, 0);
     const localBlocked = workspaceInfo?.localAvailable === false;
     const key = JSON.stringify([sessionId, member, workspace, workspaceInfo?.kind ?? '', workspaceInfo?.host ?? '']);
+    // OpenCode reports effort options only for the active model. Use the persisted
+    // choice, never the catalog default, so receiving a probe cannot start another.
+    const model = member === 'opencode' ? selectedModel || '' : '';
     React.useEffect(() => {
       if (!sessionId || !member || typeof fetch !== 'function') return undefined;
       if (localBlocked) {
-        setResult({ key, revision, catalog: { available: false, error: workspaceInfo?.reason || 'Local CLI unavailable.' } });
+        setResult({ key, revision, model, catalog: { available: false, error: workspaceInfo?.reason || 'Local CLI unavailable.' } });
         return undefined;
       }
       let active = true;
@@ -178,17 +181,17 @@ export function createGroupStore({ React, projectionValue, CLI_IDS }) {
           const response = await fetch(`${API_OPTIONS}?${qs}`, controller ? { signal: controller.signal } : undefined);
           const data = await response.json();
           if (!response.ok || !data.catalog) throw new Error(data.error || response.statusText);
-          if (active) setResult({ key, revision, catalog: data.catalog });
+          if (active) setResult({ key, revision, model, catalog: data.catalog });
         } catch (error) {
-          if (active && !controller?.signal?.aborted) setResult({ key, revision, catalog: { error: error.message } });
+          if (active && !controller?.signal?.aborted) setResult({ key, revision, model, catalog: { error: error.message } });
         }
       }
       void load();
       return () => { active = false; controller?.abort?.(); };
-    }, [sessionId, member, key, revision, localBlocked, workspaceInfo?.reason]);
+    }, [sessionId, member, key, revision, model, localBlocked, workspaceInfo?.reason]);
     return {
       catalog: result.key === key ? result.catalog : undefined,
-      loadingCatalog: !localBlocked && (result.key !== key || result.revision !== revision),
+      loadingCatalog: !localBlocked && (result.key !== key || result.revision !== revision || result.model !== model),
       reloadCatalog: refresh,
     };
   }

@@ -4,15 +4,18 @@ import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 const calls = [],
   connections = [];
+const openCode = { provider: 'deep-group-opencode', model: 'local/alpha' };
 export const offlineOptions = {
-  detect: async () => ['codex', 'claude', 'antigravity'].map(id => ({ id, available: true, path: 'offline-' + id })),
+  detect: async () => ['codex', 'claude', 'antigravity', 'opencode'].map(id => ({ id, available: true, path: 'offline-' + id })),
   probeOptions: async member => ({
     available: true,
     member,
     restricted: true,
-    source: member === 'antigravity' ? 'agy-acp' : 'fixture',
-    permissions: [{ id: 'workspace-write' }, { id: 'plan' }, { id: 'acceptEdits' }, { id: 'sandbox-auto' }],
-    models: ['alpha', 'beta'].map(id => ({
+    source: member === 'opencode' ? 'opencode-acp' : member === 'antigravity' ? 'agy-acp' : 'fixture',
+    permissions: member === 'opencode'
+      ? [{ id: 'build' }, { id: 'plan' }]
+      : [{ id: 'workspace-write' }, { id: 'plan' }, { id: 'acceptEdits' }, { id: 'sandbox-auto' }],
+    models: (member === 'opencode' ? [openCode.model] : ['alpha', 'beta']).map(id => ({
       id,
       name: 'Offline ' + id,
       defaultEffort: 'low',
@@ -26,9 +29,9 @@ export const offlineOptions = {
   runnerFactory(member, opts) {
     let stopped = false;
     return {
-      async send(text, { settings, onDelta, onTool, signal }) {
+      async send(text, { settings, onDelta, onTool, signal, mcpScope }) {
         const input = JSON.parse(text);
-        const row = { member, settings, input, previous: opts.initialSessionId, sessionId: opts.sessionId };
+        const row = { member, settings, input, previous: opts.initialSessionId, sessionId: opts.sessionId, mcpScope };
         calls.push(row);
         const team = async (op, args) => {
           const res = await fetch(opts.bridge.url + '/v1/team', {
@@ -44,7 +47,8 @@ export const offlineOptions = {
           assert.equal(res.status, 200, JSON.stringify(data));
           return data.data;
         };
-        if (input.request.text === 'first') row.task = await team('host.task', { action: 'read' });
+        if (input.request.text === 'first' || input.request.text === 'switch-to-opencode')
+          row.task = await team('host.task', { action: 'read' });
         if (input.role === 'child') {
           const current = input.work.items[0];
           const progress = await team('work.progress', {
@@ -162,10 +166,23 @@ export async function checkNative(ctx, presets, workspace, host) {
     assert.equal(calls.at(-1).previous, '');
     assert.equal(calls.at(-1).settings.permission, 'plan');
   }
+  assert.deepEqual((await ctx.llm.listModels(openCode.provider)).map(m => m.id), [openCode.model]);
+  agent.model.select(openCode);
+  await say('switch-to-opencode');
+  const main = calls.at(-1);
+  assert.equal(main.member, 'opencode');
+  assert.equal(main.settings.model, openCode.model);
+  assert.equal(main.previous, '');
+  assert.equal(main.settings.permission, 'plan');
+  assert.equal(main.input.access, 'discussion');
+  assert.equal(main.mcpScope, 'native-plan');
+  assert.ok(main.task);
+  await say('resume-opencode');
+  assert.equal(calls.at(-1).previous, 'thread-native-check-' + openCode.model);
   agent.model.select(route);
   await say('switch-back');
   assert.equal(calls.at(-1).previous, 'thread-native-check-alpha');
-  console.log('PASS distinct Claude and Antigravity channels and switch back to the original Codex thread.');
+  console.log('PASS distinct Claude, Antigravity and OpenCode channels, OpenCode Plan resumption and return to the original Codex thread.');
   await checkWork(ctx, agent, host);
 }
 
@@ -254,11 +271,44 @@ async function checkWork(ctx, agent, host) {
   const second = await waitWork('W2');
   assert.equal(second.deliveries.at(-1).status, 'submitted');
   assert.match(second.deliveries.at(-1).summary, /Reviewed/);
-  const off = await cmd({ op: 'model-policy', mode: 'off', routes: [], permission: 'consult', concurrency: 2, rev: 1 });
+  // Plan is a discussion mode. Reject strict read-only grants both when saving the policy
+  // and at dispatch time, even if the user has already granted this model execution access.
+  const grant = { op: 'model-policy', mode: 'selected', routes: [openCode], concurrency: 2, rev: policy.rev };
+  await assert.rejects(
+    api.command(agent, { ...grant, sessionId: session.id, permission: 'consult' }),
+    /只读|read-only/iu
+  );
+  const execute = await cmd({ ...grant, permission: 'execute' });
+  assert.deepEqual(execute.routes, [openCode]);
+  const before = calls.length;
+  const denied = await work('work.delegate', { ...base, ...openCode, opId: 'read-only', permission: 'consult' });
+  assert.equal(denied.isError, true);
+  assert.match(JSON.stringify(denied), /只读|read-only/iu);
+  assert.equal(calls.length, before);
+  assert.equal(api.board.view(session).length, 2);
+  const dispatched = await work('work.delegate', {
+    ...openCode, opId: 'work3', permission: 'execute',
+    title: 'Run the fixture', summary: 'Verify the confirmed task', acceptance: ['fixture verified'],
+  });
+  assert.equal(dispatched.isError, false, JSON.stringify(dispatched));
+  const third = await waitWork(dispatched.value.itemId);
+  const child = calls.at(-1);
+  assert.equal(child.member, 'opencode');
+  assert.equal(child.settings.model, openCode.model);
+  assert.equal(child.input.role, 'child');
+  assert.equal(child.input.task.status, 'confirmed');
+  assert.equal(child.input.access, 'workspace-write');
+  assert.equal(child.settings.permission, 'build');
+  assert.equal(child.mcpScope, 'native-execute');
+  assert.equal(child.previous, '', 'a child must never inherit the OpenCode main thread');
+  assert.equal(third.deliveries.at(-1).status, 'submitted');
+  assert.deepEqual(third.deliveries.at(-1).evidence, ['fixture verified']);
+  console.log('PASS OpenCode strict read-only rejection and confirmed-task Build child with scoped MCP delivery.');
+  const off = await cmd({ op: 'model-policy', mode: 'off', routes: [], permission: 'consult', concurrency: 2, rev: execute.rev });
   assert.equal(off.mode, 'off');
   assert.equal((await run('subagent', { description: 'forbidden', prompt: 'test' })).isError, true);
   assert.equal((await run('subagent_fork', { description: 'forbidden', prompt: 'test' })).isError, true);
-  assert.equal(api.board.view(session).length, 2);
+  assert.equal(api.board.view(session).length, 3);
   console.log(
     'PASS managed children, actual DSH spawn with CLI and host models, work updates, delivery, review and revocation.'
   );

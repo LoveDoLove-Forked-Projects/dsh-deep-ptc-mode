@@ -742,6 +742,7 @@ Manage child work in Deep Group. Inspect approved model routes and assignments w
         "codex",
         "claude",
         "antigravity",
+        "opencode",
         "all"
       ],
       "description": "Recipient member id."

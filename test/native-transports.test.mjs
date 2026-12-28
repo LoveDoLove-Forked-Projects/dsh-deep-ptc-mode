@@ -109,6 +109,7 @@ test('disabled and unsupported background jobs fail before launching a CLI, incl
     await assert.rejects(auxiliaryText({ ...req, purpose }, config), /Unsupported/);
   await assert.rejects(auxiliaryText(req, options(config.spawn, false)), /Unsupported/);
   await assert.rejects(auxiliaryText({ ...req, provider: 'deep-group-antigravity' }, config), /Unsupported/);
+  await assert.rejects(auxiliaryText({ ...req, provider: 'deep-group-opencode' }, config), /Unsupported/);
   await assert.rejects(auxiliaryText({ ...req, tools: [{}] }, config), /text-only/);
   await assert.rejects(
     auxiliaryText({ ...req, messages: [{ role: 'user', content: [{ type: 'image' }] }] }, config),

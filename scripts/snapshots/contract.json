@@ -382,12 +382,14 @@
       "dsh",
       "codex",
       "claude",
-      "antigravity"
+      "antigravity",
+      "opencode"
     ],
     "group/cli-detect.mjs:CLI_IDS": [
       "codex",
       "claude",
-      "antigravity"
+      "antigravity",
+      "opencode"
     ],
     "group/cli-detect.mjs:CLI_META": {
       "codex": {
@@ -410,12 +412,20 @@
         "tabZh": "Antigravity 对话",
         "tabEn": "Antigravity Chat",
         "vendor": "Google"
+      },
+      "opencode": {
+        "id": "opencode",
+        "name": "OpenCode",
+        "tabZh": "OpenCode 对话",
+        "tabEn": "OpenCode Chat",
+        "vendor": "Anomaly"
       }
     },
     "group/cli-options.mjs:DEFAULT_AUTO_REVIEW_PERMISSION": {
       "codex": "auto-review",
       "antigravity": "auto",
-      "claude": "auto"
+      "claude": "auto",
+      "opencode": "plan"
     },
     "group/cli-options.mjs:GROUP_OPTIONS_PATH": "/deep-ptc/group/options",
     "group/cli-runners.mjs:BRIDGE_CLI_PATH": "<repo>\\lib\\group\\bridge-cli.mjs",
@@ -443,7 +453,8 @@
       "dsh",
       "codex",
       "claude",
-      "antigravity"
+      "antigravity",
+      "opencode"
     ],
     "group/group-state.mjs:CARD_KINDS": [
       "reminder",
@@ -461,7 +472,8 @@
     "group/group-state.mjs:CLI_MEMBER_IDS": [
       "codex",
       "claude",
-      "antigravity"
+      "antigravity",
+      "opencode"
     ],
     "group/group-state.mjs:DELIVERY_STATES": [
       "recorded",
@@ -567,6 +579,7 @@
                 "codex",
                 "claude",
                 "antigravity",
+                "opencode",
                 "all"
               ]
             },
@@ -614,7 +627,7 @@
       },
       {
         "name": "deep_group_delegate_task",
-        "description": "Request to assign a structured task card to another agent (dsh, codex, claude, antigravity). Requires user authorization via an interactive Deep PTC card unless the user already authorized this pair for the session.",
+        "description": "Request to assign a structured task card to another agent (dsh, codex, claude, antigravity, opencode). Requires user authorization via an interactive Deep PTC card unless the user already authorized this pair for the session.",
         "inputSchema": {
           "type": "object",
           "additionalProperties": false,
@@ -630,7 +643,8 @@
                 "dsh",
                 "codex",
                 "claude",
-                "antigravity"
+                "antigravity",
+                "opencode"
               ]
             },
             "title": {
@@ -803,7 +817,8 @@
     "native/model-directory.mjs:NATIVE_CHANNELS": [
       "codex",
       "claude",
-      "antigravity"
+      "antigravity",
+      "opencode"
     ],
     "native/model-state.mjs:MODEL_EVENT": "plugin:dsh-deep-ptc-mode/model",
     "native/model-state.mjs:MODEL_VIEW": "deepPtcModel",
@@ -1195,6 +1210,45 @@
       "tools"
     ],
     "tasks/task-tool-row.mjs:name": "deep-ptc-task-tool",
+    "team/members.mjs:ALL_MEMBER_IDS": [
+      "dsh",
+      "codex",
+      "claude",
+      "antigravity",
+      "opencode"
+    ],
+    "team/members.mjs:BUILTIN_MEMBERS": {
+      "user": {
+        "label": "User",
+        "kind": "user"
+      },
+      "dsh": {
+        "label": "Deep PTC (DSH)",
+        "kind": "dsh"
+      },
+      "codex": {
+        "label": "Codex",
+        "kind": "cli"
+      },
+      "claude": {
+        "label": "Claude Code",
+        "kind": "cli"
+      },
+      "antigravity": {
+        "label": "Antigravity",
+        "kind": "cli"
+      },
+      "opencode": {
+        "label": "OpenCode",
+        "kind": "cli"
+      }
+    },
+    "team/members.mjs:CLI_MEMBER_IDS": [
+      "codex",
+      "claude",
+      "antigravity",
+      "opencode"
+    ],
     "team/team-context.mjs:TEAM_PATH": "/deep-ptc/group/team",
     "team/team-ops.mjs:BUILTIN_MEMBERS": {
       "user": {
@@ -1215,6 +1269,10 @@
       },
       "antigravity": {
         "label": "Antigravity",
+        "kind": "cli"
+      },
+      "opencode": {
+        "label": "OpenCode",
         "kind": "cli"
       }
     },
@@ -6035,13 +6093,16 @@
         "groupNoEffort": "当前模型为固定对话强度",
         "groupNotFound": "未检测到",
         "groupOpenChat": "进入对话",
+        "groupOpenCodeAppOnly": "仅检测到桌面端，请安装 OpenCode CLI 或指定其路径",
         "groupPausedNotice": "Deep PTC 已暂停：仅接收和展示回报，阻止自动唤醒与派发。",
         "groupPendingAuthTitle": "等你批准（{count}）",
         "groupPerm_acceptEdits": "自动接受修改",
         "groupPerm_autoReview": "自动审查",
+        "groupPerm_build": "Build · 执行",
         "groupPerm_dontAsk": "静默拒绝未授权操作",
         "groupPerm_fullAccess": "完全权限",
         "groupPerm_never": "沙箱静默执行",
+        "groupPerm_openCodePlan": "Plan · 规划",
         "groupPerm_plan": "仅规划模式",
         "groupPerm_readOnly": "仅可查看",
         "groupPerm_readOnlySilent": "只读（不询问）",
@@ -6050,9 +6111,11 @@
         "groupPermDefaultTag": "默认",
         "groupPermDesc_acceptEdits": "自动允许工作区内的文件编辑操作",
         "groupPermDesc_autoReview": "自动审查并放行安全操作，高风险或越界操作前拦截确认",
+        "groupPermDesc_build": "使用 OpenCode 的 Build 模式，按本地权限配置调用工具和修改文件。",
         "groupPermDesc_dontAsk": "仅执行预授权工具，其余操作静默跳过",
         "groupPermDesc_fullAccess": "跳过沙箱与权限询问，直接执行所有操作（仅在信任任务时使用）",
         "groupPermDesc_never": "在工作区沙箱内直接执行，不弹出交互审批提示",
+        "groupPermDesc_openCodePlan": "使用 OpenCode 的 Plan 模式分析任务、制定计划。可用工具由本地配置决定。",
         "groupPermDesc_plan": "仅分析与制定计划，不直接执行修改",
         "groupPermDesc_readOnly": "只读沙箱模式，写入或执行修改命令前需先授权",
         "groupPermDesc_sandboxAuto": "启用终端沙箱限制并配合自动审查执行",
@@ -6069,6 +6132,7 @@
         "groupReplyCard": "回复卡片",
         "groupReplyPlaceholder": "写下回复或处理结果…",
         "groupRevoke": "撤销",
+        "groupSelectionMissing": "已保存的选项 {choices} 不再可用，请重新选择后再发送。",
         "groupSeverity": "严重程度",
         "groupSleep": "休眠",
         "groupStatusAcked": "已确认",
@@ -6085,8 +6149,9 @@
         "groupTabAntigravity": "Antigravity 对话",
         "groupTabClaude": "Claude 对话",
         "groupTabCodex": "Codex 对话",
+        "groupTabOpenCode": "OpenCode 对话",
         "groupTitle": "Deep Group",
-        "groupTriggerHint": "展开 Deep Group：唤醒本地 Codex / Claude Code / Antigravity 或查看跨智能体卡片",
+        "groupTriggerHint": "展开 Deep Group，唤醒本地 Codex、Claude Code、Antigravity、OpenCode 或查看跨智能体卡片",
         "groupWake": "唤醒",
         "groupWaking": "唤醒中…",
         "groupWorkspaceBadge": "同工作区：{name}",
@@ -7207,13 +7272,16 @@
         "groupNoEffort": "Fixed reasoning effort for this model",
         "groupNotFound": "Not detected",
         "groupOpenChat": "Open chat",
+        "groupOpenCodeAppOnly": "Desktop app only. Install OpenCode CLI or set its path.",
         "groupPausedNotice": "Deep PTC is paused: incoming reports are recorded and shown, while auto-wake and auto-dispatch are blocked.",
         "groupPendingAuthTitle": "Awaiting your approval ({count})",
         "groupPerm_acceptEdits": "Accept Edits",
         "groupPerm_autoReview": "Auto-review",
+        "groupPerm_build": "Build",
         "groupPerm_dontAsk": "Don't Ask",
         "groupPerm_fullAccess": "Full Access",
         "groupPerm_never": "Sandbox Silent",
+        "groupPerm_openCodePlan": "Plan",
         "groupPerm_plan": "Plan Only",
         "groupPerm_readOnly": "Read Only",
         "groupPerm_readOnlySilent": "Read Only (no prompts)",
@@ -7222,9 +7290,11 @@
         "groupPermDefaultTag": "Default",
         "groupPermDesc_acceptEdits": "Automatically approve file edits inside the workspace",
         "groupPermDesc_autoReview": "Automatically review and approve safe operations; gate risky or out-of-workspace actions",
+        "groupPermDesc_build": "Use OpenCode Build mode to run tools and edit files under local permissions.",
         "groupPermDesc_dontAsk": "Run pre-approved tools only and silently skip unapproved actions",
         "groupPermDesc_fullAccess": "Skip sandbox and permission prompts for all actions (use only for trusted tasks)",
         "groupPermDesc_never": "Execute inside the workspace sandbox without interactive prompts",
+        "groupPermDesc_openCodePlan": "Use OpenCode Plan mode for analysis and planning. Local settings control tool access.",
         "groupPermDesc_plan": "Analyze and plan carefully before executing changes",
         "groupPermDesc_readOnly": "Read-only mode; ask before modifying files or running writes",
         "groupPermDesc_sandboxAuto": "Enable terminal sandbox restrictions with automatic review",
@@ -7241,6 +7311,7 @@
         "groupReplyCard": "Reply to card",
         "groupReplyPlaceholder": "Write a reply or status update…",
         "groupRevoke": "Revoke",
+        "groupSelectionMissing": "Saved choices unavailable ({choices}). Select replacements before sending.",
         "groupSeverity": "Severity",
         "groupSleep": "Sleep",
         "groupStatusAcked": "Acknowledged",
@@ -7257,8 +7328,9 @@
         "groupTabAntigravity": "Antigravity Chat",
         "groupTabClaude": "Claude Chat",
         "groupTabCodex": "Codex Chat",
+        "groupTabOpenCode": "OpenCode Chat",
         "groupTitle": "Deep Group",
-        "groupTriggerHint": "Open Deep Group: wake local Codex / Claude Code / Antigravity or review inter-agent cards",
+        "groupTriggerHint": "Open Deep Group to wake local Codex, Claude Code, Antigravity or OpenCode, or review inter-agent cards",
         "groupWake": "Wake",
         "groupWaking": "Waking…",
         "groupWorkspaceBadge": "Workspace: {name}",
@@ -8143,6 +8215,7 @@
       "data-dpt-done",
       "data-dpt-git",
       "data-dpt-group-chat",
+      "data-dpt-group-dialog",
       "data-dpt-group-header",
       "data-dpt-group-model",
       "data-dpt-group-model-menu",

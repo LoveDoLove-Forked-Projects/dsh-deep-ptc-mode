@@ -1,3 +1,5 @@
+import { groupCliNames } from './group-members.js';
+
 // Settings → Deep PTC: the plugin manager card and four modules (basic, skills,
 // cards, Deep Group) with their sections: environment card, notices, appearance, capsule and panel placement,
 // diagnostics, the skill list and the card switches.
@@ -331,11 +333,13 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
 
   // Deep Group custom CLI paths: the persisted, highest-priority override for arbitrary install locations.
   // Owns its own draft and save so a rejected write never hides the rest of the settings page.
+  const cliNames = groupCliNames();
+  const cliPaths = (stored = {}) => Object.fromEntries(Object.keys(cliNames).map(id => [id, stored[id] ?? '']));
   function GroupCliPathsSection({ form, t }) {
     const subscribe = React.useCallback(listener => form.subscribe(listener), [form]);
     const read = React.useCallback(() => form.getSnapshot(), [form]);
     const state = React.useSyncExternalStore(subscribe, read, read);
-    const [draft, setDraft] = React.useState({ codex: '', claude: '', antigravity: '' });
+    const [draft, setDraft] = React.useState(cliPaths);
     const [saving, setSaving] = React.useState(false);
     const [message, setMessage] = React.useState('');
     const [failed, setFailed] = React.useState(false);
@@ -343,8 +347,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
     const revision = React.useRef();
     React.useEffect(() => {
       if (!state.value || dirty.current) return;
-      const stored = state.value.groupCliPaths ?? {};
-      setDraft({ codex: stored.codex ?? '', claude: stored.claude ?? '', antigravity: stored.antigravity ?? '' });
+      setDraft(cliPaths(state.value.groupCliPaths ?? {}));
       revision.current = state.revision;
     }, [state.value, state.revision]);
     if (state.status !== 'ready') return null;
@@ -355,7 +358,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       event.preventDefault();
       setSaving(true); setMessage(''); setFailed(false);
       try {
-        const value = { codex: draft.codex.trim(), claude: draft.claude.trim(), antigravity: draft.antigravity.trim() };
+        const value = Object.fromEntries(Object.entries(draft).map(([id, path]) => [id, path.trim()]));
         const ok = await form.mutate([{ op: 'set', path: ['groupCliPaths'], value }], revision.current);
         if (!ok) throw new Error('Configuration was rejected');
         dirty.current = false;
@@ -374,7 +377,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       h('h3', null, t('groupCliPathsTitle')),
       h('p', { className: 'dpt-side-note' }, t('groupCliPathsHint')),
       h('form', { onSubmit: save, style: { display: 'grid', gap: '8px', maxWidth: '600px' } },
-        field('codex', 'Codex'), field('claude', 'Claude Code'), field('antigravity', 'Antigravity'),
+        ...Object.entries(cliNames).map(([id, label]) => field(id, label)),
         !state.writable ? h('p', { role: 'status' }, t('readOnly')) : null,
         message ? h('p', { role: failed ? 'alert' : 'status' }, t(message === 'saved' ? 'groupCliPathsSaved' : 'groupCliPathsFailed')) : null,
         h('button', { type: 'submit', disabled, style: { justifySelf: 'start', padding: '7px 16px' } }, t(saving ? 'saving' : 'groupCliPathsSave'))));
@@ -390,7 +393,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
     const [message, report] = React.useState('');
     if (state.status !== 'ready') return null;
     const value = draft?.rows ?? state.value.groupRatings ?? [];
-    const members = { dsh: 'DSH', codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity' };
+    const members = { dsh: 'DSH', ...cliNames };
     const external = value.map(r => r.member).filter(id => /^x-[a-z0-9][a-z0-9-]{1,30}$/.test(id));
     const locked = busy || !state.writable;
     const change = rows => { report(''); edit({ rows, revision: draft?.revision ?? state.revision }); };

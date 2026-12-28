@@ -119,6 +119,8 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction, drafts
     }
 
     const approval = card.kind === 'cli_approval';
+    // OpenCode's “always” choice can outlive this session. Delegation grants remain session-scoped.
+    const allowSession = !approval || card.from !== 'opencode';
     const pendingAuth = (card.kind === 'task_delegation' || approval) && card.status === 'pending_auth';
     React.useEffect(() => {
       if ((card.kind === 'task_delegation' || approval) && !pendingAuth) drafts.release(draftKey);
@@ -162,8 +164,8 @@ export function createGroupCards({ React, h, tf, MEMBER_NAME, postAction, drafts
         : null,
       pendingAuth ? h('div', { className: 'dpt-dg-actions' },
         h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary', disabled: busy, onClick: () => { void decide('once'); } }, t('groupApproveOnce')),
-        h('button', { type: 'button', className: 'dpt-btn', disabled: busy, onClick: () => { void decide('session'); } },
-          approval ? t('groupApproveSimilar') : tf(t, 'groupApproveSession', { from: memberName(card.from, t), to: memberName(card.to, t) })),
+        allowSession ? h('button', { type: 'button', className: 'dpt-btn', disabled: busy, onClick: () => { void decide('session'); } },
+          approval ? t('groupApproveSimilar') : tf(t, 'groupApproveSession', { from: memberName(card.from, t), to: memberName(card.to, t) })) : null,
         h('button', { type: 'button', className: 'dpt-btn dpt-btn-danger', disabled: busy, onClick: () => { void decide('reject'); } }, t('groupReject'))) : null,
       canReply && !replyOpen ? h('div', { className: 'dpt-dg-actions' },
         h('button', { type: 'button', className: 'dpt-link', onClick: () => setReplyOpen(true) }, t('groupReplyCard'))) : null,

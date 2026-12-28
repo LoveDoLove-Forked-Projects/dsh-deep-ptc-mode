@@ -143,6 +143,11 @@ test('Git setup authorizes a local repository, binds an existing worktree and cl
   assert.equal(bind.member,'codex');
   assert.equal(bind.path,'/sample/work');
   assert.equal((await click('lease.clear')).member,'codex');
+  const select = view.root.findByProps({'aria-label':t('teamGitMember')});
+  assert.ok(select.findByProps({value:'opencode'}));
+  fill('teamGitMember','opencode');
+  fill('teamTreePath','/sample/open-work');
+  assert.equal((await click('lease.set')).member,'opencode');
 });
 
 test('the Git check buttons pin the displayed delivery, revision and target, and show conflicts', async () => {

@@ -34,6 +34,29 @@ test('preview is pure, authorization is user-only, only one durable handoff afte
   assert.equal(restart.calls.length, 0);
 });
 
+test('OpenCode can receive planned work only after user authorization and submit it for independent review', async t => {
+  const h = await world(t);
+  await h.create('opencode', ['claude']);
+  const peer = (await h.read('codex')).roster.find(m => m.id === 'opencode');
+  assert.ok(peer.awake && peer.eligible && peer.canReview);
+  assert.equal(peer.quota, undefined);
+  assert.ok((await h.read('opencode', 'system.guide')).personal);
+  await h.publish({ rules: [{ ...first, action: { start: 'W1', target: 'opencode' } }, review] }, false);
+  assert.equal((await h.write('opencode', 'plan.authorize', h.bounds())).error.code, 'forbidden');
+  await h.settle();
+  assert.equal(h.calls.length, 0);
+  await h.ok('user', 'plan.authorize', h.bounds());
+  await h.settle();
+  assert.deepEqual(h.calls.map(c => c.target), ['opencode']);
+  await h.doItem('opencode', 'start', 'W1');
+  const { deliveryId } = await h.doItem('opencode', 'deliver', 'W1', { summary: 'Verified' });
+  await h.settle();
+  assert.deepEqual(h.calls.map(c => c.target), ['opencode', 'claude']);
+  await h.doItem('claude', 'review', 'W1', { deliveryId, verdict: 'pass' });
+  assert.equal(h.state().members.opencode.kind, 'cli');
+  assert.equal(h.state().items.W1.deliveries[0].status, 'accepted');
+});
+
 test('two reworks and three independent reviews with one decision, no automatic third retry', async t => {
   const h = await world(t);
   h.live.quotas = { codex: ample, claude: ample };

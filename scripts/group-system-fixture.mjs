@@ -62,12 +62,16 @@ export function setupBoard(ctx) {
 }
 
 export const fixture = {
-  probeOptions: async member => ({ available:true, member, restricted:true, source:member==='antigravity'?'agy-acp':'fixture',
+  probeOptions: async member => member === 'opencode' ? {
+    available:true, member, source:'opencode-acp', defaultModel:'local/alpha', defaultPermission:'build',
+    permissions:[{id:'build',name:'Build'},{id:'plan',name:'Plan'}],
+    models:[{id:'local/alpha',name:'OpenCode · Offline',efforts:[]}],
+  } : ({ available:true, member, restricted:true, source:member==='antigravity'?'agy-acp':'fixture',
     permissions:[{id:'workspace-write'},{id:'plan'},{id:'acceptEdits'}], models:[
     {id:'fixture-review',name:member==='codex'?'Offline Review':member+' · Review',efforts:[{id:'low',name:'Low'}]},
     {id:'fixture-main',name:member==='codex'?'Offline Main':member+' · Main',efforts:[{id:'high',name:'High'}]},
   ] }),
-  detect: () => ['codex','claude','antigravity'].map(id => ({ id, name:id, available:true, path:id + '.exe', transport:'binary', source:'test' })),
+  detect: () => ['codex','claude','antigravity','opencode'].map(id => ({ id, name:id, available:true, path:id + '.exe', transport:'binary', source:'test' })),
   runnerFactory(id, options) {
     const env = mcpServerEnv(options.bridge, options.sessionId, id);
     const config = { url: env.DEEP_GROUP_URL, token: env.DEEP_GROUP_TOKEN, member:id, sessionId:options.sessionId };

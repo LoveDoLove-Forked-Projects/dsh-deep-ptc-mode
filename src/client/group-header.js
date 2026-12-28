@@ -29,9 +29,16 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
       const updatePos = () => {
         const rect = btnRef.current?.getBoundingClientRect?.();
         if (!rect) return;
-        const width = Math.max(240, Math.min(360, window.innerWidth - 24));
+        const width = Math.min(360, window.innerWidth - 24);
         const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width));
-        setAnchor({ top: Math.round(rect.bottom + 6), left: Math.round(left), width });
+        // In the advanced controls this trigger can sit at the bottom of the screen.
+        const above = rect.top - 18;
+        const below = window.innerHeight - rect.bottom - 18;
+        const up = above > below;
+        setAnchor({ position: 'fixed', boxSizing: 'border-box', left: Math.round(left), width,
+          ...(up ? { bottom: Math.round(window.innerHeight - rect.top + 6) } : { top: Math.round(rect.bottom + 6) }),
+          maxHeight: Math.min(560, window.innerHeight * .76, Math.max(above, below)),
+        });
       };
       updatePos();
       const onDocClick = event => {
@@ -134,9 +141,10 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
       ref: popRef,
       className: 'dpt-dg-popover',
       'data-plugin': 'dsh-deep-ptc-mode',
+      'data-dpt-group-dialog': sessionId,
       role: 'dialog',
       'aria-label': t('groupTitle'),
-      style: anchor ? { position: 'fixed', top: `${anchor.top}px`, left: `${anchor.left}px`, width: `${anchor.width}px` } : undefined,
+      style: anchor,
     },
     h('header', { className: 'dpt-dg-pop-head' },
       h('div', null,
@@ -165,7 +173,7 @@ export function createGroupHeader({ React, h, ReactDOM, tf, projectionValue, use
                   ? ((row.status === 'running' || row.processRunning)
                     ? (isPaused ? t('groupProcessStillRunning') : t('agentRunning'))
                     : t('groupAwake'))
-                  : row.available ? t('groupInstalled') : row.appOnly ? t('groupAppOnly')
+                  : row.available ? t('groupInstalled') : row.appOnly ? t(row.id === 'opencode' ? 'groupOpenCodeAppOnly' : 'groupAppOnly')
                     : row.source === 'probe-error' ? t('groupProbeFailed')
                     : row.source === 'invalid-path' ? t('groupInvalidPath') : t('groupNotFound')),
               row.available && row.path ? h('span', { className: 'dpt-dg-cli-meta', title: row.path }, `${t('groupDetectedSource')}: ${row.source || 'path'}`) : null)),

@@ -42,7 +42,9 @@ export function createModelConsole({
           e.key === 'Escape' ||
           (e.type === 'pointerdown' &&
             !ref.current?.contains(e.target) &&
-            !e.target.closest?.('[data-dpt-model-dialog]'))
+            !e.target.closest?.('[data-dpt-model-dialog]') &&
+            // The nested team menu is a portal on the document body.
+            e.target.closest?.('[data-dpt-group-dialog]')?.dataset.dptGroupDialog !== sessionId)
         )
           setOpen(false);
       };

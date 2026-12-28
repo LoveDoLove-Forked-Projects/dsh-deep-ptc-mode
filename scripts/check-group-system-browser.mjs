@@ -66,7 +66,7 @@ export async function authorize(url,propose,{native=false}={}) {
     }
     const picker = page.getByText(/^(请选择模型|Select model)$/iu).first();
     await picker.click();
-    const nativeOption=page.getByText('Offline Main',{exact:true}).first();
+    const nativeOption=page.getByText(process.argv.includes('--opencode') ? 'OpenCode · Offline' : 'Offline Main',{exact:true}).first();
     await nativeOption.waitFor({timeout:16000});
     await picture('official-picker');
     if(native)await nativeOption.click();
@@ -77,6 +77,24 @@ export async function authorize(url,propose,{native=false}={}) {
     await controls.waitFor();
     await controls.getByText('Offline Main',{exact:true}).first().waitFor({timeout:15000});
     await controls.scrollIntoViewIfNeeded();
+    const openCode=controls.locator('label').filter({hasText:'OpenCode · Offline'}).first().getByRole('checkbox');
+    assert.ok(await openCode.isDisabled(), 'OpenCode cannot promise strict read-only access');
+    if (process.argv.includes('--opencode')) {
+      await controls.getByRole('button',{name:/^(按确认任务执行|Execute confirmed work)$/u}).click();
+      await openCode.click();
+      await controls.getByText(/已选 1 个|1 selected/u).first().waitFor();
+      assert.ok(await openCode.isChecked());
+      await openCode.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await page.mouse.move(10,10);
+      await page.waitForTimeout(500);
+      await picture('opencode');
+      await openCode.click();
+      await controls.getByText(/已选 0 个|0 selected/u).first().waitFor();
+      await controls.getByRole('button',{name:/^(只读咨询|Read-only)$/u}).click();
+      await controls.getByRole('button',{name:/^(恢复 DSH 默认|Restore DSH defaults)$/u}).click();
+      await controls.getByText(/当前使用 DSH 默认|DSH defaults apply/u).waitFor();
+      console.log('PASS OpenCode official picker and confirmed-task grant only');
+    }
     const option=controls.locator('label').filter({hasText:'Offline Review'}).first().getByRole('checkbox');
     const apiOption=controls.locator('label').filter({hasText:'Offline API'}).first().getByRole('checkbox');
     assert.ok(await apiOption.isEnabled());

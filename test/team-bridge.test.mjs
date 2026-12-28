@@ -16,8 +16,11 @@ import { callBridge, handleMcpMessage } from '../lib/group/mcp-server.mjs';
 import { mcpServerEnv } from '../lib/group/runner-context.mjs';
 import { execFileSync } from 'node:child_process';
 import { createTeamGit } from '../lib/team/team-git.mjs';
+import { taskRuntime } from '../lib/tasks/task-tool.mjs';
+import { blankTask, foldTask, records, TASK_EVENT } from '../lib/tasks/task-state.mjs';
 
 const CODEX_ROW = { id: 'codex', name: 'Codex', available: true, appOnly: false, path: '/fake/codex', transport: 'binary', source: 'test', note: '' };
+const OPENCODE_ROW = { ...CODEX_ROW, id: 'opencode', name: 'OpenCode', path: '/fake/opencode' };
 
 // A durable "session log": survives a host restart; each projection folds what it understands.
 function durableLog() {
@@ -60,7 +63,7 @@ async function startHost({ log, files, readExecution = () => ({ state: 'ready' }
     host: { sessionKind: () => 'main', workspace: () => ({ kind: 'local', cwd: 'D:/repo' }), offer: (_c, def, allows) => { offered.push({ def, allows }); return () => {}; } },
     readExecution,
     records: async () => (s, type, data) => log.append(s, type, data),
-    detect: () => [CODEX_ROW],
+    detect: () => [CODEX_ROW, OPENCODE_ROW],
     teamFiles: files,
     teamGit,
     runnerFactory: (member, opts) => ({
@@ -220,6 +223,39 @@ test('a launched CLI uses its own bridge credential for team progress; DSH uses 
   const res = await tool.execute({ action: 'team', op: 'claim', args: { itemId: 'W2', expectRev: 1, opId: 'kd' } }, { agent: { session: host.session } });
   assert.equal(res.ok, true);
   assert.match(host.team().digest(host.session), /W2 \[claimed\] not codex/u);
+});
+
+test('OpenCode receives addressed cards and delegations through its own revocable member credential', async t => {
+  const prior = taskRuntime.api;
+  const confirmed = foldTask(blankTask(), { type: TASK_EVENT, seq: 1, data: records.confirm([{ id: 'G1', section: 'goal', text: 'Check input' }], 'new') });
+  taskRuntime.api = { enabled: () => true, read: () => confirmed };
+  t.after(() => { taskRuntime.api = prior; });
+  const host = await startHost({ log: durableLog(), files: tempFiles(t) });
+  t.after(() => host.stop());
+  const { manager } = (await import('../lib/group/group-context.mjs')).groupRuntime.api;
+  const { session } = host;
+  const dsh = host.offered.find(o => o.def.name === 'deep_group').def;
+  const delegate = () => dsh.execute({ action: 'delegate_task', to: 'opencode', title: 'Check input', goals: ['Check boundaries'] }, { agent: { session } });
+  assert.ok(dsh.parameters.properties.to.enum.includes('opencode'));
+  await assert.rejects(delegate, /Wake the recipient/u);
+  const snapshot = await manager.wake(session, 'opencode');
+  assert.equal(snapshot.members.opencode.label, 'OpenCode');
+  const env = mcpServerEnv(await manager.ensureBridge(), session.id, 'opencode');
+  const config = { url: env.DEEP_GROUP_URL, token: env.DEEP_GROUP_TOKEN, sessionId: session.id, member: env.DEEP_GROUP_MEMBER };
+  const { tools } = (await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, config)).result;
+  const recipients = name => tools.find(tool => tool.name === name).inputSchema.properties.to.enum;
+  assert.deepEqual(recipients('deep_group_send_card'), dsh.parameters.properties.to.enum);
+  assert.deepEqual(recipients('deep_group_delegate_task'), dsh.parameters.properties.to.enum.filter(id => id !== 'all'));
+  const card = await manager.sendGroupCard(session, 'codex', { to: 'opencode', title: 'Input', priority: 'high' });
+  const state = await callBridge('deep_group_read_state', {}, config);
+  assert.deepEqual(state.group.inbox.map(c => c.id), [card.id]);
+  await callBridge('deep_group_reply_card', { cardId: card.id, status: 'completed', text: 'Seen.' }, config);
+  assert.equal(manager.snapshotOf(session.id).cards[0].replies[0].from, 'opencode');
+  assert.equal((await delegate()).status, 'pending_user_authorization');
+  assert.equal(host.runs.length, 0, 'a high priority card or a pending delegation cannot start work');
+  await assert.rejects(callBridge('deep_group_read_state', {}, { ...config, member: 'codex' }), /another member/u);
+  await manager.sleep(session, 'opencode');
+  await assert.rejects(callBridge('deep_group_read_state', {}, config), /unauthorized/u);
 });
 
 test('a launched CLI bound to its own worktree runs there; rebinding starts a fresh thread there and leaves the main session alone (G02)', async t => {

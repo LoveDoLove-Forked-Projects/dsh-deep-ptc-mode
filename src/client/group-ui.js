@@ -1,3 +1,4 @@
+import { groupCliNames } from './group-members.js';
 import { createGroupStore } from './group-store.js';
 import { createCardDrafts } from './card-drafts.js';
 import { createGroupCards } from './group-cards.js';
@@ -5,22 +6,20 @@ import { createGroupHeader } from './group-header.js';
 import { createTeamView } from './team-view.js';
 
 // Deep Group web UI:
-//   - DeepGroupHeaderButton: top header button (beside DSH's official agent team control) that opens
-//     a popover showing locally detected CLIs (Codex, Claude Code, Antigravity), waking/sleeping
-//     them, reviewing/approving cross-agent task delegation cards, and viewing recent group cards.
-//   - GroupChatView: dedicated conversation view tab (`Codex 对话`, `Claude 对话`, `Antigravity 对话`)
-//     next to 对话 / 轨迹 / 统计 / 特点卡片, letting the user chat directly with each awakened CLI
-//     while displaying live streamed replies, tool badges, and inline Deep Group cards.
+//   - DeepGroupHeaderButton: manage detected CLIs and review cross-agent cards.
+//   - GroupChatView: chat with an awakened CLI, including live replies and inline cards.
 
 export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab, drafts = createCardDrafts({ React }) }) {
   const GROUP_COMMAND = 'deep-ptc-group';
-  const CLI_IDS = ['codex', 'claude', 'antigravity'];
-  const DEFAULT_PERMISSION_ID = { codex: 'auto-review', claude: 'auto', antigravity: 'auto' };
+  const cliNames = groupCliNames();
+  const CLI_IDS = Object.keys(cliNames);
+  const DEFAULT_PERMISSION_ID = { codex: 'auto-review', claude: 'auto', antigravity: 'auto', opencode: 'plan' };
 
-  const MEMBER_TAB_KEY = { codex: 'groupTabCodex', claude: 'groupTabClaude', antigravity: 'groupTabAntigravity' };
-  const MEMBER_NAME = { dsh: 'Deep PTC (DSH)', codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity', user: 'You', all: 'All' };
+  const MEMBER_TAB_KEY = { codex: 'groupTabCodex', claude: 'groupTabClaude', antigravity: 'groupTabAntigravity', opencode: 'groupTabOpenCode' };
+  const MEMBER_NAME = { dsh: 'Deep PTC (DSH)', ...cliNames, user: 'You', all: 'All' };
 
   const PERMISSION_LABEL_KEYS = {
+    build: 'groupPerm_build',
     'auto-review': 'groupPerm_autoReview',
     auto: 'groupPerm_autoReview',
     'workspace-write': 'groupPerm_workspaceWrite',
@@ -37,6 +36,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
   };
 
   const PERMISSION_DESC_KEYS = {
+    build: 'groupPermDesc_build',
     'auto-review': 'groupPermDesc_autoReview',
     auto: 'groupPermDesc_autoReview',
     'workspace-write': 'groupPermDesc_workspaceWrite',
@@ -82,32 +82,37 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     return parts.at(-1) || trimmed;
   }
 
-  function permissionLabelOf(option, t) {
+  function permissionLabelOf(option, t, member) {
     if (!option) return t('groupPerm_autoReview');
+    if (member === 'opencode' && option.id === 'plan') return t('groupPerm_openCodePlan');
     const key = PERMISSION_LABEL_KEYS[option.id];
     return key ? t(key) : (option.name || option.id);
   }
 
-  function permissionDescOf(option, t) {
+  function permissionDescOf(option, t, member) {
     if (!option) return '';
+    if (member === 'opencode' && option.id === 'plan') return t('groupPermDesc_openCodePlan');
     const key = PERMISSION_DESC_KEYS[option.id];
     return key ? t(key) : (option.description || '');
   }
 
   function resolveUiSettings(member, memberState, catalog, t) {
     const models = Array.isArray(catalog?.models) ? catalog.models : [];
+    const strict = member === 'opencode';
+    const unavailable = strict && (!models.length || !catalog?.permissions?.length || catalog.available === false);
     const defPerm = (typeof catalog?.defaultPermission === 'string' && catalog.defaultPermission)
       ? catalog.defaultPermission
       : (DEFAULT_PERMISSION_ID[member] ?? 'auto');
-    const permissions = catalog?.permissionBlocked
+    const permissions = catalog?.permissionBlocked || unavailable
       ? [{ id: '', name: t('groupPermUnavailable') }]
       : Array.isArray(catalog?.permissions) && catalog.permissions.length
       ? catalog.permissions
-      : [{ id: defPerm, name: t('groupPerm_autoReview'), description: t('groupPermDesc_autoReview'), isAutoReview: true }];
+      : [{ id: defPerm }];
 
-    const modelEntry = models.find(item => item.id === memberState.model)
-      ?? models.find(item => item.id === catalog?.defaultModel)
-      ?? models[0];
+    // Never silently move a saved OpenCode session to a different provider or from Plan to Build.
+    const savedModel = models.find(item => item.id === memberState.model);
+    const missingModel = strict && !!memberState.model && !savedModel;
+    const modelEntry = missingModel ? undefined : savedModel ?? models.find(item => item.id === catalog?.defaultModel) ?? models[0];
     const model = modelEntry?.id || memberState.model || catalog?.defaultModel || '';
     const efforts = modelEntry?.efforts ?? [];
     const effortEntry = efforts.find(item => item.id === memberState.effort)
@@ -115,12 +120,14 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       ?? efforts.find(item => item.id === catalog?.defaultEffort)
       ?? efforts[0];
     const effort = effortEntry?.id || (modelEntry ? '' : memberState.effort || catalog?.defaultEffort || '');
-    const permissionEntry = permissions.find(item => item.id === memberState.permission)
-      ?? permissions.find(item => item.id === defPerm)
-      ?? permissions[0];
+    const savedPermission = permissions.find(item => item.id === memberState.permission);
+    const missingPermission = strict && !!memberState.permission && !savedPermission;
+    const permissionEntry = missingPermission ? { id: memberState.permission }
+      : savedPermission ?? permissions.find(item => item.id === defPerm) ?? permissions[0];
     const permission = permissionEntry.id;
 
     return {
+      unavailable, missingModel, missingPermission,
       models,
       model,
       modelEntry,
@@ -130,13 +137,14 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       effortEntry,
       effortLabel: effortEntry?.name || effort || '',
       permissions,
+      defaultPermission: defPerm,
       permission,
       permissionEntry,
-      permissionLabel: catalog?.permissionBlocked ? t('groupPermUnavailable') : permissionLabelOf(permissionEntry, t),
+      permissionLabel: catalog?.permissionBlocked && !missingPermission ? t('groupPermUnavailable') : permissionLabelOf(permissionEntry, t, member),
     };
   }
 
-  // Dedicated chat view for an awakened CLI (`Codex 对话`, `Claude 对话`, `Antigravity 对话`).
+  // Dedicated chat view for an awakened CLI.
   function GroupChatView({ member, sessionId, useProjection, t, taskDock }) {
     const { state } = useGroupState(sessionId, useProjection);
     return h(MemberConversation, { key: JSON.stringify([sessionId, member, state.contextEpoch ?? 0, state.members?.[member]?.generation]),
@@ -149,6 +157,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     const [sending, setSending] = React.useState(false);
     const [approvedVersion, continueTask] = React.useState(null);
     const [configuring, setConfiguring] = React.useState(false);
+    const [partial, setPartial] = React.useState(null);
     const [error, setError] = React.useState('');
     const composeKey = drafts.key(sessionId, 'group-compose', ...thread);
     const posting = drafts.usePending(composeKey);
@@ -167,8 +176,13 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     const wsInfo = state.workspaceInfo;
     const localBlocked = wsInfo?.localAvailable === false;
     const isPaused = state.execution?.state === 'paused' || state.execution?.state === 'unavailable';
-    const { catalog, loadingCatalog, reloadCatalog } = useMemberCatalog(sessionId, member, state.workspace, wsInfo);
     const memberState = state.members?.[member] ?? { id: member, awake: false, status: 'sleeping' };
+    const { catalog, loadingCatalog, reloadCatalog } = useMemberCatalog(sessionId, member, state.workspace, wsInfo, memberState.model);
+    const pending = partial && partial.catalog === catalog && partial.model === memberState.model && partial.permission === memberState.permission
+      ? partial.patch : null;
+    const uiSettings = resolveUiSettings(member, pending ? { ...memberState, ...pending } : memberState, catalog, t);
+    const settingsDisabled = configuring || loadingCatalog || uiSettings.unavailable || catalog?.permissionBlocked === true;
+    const missing = [uiSettings.missingModel && uiSettings.model, uiSettings.missingPermission && uiSettings.permissionLabel].filter(Boolean);
     const mcp = member === 'codex' ? memberState.mcpStatus : undefined;
     const mcpLabel = { starting: 'groupMcpStarting', ready: 'groupMcpSynced', failed: 'groupMcpFailed',
       denied: 'groupMcpDenied', callFailed: 'groupMcpCallFailed' }[mcp];
@@ -179,8 +193,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     const steering = member === 'codex' && Boolean(stream?.id);
     const activeVersion = state.team?.task?.status === 'confirmed' && state.team?.execution?.state === 'ready' ? state.team.task.version : null;
     React.useEffect(() => { continueTask(null); }, [sessionId, member, activeVersion]);
-    const canSend = !localBlocked && !sending && !isPaused && (steering || (!running && !configuring && !loadingCatalog && !catalog?.permissionBlocked));
-    const uiSettings = resolveUiSettings(member, memberState, catalog, t);
+    const canSend = !localBlocked && !sending && !isPaused && (steering || (!running && !settingsDisabled && !missing.length));
     const workspacePath = typeof state.workspace === 'string' ? state.workspace : '';
     const workspaceName = workspaceFolderName(workspacePath);
 
@@ -221,7 +234,15 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     }, [openMenu]);
 
     async function applyConfig(patch, closeAfter = true) {
+      if (settingsDisabled) return;
       setError('');
+      // If both choices expired, collect both explicit replacements before saving either.
+      const needsModel = uiSettings.missingModel && !patch.model;
+      if (needsModel || (uiSettings.missingPermission && !patch.permission)) {
+        setPartial({ catalog, model: memberState.model, permission: memberState.permission, patch: { ...pending, ...patch } });
+        setOpenMenu(needsModel ? 'model' : 'perm');
+        return;
+      }
       setConfiguring(true);
       try {
         await postAction(sessionId, {
@@ -231,6 +252,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
           effort: patch.effort ?? uiSettings.effort,
           permission: patch.permission ?? uiSettings.permission,
         });
+        setPartial(null);
         if (closeAfter) setOpenMenu('');
       } catch (err) {
         setError(String(err?.message ?? err));
@@ -332,13 +354,13 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     },
     h('div', { className: 'dpt-dg-menu-head' },
       h('span', null, t('groupPermMenuTitle')),
-      h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog, onClick: () => { void reloadCatalog(); } },
+      h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog || configuring, onClick: () => { void reloadCatalog(); } },
         loadingCatalog ? t('groupRefreshing') : t('projectRefresh'))),
     h('div', { className: 'dpt-dg-menu-list' },
       ...uiSettings.permissions.map(opt => {
         const checked = opt.id === uiSettings.permission;
-        const label = permissionLabelOf(opt, t);
-        const desc = permissionDescOf(opt, t);
+        const label = permissionLabelOf(opt, t, member);
+        const desc = permissionDescOf(opt, t, member);
         return h('button', {
           key: opt.id,
           type: 'button',
@@ -346,13 +368,13 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
           'aria-checked': checked,
           className: 'dpt-dg-menu-opt',
           'data-danger': opt.dangerous ? '' : undefined,
-          disabled: configuring || catalog?.permissionBlocked,
+          disabled: settingsDisabled,
           onClick: () => { void applyConfig({ permission: opt.id }, true); },
         },
         h('span', { className: 'dpt-dg-menu-opt-body' },
           h('span', { className: 'dpt-dg-menu-opt-title' },
             h('span', null, label),
-            opt.isAutoReview ? h('span', { className: 'dpt-dg-pill' }, t('groupPermDefaultTag')) : null),
+            opt.id === uiSettings.defaultPermission ? h('span', { className: 'dpt-dg-pill' }, t('groupPermDefaultTag')) : null),
           desc ? h('span', { className: 'dpt-dg-menu-opt-desc' }, desc) : null),
         h('span', { className: 'dpt-dg-menu-check' }, checked ? '✓' : ''));
       }))) : null;
@@ -368,7 +390,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     },
     h('div', { className: 'dpt-dg-menu-head' },
       h('span', null, t('groupModelMenuTitle')),
-      h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog, onClick: () => { void reloadCatalog(); } },
+      h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog || configuring, onClick: () => { void reloadCatalog(); } },
         loadingCatalog ? t('groupRefreshing') : t('projectRefresh'))),
     h('div', { className: 'dpt-dg-menu-sec' }, t('groupModelSection')),
     uiSettings.models.length > 0
@@ -384,10 +406,10 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
             role: 'menuitemradio',
             'aria-checked': checked,
             className: 'dpt-dg-menu-opt',
-            disabled: configuring || catalog?.permissionBlocked,
+            disabled: settingsDisabled,
             onClick: () => {
               const hasEfforts = Array.isArray(item.efforts) && item.efforts.length > 0;
-              void applyConfig({ model: item.id, effort: nextEffort }, !hasEfforts);
+              void applyConfig({ model: item.id, effort: nextEffort }, !hasEfforts && item.effortsKnown !== false);
             },
           },
           h('span', { className: 'dpt-dg-menu-opt-body' },
@@ -409,11 +431,11 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
               'aria-checked': checked,
               className: 'dpt-dg-effort-pill',
               title: eff.description || eff.name,
-              disabled: configuring || catalog?.permissionBlocked,
+              disabled: settingsDisabled,
               onClick: () => { void applyConfig({ model: uiSettings.model, effort: eff.id }, true); },
             }, eff.name);
           }))
-        : h('div', { className: 'dpt-dg-menu-note' }, t('groupNoEffort')))) : null;
+        : h('div', { className: 'dpt-dg-menu-note' }, t(loadingCatalog ? 'groupModelLoading' : 'groupNoEffort')))) : null;
 
     return h('div', { className: 'dpt-dg-chat', 'data-dpt-group-chat': member },
       h('header', { className: 'dpt-dg-chat-head' },
@@ -497,6 +519,9 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       error || memberState.lastError
         ? h('div', { className: 'dpt-dg-error', role: 'alert' }, error || memberState.lastError)
         : null,
+      !localBlocked && !loadingCatalog && (uiSettings.unavailable || missing.length)
+        ? h('div', { className: 'dpt-dg-banner', role: 'status' }, uiSettings.unavailable
+          ? t('mcFailed') : tf(t, 'groupSelectionMissing', { choices: missing.join(' · ') })) : null,
 
       h('div', { className: 'dpt-dg-composer-wrap' },
         h(ApprovalTray, { key:sessionId,sessionId,team:state.team,t }),
@@ -530,7 +555,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
                   'aria-haspopup': 'menu',
                   'aria-expanded': openMenu === 'perm',
                   'aria-label': tf(t, 'groupPermTriggerAria', { perm: uiSettings.permissionLabel }),
-                  title: permissionDescOf(uiSettings.permissionEntry, t) || uiSettings.permissionLabel,
+                  title: permissionDescOf(uiSettings.permissionEntry, t, member) || uiSettings.permissionLabel,
                   onClick: () => setOpenMenu(cur => cur === 'perm' ? '' : 'perm'),
                 },
                 h(ShieldIcon, null),

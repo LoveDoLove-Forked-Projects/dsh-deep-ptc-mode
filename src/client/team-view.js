@@ -5,6 +5,7 @@
 // so one click is one request.
 
 import { createCardDrafts } from './card-drafts.js';
+import { groupCliNames } from './group-members.js';
 import { createSystemPanel } from './group-system.js';
 
 export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, drafts = createCardDrafts({ React }), acceptTeam }) {
@@ -200,7 +201,7 @@ export function createTeamView({ React, h, tf, useGroupState, MEMBER_NAME, draft
     const [receipt, setReceipt] = React.useState('');
     const repos = team.repos ?? [];
     const members = team.members ?? [];
-    const ids = [...new Set(['codex', 'claude', 'antigravity', ...members.filter(m => m.paired && !m.revoked).map(m => m.id)])];
+    const ids = [...new Set([...Object.keys(groupCliNames()), ...members.filter(m => m.paired && !m.revoked).map(m => m.id)])];
     const lease = members.find(m => m.id === member)?.lease;
     const send = async op => {
       setReceipt('');

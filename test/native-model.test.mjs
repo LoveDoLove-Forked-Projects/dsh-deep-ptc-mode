@@ -247,6 +247,17 @@ test('abort interrupts a live runner, revokes its bridge, and records cancellati
   assert.equal(h.history.at(-1).op, 'stopped');
 });
 
+test('OpenCode cannot use Plan as a strict sandbox or launch on a remote workspace', async () => {
+  const h = harness();
+  const options = { provider: 'deep-group-opencode', model: 'local/test' };
+  h.policy.mode = 'read-only';
+  await assert.rejects(h.send([msg('1', 'test')], options), /严格只读/);
+  h.policy.mode = 'workspace-write';
+  h.ws.localAvailable = false;
+  await assert.rejects(h.send([msg('2', 'test')], options), /Local workspace/);
+  assert.equal(h.calls.length, 0);
+});
+
 test('#118 polling the DSH catalog never relaunches Windows probes after two minutes, refresh retries', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 });
   let runs = 0;

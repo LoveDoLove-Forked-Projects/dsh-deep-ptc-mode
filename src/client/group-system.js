@@ -1,6 +1,8 @@
+import { groupCliNames } from './group-members.js';
+
 // Browser control surface. Authority and evaluation always live in the host.
 export function createSystemPanel({ React, h, tf, useRunner, opId, nameOf, drafts }) {
-  const builtins = ['codex','claude','antigravity','dsh'];
+  const builtins = [...Object.keys(groupCliNames()), 'dsh'];
   const marker = (t, key) => t('gs_' + key) || key;
   function expression(expr, t) {
     const [key, arg] = Object.entries(expr ?? {})[0] ?? [];

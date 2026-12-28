@@ -179,6 +179,59 @@ async function withSettings(f, body) {
 }
 const radios = view => view.root.findAllByProps({ role: 'radio' });
 
+test('Deep Group adds OpenCode ratings and saves its CLI path without losing existing paths', async () => {
+  const existing = { codex: 'C:/Codex', claude: 'D:/Claude', antigravity: 'D:/agy' };
+  const f = fixture({ snapshot: windows({ groupCliPaths: existing }) });
+  await withSettings(f, async view => {
+    await act(async () => view.root.findByProps({ id: 'deep-ptc-settings-tab-group' }).props.onClick());
+    const path = () => view.root.findByProps({ id: 'dpt-group-path-opencode' });
+    assert.equal(path().props.value, '');
+    const file = 'D:/开发工具/OpenCode CLI/opencode.exe';
+    await act(async () => path().props.onChange({ target: { value: '  ' + file + '  ' } }));
+    const form = view.root.findByProps({ 'aria-label': 'groupCliPathsTitle' }).findByType('form');
+    await act(async () => form.props.onSubmit({ preventDefault() {} }));
+    assert.deepEqual(plain(f.writes[0]), { revision: 7, ops: [
+      { op: 'set', path: ['groupCliPaths'], value: { ...existing, opencode: file } },
+    ] });
+    const score = view.root.findByProps({ 'aria-label': 'OpenCode teamScore' });
+    await act(async () => score.props.onChange({ target: { value: '4' } }));
+    await act(async () => view.root.findByProps({ children: 'teamSaveRatings' }).props.onClick());
+    assert.equal(f.writes[1].ops[0].value[0].member, 'opencode');
+    assert.equal(path().props.value, file);
+  });
+});
+
+test('the advanced CLI menu opens above a low trigger and keeps its parent open for an OpenCode click', async () => {
+  const document = fakeDocument();
+  let pointer;
+  document.addEventListener = (event, fn) => { if (event === 'pointerdown') pointer = fn; };
+  const group = { awake: ['codex'] };
+  const data = { policy: { mode: 'inherit', permission: 'consult', routes: [] }, items: [], errors: [], groups: [], hostLimit: 1 };
+  const fetch = async () => ({ ok: true, json: async () => ({ ok: true, data }) });
+  const f = fixture({ snapshot: windows(), browser: { document, fetch } });
+  const entry = f.slots.get('conversation.session.header.actions#deep-ptc-group');
+  const projection = { agentPreset: 'deep-ptc', deepPtcGroup: group };
+  let view;
+  await act(async () => {
+    view = Renderer.create(React.createElement(entry.render, { sessionId: 'deep', useProjection: key => projection[key] }),
+      { createNodeMock: () => ({ contains: () => false, getBoundingClientRect: () => ({ top: 705, bottom: 733, right: 1100 }) }) });
+  });
+  try {
+    const triggers = () => view.root.findAllByProps({ className: 'dpt-dg-trigger' });
+    await act(async () => triggers()[0].props.onClick());
+    await act(async () => view.root.findByProps({ children: 'mcLegacyOn' }).props.onClick());
+    await act(async () => triggers()[1].props.onClick());
+    const dialog = () => view.root.findByProps({ 'data-dpt-group-dialog': 'deep' });
+    const { bottom, maxHeight } = dialog().props.style;
+    assert.ok(bottom > 0 && bottom + maxHeight <= 800);
+    const menu = { dataset: { dptGroupDialog: dialog().props['data-dpt-group-dialog'] } };
+    await act(async () => pointer({ type: 'pointerdown', target: { closest: selector => selector === '[data-dpt-group-dialog]' ? menu : null } }));
+    assert.ok(dialog().findByProps({ children: 'OpenCode' }));
+    await act(async () => pointer({ type: 'pointerdown', target: { closest: () => null } }));
+    assert.equal(triggers().length, 1);
+  } finally { await act(async () => view.unmount()); }
+});
+
 test('Deep Group settings persist per-member skill, overall and cost together at the form revision', async () => {
   const f = fixture({ snapshot: windows() });
   await withSettings(f, async view => {
