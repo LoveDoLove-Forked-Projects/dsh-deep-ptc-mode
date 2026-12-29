@@ -205,6 +205,89 @@ test('denied, unconfirmed, read-only, Plan and remote sessions cannot gain write
   assert.equal(remote.calls.length, 0);
 });
 
+function approvalHarness({ preset = 'danger-full-access', policy = 'never', answer, mode = 'danger-full-access' } = {}) {
+  const prompts = [], decisions = [];
+  const h = harness({
+    runnerFactory: (_, options) => ({
+      async send(_, { settings }) {
+        assert.equal(settings.permission, 'workspace-write');
+        decisions.push(await options.requestApproval({ kind: 'command', command: 'wsl.exe --version', cwd: '/workspace' }));
+        return { text: 'done', nativeSessionId: 'thread' };
+      },
+    }),
+  });
+  h.policy.mode = mode;
+  const original = h.ctx.get;
+  const services = {
+    permissionPresets: { current: () => preset },
+    approval: { ...original('approval'), effectivePolicy: () => policy },
+    userQuestions: { ask: async ({ questions: [q] }) => {
+      prompts.push(q);
+      return answer ? answer(q, h) : { answers: [{ id: q.id, selected: [q.intent.approve] }] };
+    } },
+  };
+  h.ctx.get = name => services[name] ?? original(name);
+  return { ...h, prompts, decisions, services };
+}
+
+test('full DSH access + never uses one blocking Codex decision per action, without widening the sandbox', async () => {
+  const h = approvalHarness();
+  await h.send([msg('1', 'run')]);
+  await h.send([msg('2', 'again')]);
+  assert.equal(h.approvals.length, 0);
+  assert.deepEqual(h.decisions, ['once', 'once']);
+  assert.notEqual(h.prompts[0].id, h.prompts[1].id);
+  assert.equal(h.prompts[0].intent.kind, 'approval');
+  assert.equal(h.prompts[0].intent.remember, undefined);
+  assert.match(h.prompts[0].detail, /wsl\.exe --version/);
+});
+
+test('native approval refuses custom, stale and declined answers, and rechecks authority after waiting', async () => {
+  for (const answer of [
+    () => undefined,
+    q => ({ answers: [{ id: q.id, selected: [q.intent.reject] }] }),
+    q => ({ answers: [{ id: q.id, selected: [], custom: q.intent.approve }] }),
+    q => ({ answers: [{ id: 'old', selected: [q.intent.approve] }] }),
+  ]) {
+    const h = approvalHarness({ answer });
+    await h.send([msg('1', 'run')]);
+    assert.deepEqual(h.decisions, ['reject']);
+    assert.equal(h.approvals.length, 0);
+  }
+  const h = approvalHarness({ answer(q, state) {
+    state.policy.mode = 'workspace-write';
+    return { answers: [{ id: q.id, selected: [q.intent.approve] }] };
+  } });
+  await assert.rejects(h.send([msg('1', 'run')]), /authorization changed/);
+  assert.deepEqual(h.decisions, []);
+});
+
+test('ordinary DSH approval, Auto and restricted never policies are not replaced with questions', async () => {
+  for (const options of [{ policy: 'ask' }, { mode: 'workspace-write' }, { preset: 'auto' }, { preset: 'custom' }]) {
+    const h = approvalHarness(options);
+    h.services.approval.request = async () => 'rejected';
+    await h.send([msg('1', 'run')]);
+    assert.equal(h.prompts.length, 0);
+    assert.deepEqual(h.decisions, ['reject']);
+  }
+});
+
+test('preset-scoped plan mode follows each native turn, including a resumed thread', async () => {
+  const h = harness();
+  let active = true;
+  const get = h.ctx.get;
+  h.ctx.get = key => key === 'agentPresets' ? { serviceFor: (_, name) => name === 'planMode' && { get: () => ({ active }) } } : get(key);
+  await h.send([msg('1', 'inspect')]);
+  assert.equal(h.calls[0].input.settings.permission, 'read-only');
+  assert.equal(JSON.parse(h.calls[0].text).planMode, true);
+  assert.doesNotMatch(h.calls[0].opts.systemPrompt, /action:"file"/);
+  active = false;
+  await h.send([msg('1', 'inspect'), msg('2', 'run')]);
+  assert.equal(h.calls[1].opts.initialSessionId, 'a-thread');
+  assert.equal(h.calls[1].input.settings.permission, 'workspace-write');
+  assert.equal(JSON.parse(h.calls[1].text).planMode, false);
+});
+
 test('unknown outcomes cannot be retried and concurrent native turns cannot overlap', async () => {
   const h = harness({
     runnerFactory: () => ({

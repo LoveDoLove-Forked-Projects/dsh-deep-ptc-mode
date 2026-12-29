@@ -2,7 +2,7 @@
 // and explicit pause/resume controls), the side-panel task control banner, and the task group of the
 // 特点卡片 view (status, items, version history, and a read-only task brief from releases before 2.8.2).
 // Pause/resume calls `/deep-ptc-task-control` and trusts the `deepPtcTask` projection receipt as truth.
-export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups, commandError, waitingVersions }) {
+export function createTaskPanel({ Editor, React, h, tf, projectionValue, useFeatures, ItemGroups, commandError, waitingVersions }) {
   const TASK_CONTROL_COMMAND_NAME = 'deep-ptc-task-control';
   const stroke = { stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' };
   const svg = (size, children) => h('svg', { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...children);
@@ -42,13 +42,14 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     // A revision draft hides the previous task, but its sleep lock still needs a cancellation path.
     const canCancel = inForce || (status === 'pending' && !!state.current && !!sleep?.taskOpen);
     const rev = Number.isSafeInteger(state?.rev) ? state.rev : 0;
-    const execKind = hasHold ? 'paused'
+    const editing = !!state?.editing;
+    const execKind = editing || hasHold ? 'paused'
       : waitingCount > 0 ? 'waiting'
       : isStopped ? 'stopped'
       : status === 'confirmed' ? 'active'
       : 'none';
     return {
-      status, rev, hasHold, holdReason, holdSource, waitingCount, isStopped, isSubagent, isSide, needsReconfirm, inForce, canCancel, execKind,
+      status, rev, editing, hasHold, holdReason, holdSource, waitingCount, isStopped, isSubagent, isSide, needsReconfirm, inForce, canCancel, execKind,
     };
   }
 
@@ -88,7 +89,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
       }
     }, [sessionId, exec.rev, exec.hasHold, exec.status]);
 
-    const sendControl = React.useCallback(async op => {
+    const sendControl = React.useCallback(async (op, extra) => {
       if (lockRef.current || !sessionId || typeof runTaskControl !== 'function') return;
       const sentRev = latestRef.current.rev;
       const req = { op, rev: sentRev, sessionId, settled: false };
@@ -96,7 +97,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
       setPending(req);
       setError('');
       try {
-        const result = await runTaskControl({ op, sessionId, rev: sentRev, via: 'panel' });
+        const result = await runTaskControl({ ...extra, op, sessionId, rev: sentRev, via: 'panel' });
         if (lockRef.current !== req) return;
         const message = typeof commandError === 'function' ? commandError(result, t) : (result?.ok === false ? (result.error?.message ?? 'failed') : undefined);
         if (message) {
@@ -108,7 +109,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
         req.settled = true;
         const latest = latestRef.current;
         const expectedHold = op === 'pause';
-        if (op === 'request-drop' || (latest.sessionId === sessionId && latest.rev >= sentRev && (latest.hasHold === expectedHold || latest.rev > sentRev))) {
+        if (op.endsWith('edit') || op === 'request-drop' || (latest.sessionId === sessionId && latest.rev >= sentRev && (latest.hasHold === expectedHold || latest.rev > sentRev))) {
           lockRef.current = null;
           setPending(null);
         }
@@ -144,6 +145,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
 
   function pauseOrResume({ exec, pending, sendControl, canControl, t }) {
     if (!canControl || exec.isSubagent || exec.isSide) return null;
+    if (exec.editing) return null;
     if (exec.hasHold) {
       const blocked = exec.needsReconfirm || exec.waitingCount > 0;
       const busy = pending?.op === 'resume';
@@ -210,8 +212,14 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     if (preset && preset !== 'deep-ptc') return null;
     if (exec.isSide) return null;
     const status = state?.status;
-    if (!features.effective('taskSystem') || (!exec.canCancel && !exec.hasHold)) return null;
+    if (!exec.canCancel && !exec.hasHold && !exec.editing) return null;
+    const enabled = features.effective('taskSystem');
     const items = exec.inForce ? liveItems(state) : [];
+    const editor = Editor && canControl && exec.editing ? h(Editor, { key: sessionId + ':' + state.editing.seq, sessionId, state, items, t,
+      pending, sendControl, run: runTaskControl, disabled: !enabled }) : null;
+    const failure = error ? h('p', { className: 'dpt-taskdock-error', role: 'alert' }, error) : null;
+    // Preserve the keyed editor across setting changes until the user explicitly discards it.
+    if (!enabled) return editor ? h('section', { className: 'dpt-taskdock' }, failure, editor) : null;
     const progress = checks(items);
     const running = sleep?.phase === 'running' && !exec.hasHold && !exec.isStopped;
     const actionBtn = controlActionButton({ exec, pending, sendControl, canControl, t });
@@ -230,6 +238,7 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
         h('span', { className: 'dpt-taskdock-lead', 'aria-hidden': 'true' }, h(TaskIcon)),
         h('span', { className: 'dpt-taskdock-label' }, state.current ? tf(t, 'taskVersion', { v: state.current }) : t('taskTitle')),
         h('span', { className: 'dpt-taskdock-text', title: state.title }, state.title),
+        state.versions?.at(-1)?.via === 'auto' ? h('span', { className: 'dpt-taskdock-progress' }, t('taskAuto')) : null,
         running ? h('span', { className: 'dpt-taskdock-progress' }, t('sleepRunning')) : null,
         status === 'was-confirmed' ? h('span', { className: 'dpt-taskdock-progress', 'data-warn': '' }, t('taskStatus_wasConfirmed')) : null,
         progress.total > 0 && h('span', { className: 'dpt-taskdock-progress', 'data-done': progress.done === progress.total ? '' : undefined },
@@ -240,13 +249,16 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
         ? h('div', { className: 'dpt-taskdock-ctl' },
           execBadge(exec, t),
           showWaitingAlso ? h('span', { className: 'dpt-taskdock-state', 'data-exec': 'waiting', role: 'status' }, t('taskExecWaiting')) : null,
+          Editor && canControl && !exec.editing && status === 'confirmed' && !exec.waitingCount
+            ? h('button', { type: 'button', className: 'dpt-btn', disabled: !!pending, onClick: () => sendControl('edit') }, t('editStart')) : null,
           actionBtn)
         : null),
     progress.total > 0 ? h('div', { className: 'dpt-task-meter', role: 'progressbar',
       'aria-label': tf(t, 'taskChecks', progress), 'aria-valuenow': progress.done, 'aria-valuemin': 0, 'aria-valuemax': progress.total },
       h('span', { style: { width: (100 * progress.done / progress.total) + '%' } })) : null,
     reason,
-    error ? h('p', { className: 'dpt-taskdock-error', role: 'alert' }, error) : null,
+    failure,
+    editor,
     open && items.length ? h('div', { className: 'dpt-taskdock-body dpt-tb' }, h(ItemGroups, { items, t })) : null);
   }
 
@@ -293,7 +305,8 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
           h('span', { className: 'dpt-tb-id' }, 'v' + version.v),
           h('span', null, t('taskVia_' + (version.via ?? 'new'))),
           h('span', { className: 'dpt-tb-msg-cover' }, tf(t, 'taskItemCount', { count: version.items.length }))),
-        version.note ? h('span', { className: 'dpt-tb-quote' }, version.note) : null))));
+        version.via === 'editor' ? h(ItemGroups, { items: version.items, t })
+          : version.note ? h('span', { className: 'dpt-tb-quote' }, version.note) : null))));
   }
 
   /** A task brief from 2.8.1 or earlier: shown as it was, read-only. */
@@ -319,7 +332,8 @@ export function createTaskPanel({ React, h, tf, projectionValue, useFeatures, It
     const status = state?.status ?? 'none';
     return h('section', { className: 'dpt-pv-group', 'aria-label': t('taskTitle') },
       h('h3', { className: 'dpt-pv-group-title' }, t('taskTitle'),
-        h('span', { className: 'dpt-pv-tally' }, STATUS_KEY[status] ? t(STATUS_KEY[status]) : t('taskThisConversation')),
+        h('span', { className: 'dpt-pv-tally' }, exec.editing ? t('taskEditing') : status === 'confirmed' && state.versions?.at(-1)?.via === 'auto'
+          ? t('taskAuto') : STATUS_KEY[status] ? t(STATUS_KEY[status]) : t('taskThisConversation')),
         exec.hasHold || exec.isStopped ? execBadge(exec, t) : null),
       exec.hasHold && exec.holdReason ? h('p', { className: 'dpt-pv-warn' }, tf(t, 'taskHoldReason', { reason: exec.holdReason })) : null,
       items.length > 0 ? h('div', { className: 'dpt-cc dpt-tb', 'data-readonly': '' },

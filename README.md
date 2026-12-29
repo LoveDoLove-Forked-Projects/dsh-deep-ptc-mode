@@ -1,8 +1,14 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · [Desktop and web 3.7.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.7.0) · [Terminal 3.7.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.7.0-tui)
+[中文](README.zh.md) · MIT · [Desktop and web 3.8.5](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.8.5) · [Terminal 3.8.5-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.8.5-tui)
 
-Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Review goals, constraints and acceptance checks before work starts. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code, Antigravity and OpenCode.
+Deep PTC extends the official DeepSeek Harness PTC preset with task confirmation, interactive cards and multi-agent collaboration. Inspect goals, constraints and acceptance checks on the task card. Steer, pause or cancel a task and inspect the evidence for each check. Deep Group supports collaboration with Codex, Claude Code, Antigravity and OpenCode.
+
+**3.8.5** enables **Start clear tasks automatically** in Deep PTC card settings. When the model marks a new request as clear, the host checks quotes, coverage, acceptance criteria and pending decisions. An active card appears without a click. Turn this off for manual review. Explicit review requests, changes in scope and pre-upgrade task cards keep their confirmation flow. Activation grants no extra permissions.
+
+Expand the task bar to inspect evidence. Choose Edit to change items directly or discuss them with the DSH auxiliary model. Task discussion defaults to the primary model on supported hosts. Check the route and potential cost before sending. Only task or question excerpts, drafts and recent discussion are shared. Omit private data. Use manual editing if the provider is unavailable or an external CLI. Review deletions and replacements before applying. Suggestions update drafts only. Submit question answers yourself.
+
+Editing blocks new steps and checks for running operations before applying. Collapse to keep editing later. Reloading loses unsaved input. Discarding keeps the original version. Manual holds still require Resume. Cancellation needs a second decision and cannot undo external effects. Editing ends unattended runs and requires fresh deep sleep authorization. Restart DSH and reload the page after upgrading.
 
 **3.7.0** adds [OpenCode CLI](https://opencode.ai/docs/cli/acp/) to Deep Group on desktop and web. After upgrading, restart DSH and reload the page. Configure OpenCode on the DSH host, then refresh Deep Group. For a main model, select a model under **OpenCode CLI · Deep PTC** in the DSH composer. To delegate work, choose **Execute confirmed work** in Deep Group and check the models you want to allow for this conversation.
 
@@ -22,15 +28,19 @@ OpenCode uses Plan for discussion and Build for confirmed execution. Local OpenC
 
 **2.9.9 · [Group System](docs/deep-group-team.md#group-system)** adds event-driven handoffs, independent reviews, bounded rework and quota-aware scheduling. Approve plans directly in the conversation.
 
-[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.7.0/tui/README.md)
+[Install or upgrade](#install-or-upgrade) · [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Compatibility](COMPATIBILITY.md) · [TUI guide](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.8.5/tui/README.md)
 
 **New in 2.9.5** [Choose a team leader, rate members, approve consultations and share temporary cards](docs/deep-group-team.md). Set ratings and relative costs under Deep PTC settings → Deep Group, then appoint an awake member from chat or Team progress. The leader can work alone on simple tasks.
 
 **Fixed in 2.9.8** “Continue in DSH” on the Windows desktop notice now opens the right conversation and avoids repeated-focus flicker. Multi-question notices move between questions and submit normally, and settled card drafts are no longer restored.
 
-## Using 3.7.0
+## Using 3.8.5
 
-**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` (this release is verified on `0.4.0-rc.1`) with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.7.0` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.7.0-tui`, which pulls in the matching core. Enable only one entry point per profile.
+**Plan mode** on DSH 0.4.0-rc.2 and compatible hosts suspends task instructions, status reminders and automatic continuation. Task checks still apply. They resume displaying guidance when you exit plan mode. The native CLI bridge has no `exit_plan_mode` tool, so switch modes in DSH when using a CLI as the primary model.
+
+**Codex permissions.** Even under DSH Full Access, the Codex primary model keeps a separate workspace sandbox. DSH presents a blocking approval for each out-of-sandbox action. Explicit permission grants cover the listed scope for the current turn. Dismissal, chat replies and task activation grant nothing. Other DSH presets keep their usual approval policy.
+
+**Requirements** — Use a DSH RC build starting at `0.3.0-rc.1` with Node.js `^24.22.3 || >=26.13.1`. Install `dsh-deep-ptc-mode@3.8.5` for desktop or web. For dsh-TUI install `dsh-deep-ptc-tui@3.8.5-tui`, which pulls in the matching core. Enable only one entry point per profile.
 
 - **Confirm decisions.** Typing in chat locks outstanding cards as unanswered. Even if you type “choose B”, submit your choice on the reissued card. Old notifications cannot answer a new revision.
 - **Control work.** Expand the task bar for progress and evidence. Pause until you resume, or select Cancel task and confirm on the adjustment card. Existing changes remain. Stop external jobs separately. A new task version requires fresh approval for unattended work.
@@ -507,8 +517,8 @@ Settings and records belong to the DSH workspace ID. Directory changes and model
 People write the way they talk: goals, limits, background and pleasantries in one message, spread over several turns. The task system first asks about what is unclear, then files it into one conversation card: you see a clear card, the model reads clean, numbered context.
 
 - **Question cards**: the model asks about goals, details and requirements, each question with options and a recommendation. Your answers reach the model as structured text (question ids, option values and the words you saw).
-- **Confirmation card**: the model drafts the card from your answers. Every item has an id (goal G, requirement or constraint C, acceptance A) and quotes your words, or is marked "inferred". The plugin checks that each quote really appears in your messages or card answers; text that no item cites and that is not marked as holding no task content goes back to the model. Your confirmation makes it task card v1.
-- **Three states**: pending, confirmed, and was-confirmed (you wrote again after confirming, even just to ask for progress). Only a confirmed task continues on its own and lets the model decide within its constraints; otherwise code refuses mutating tools (writes, edits, shell, delegating to subagents, schedules), and the model can only read, search, ask and send a confirmation card. With nothing new to add, it sends a light "keep the current task card" confirmation.
+- **Confirmation card**: the model drafts the card from your answers. Every item has an id (goal G, requirement or constraint C, acceptance A) and quotes your words, or is marked "inferred". The plugin checks that each quote really appears in your messages or card answers; text that no item cites and that is not marked as holding no task content goes back to the model. Initial activation creates task card v1.
+- **Follow-ups** block writes while the model reviews the message. Clear progress inquiries can retain the version and evidence. Other updates require confirmation.
 - **Adjustment card**: to drop the task, remove or add a requirement, or add work, the model drafts an adjustment shown old beside new; your choices become a new version. Old versions are kept and the context only gains a note of the change.
 - **Verified completion**: the model must give "pass + evidence" for every G and A; only a full pass completes the task, which is then archived as a project record card (T). For an item it cannot meet, it sends you an adjustment card.
 - **Bookkeeping never interrupts**: recording progress and reading the card post no card and never wait.
@@ -701,13 +711,13 @@ A prompt changes the model's working tendency, not the real token limit or billi
 
 ## Install or upgrade
 
-For the supported Node and DSH versions see the 3.7.0 requirements above.
+For the supported Node and DSH versions see the 3.8.5 requirements above.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.7.0" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.8.5" })
 // Or from a local checkout or archive:
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.7.0.tgz"
+// Or target: "C:\\path\\to\\dsh-deep-ptc-mode-3.8.5.tgz"
 ```
 
 Repository locator: `github:lishize20040802-rgb/dsh-deep-ptc-mode`. It installs content actually published there; a local upgrade does not publish to GitHub or npm.

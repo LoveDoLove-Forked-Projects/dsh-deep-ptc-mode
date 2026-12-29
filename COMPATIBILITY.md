@@ -1,5 +1,11 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.8.5 · 2026-12-29
+
+适配 [DSH 0.4.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2)。该版官方 PTC 和基础声明与 rc.1 逐字节相同。任务提示按当前代理的计划服务切换。0.3.0-rc.5 和两版 0.4 RC 均验证进入和退出计划模式时的提示与未确认任务门禁。无辅助模型服务时仍可手动修改、作答。
+
+Deep Group keeps Codex in its workspace sandbox. With DSH Full Access and the matching no-prompt host policy, the primary model requests a separate blocking decision for native actions. Discussion, plan mode and delegated work cannot use this path.
+
 ## 3.7.0 · 2026-12-28
 
 在 DSH 0.4.0-rc.1 和 0.3.0-rc.5 验证 Deep Group 主模型和子代理流程。OpenCode 需要本机 CLI 支持 [ACP](https://opencode.ai/docs/cli/acp/) 的会话恢复、模型与模式配置。Windows x64 已验证 1.19.6、2.6.7。OpenCode 的 Plan 受本地配置影响，严格只读咨询和辅助模型任务不会交给它。请为摘要和自动审查配置独立的 DSH 模型。详见[接入说明](docs/model-workspace.zh.md#使用-opencode-cli)。

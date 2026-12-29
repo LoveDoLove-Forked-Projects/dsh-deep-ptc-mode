@@ -168,7 +168,7 @@ export function createDialogs(ctx, config, runtime) {
   async function sleepCard(version) {
     const rows = version.rows.slice(0, 4).map(row => row.label + '：' + cut(row.value, 40)).join(' / ');
     const picked = await select('开始深度睡眠？最多 ' + (version.rounds ?? 256) + ' 轮' + (rows ? ' · ' + rows : ''), [
-      { id: 'start', label: '开始' + (version.quota !== undefined ? '（虚拟 DSH ' + version.quota + ' 次）' : '') }, { id: 'revise', label: '先修改（写下要改的地方）' }]);
+      { id: 'start', label: '开始' }, { id: 'revise', label: '先修改（写下要改的地方）' }]);
     if (picked === undefined) return false;
     if (picked === 'start') { await answer(version, { decision: 'start' }); return true; }
     const text = await note('要改哪里？', '写下要修改的地方');

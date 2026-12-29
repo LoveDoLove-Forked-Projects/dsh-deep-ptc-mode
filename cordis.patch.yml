@@ -5,3 +5,6 @@
       config:
         environment: auto
         wslDistribution: ''
+    - id: auxiliary-model-deep-ptc-discussion
+      name: dsh-deep-ptc-mode/advisor-slot
+      config: {}

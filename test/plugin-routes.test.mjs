@@ -43,6 +43,7 @@ test('both plugin routes register once the web server mounts after the plugin', 
     '/deep-ptc/notices/open',
     '/deep-ptc/skills',
     '/deep-ptc/sounds',
+    '/deep-ptc/task/advice',
     '/deep-ptc/task/view',
   ]);
 });

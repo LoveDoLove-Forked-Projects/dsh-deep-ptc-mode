@@ -4,7 +4,7 @@ export function createWaitingDock({ React, h, tf, commandError, projectionValue,
   const KIND_LABEL = { card: 'waitKind_card', question: 'waitKind_question', 'task-ask': 'waitKind_taskAsk',
     'task-confirm': 'waitKind_taskConfirm', 'task-adjust': 'waitKind_taskAdjust', 'sleep-confirm': 'waitKind_sleep' };
 
-  function WaitingDock({ sessionId, useProjection, run, form, t }) {
+  function WaitingDock({ sessionId, useProjection, run, runTaskControl, form, t }) {
     const state = projectionValue(useProjection, 'deepPtcCards');
     const features = useFeatures(form);
     const [open, setOpen] = cardDrafts.useField(cardDrafts.key(sessionId, 'waiting'), 'open');
@@ -25,7 +25,7 @@ export function createWaitingDock({ React, h, tf, commandError, projectionValue,
           h('span', { className: 'dpt-wait-name' }, version.title || version.id),
           h('span', { className: 'dpt-wait-action' }, t(open === key(version) ? 'waitCollapse' : 'waitAnswer')))))),
       current ? h('div', { className: 'dpt-wait-card' },
-        h(CardVersion, { key: key(current), sessionId, version: current, run, size: 'full', t })) : null);
+        h(CardVersion, { key: key(current), sessionId, version: current, runTaskControl, run, size: 'full', t })) : null);
   }
 
   return { WaitingDock };

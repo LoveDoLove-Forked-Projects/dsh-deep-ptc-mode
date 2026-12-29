@@ -34,7 +34,7 @@ function fixture({ formValue = {} } = {}) {
   };
   ctx.inject = (deps, callback) => callback(ctx);
   plugin.apply(ctx);
-  return { slots, calls, definitions };
+  return { slots, calls, definitions, setFeatures(value) { snapshot.value = value; } };
 }
 
 const textOf = node => typeof node === 'string' ? node : (node.children ?? []).map(textOf).join('');
@@ -45,6 +45,42 @@ const confirmedTask = (delegated = false) => {
     data: { source: { kind: 'agent-message' }, content: [{ type: 'text', text: assignment }] } });
   return delegated ? state : { ...state, delegated: undefined };
 };
+
+test('automatic task appears in chat and the dock edits a draft before one explicit submission', async () => {
+  const f = fixture();
+  const entry = f.slots.get('conversation.input.dock#deep-ptc-task');
+  const inline = f.slots.get('conversation.chat.node#deep-ptc-active-task');
+  const state = taskView({ ...confirmedTask(true), delegated: false });
+  state.versions[0].via = 'auto';
+  const useProjection = key => key === 'deepPtcTask' ? state : undefined;
+  const render = () => React.createElement(entry.render, { ...entry.slot.inject('s1'), useProjection });
+  let dock, chat;
+  await act(async () => {
+    chat = Renderer.create(React.createElement(inline.render, { node: { data: { anchor: '3' } }, useProjection }));
+    dock = Renderer.create(render());
+  });
+  try {
+    assert.match(shown(chat), /taskAuto|自动通过|Automatically activated/u);
+    assert.equal(chat.root.findAllByType('button').length, 0);
+    assert.equal(f.calls.length, 0);
+    const click = re => act(async () => dock.root.findAllByType('button').find(b => re.test(textOf(b))).props.onClick());
+    await click(/editStart|^修改$|^Edit$/u);
+    assert.match(f.calls[0][1], /"op":"edit"/u);
+    state.editing = { seq: 11 };
+    ++state.rev;
+    await act(async () => dock.update(render()));
+    const field = dock.root.findAllByType('textarea')[0];
+    await act(async () => field.props.onChange({ target: { value: 'Run only B' } }));
+    assert.match(textOf(dock.root.findByType('del')), /Run the smoke test/u);
+    assert.equal(f.calls.length, 1);
+    await click(/editApply|确认修改并继续|Apply and continue/u);
+    const sent = JSON.parse(f.calls[1][1].slice(f.calls[1][1].indexOf('{')));
+    assert.equal(sent.op, 'apply-edit');
+    assert.equal(sent.editId, 11);
+    assert.equal(sent.items[0].text, 'Run only B');
+    assert.equal(sent.sessionId, 's1');
+  } finally { await act(async () => { dock.unmount(); chat.unmount(); }); }
+});
 
 test('the confirmed task docks above the composer as one read-only line that opens its items', async () => {
   const f = fixture();
@@ -74,6 +110,30 @@ test('the task dock follows the task system switch', async () => {
   let view;
   await act(async () => { view = Renderer.create(React.createElement(entry.render, { useProjection: key => key === 'deepPtcTask' ? taskView(confirmedTask()) : undefined })); });
   try { assert.equal(view.toJSON(), null); } finally { await act(async () => view.unmount()); }
+});
+
+test('a disabled task system offers only discard and preserves unsaved rows on re-enable', async () => {
+  const f = fixture();
+  const entry = f.slots.get('conversation.input.dock#deep-ptc-task');
+  const state = taskView({ ...confirmedTask(true), delegated: false, editing: { seq: 12 } });
+  const render = () => React.createElement(entry.render, { ...entry.slot.inject('s1'),
+    useProjection: key => key === 'deepPtcTask' ? state : undefined });
+  let dock;
+  await act(async () => { dock = Renderer.create(render()); });
+  const toggle = value => act(async () => { f.setFeatures(value); dock.update(render()); });
+  try {
+    await act(async () => dock.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'Local edit' } }));
+    await toggle({ taskSystem: false });
+    assert.equal(dock.root.findAllByType('textarea').length, 0);
+    assert.match(textOf(dock.root.findByType('button')), /editDiscard|放弃修改|Discard edits/u);
+    await toggle({ taskSystem: true });
+    assert.equal(dock.root.findAllByType('textarea')[0].props.value, 'Local edit');
+    await toggle({ questionCards: false });
+    assert.equal(f.calls.length, 0);
+    await act(async () => dock.root.findByType('button').props.onClick());
+    assert.match(f.calls[0][1], /"op":"discard-edit"/u);
+    assert.match(f.calls[0][1], /"editId":12/u);
+  } finally { await act(async () => dock.unmount()); }
 });
 
 test('the waiting dock lists every card that waits, names a question for the parent, and opens it in place', async () => {

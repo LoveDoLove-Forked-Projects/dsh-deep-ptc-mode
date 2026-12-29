@@ -160,7 +160,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
   // the user's own choice, which returns when the parent is turned back on.
   const FEATURE_LABELS = {
     conversationCards: ['cardsSwitch', 'cardsSwitchHint'], questionCards: ['questionSwitch', 'questionSwitchHint'],
-    taskSystem: ['taskSwitch', 'taskSwitchHint'], deepSleep: ['sleepSwitch', 'sleepSwitchHint'],
+    smartTasks: ['smartTasks', 'smartTasksHint'], taskSystem: ['taskSwitch', 'taskSwitchHint'], deepSleep: ['sleepSwitch', 'sleepSwitchHint'],
     projectProposals: ['proposalSwitch', 'proposalSwitchHint'], mobileCards: ['mobileSwitch', 'mobileSwitchHint'],
     noticeAnswers: ['noticeAnswerSwitch', 'noticeAnswerSwitchHint'], projectCards: ['projectSwitch', 'projectSwitchHint'],
     creativeMode: ['creativeModeSwitch', 'creativeModeSwitchHint'], virtualDsh: ['virtualSwitch', 'virtualSwitchHint'],
@@ -178,7 +178,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
   const rows = (form, t, list) => list.map(([name, depth]) => h(FeatureRow, { key: name, form, t, name, depth }));
 
   function CardsSettingsSection({ form, t }) {
-    return h(React.Fragment, null, ...rows(form, t, [['conversationCards', 0], ['questionCards', 1], ['taskSystem', 2], ['deepSleep', 3],
+    return h(React.Fragment, null, ...rows(form, t, [['conversationCards', 0], ['questionCards', 1], ['taskSystem', 2], ['smartTasks', 3], ['deepSleep', 3],
       ['projectProposals', 1], ['mobileCards', 1], ['noticeAnswers', 1], ['projectCards', 0]]));
   }
 

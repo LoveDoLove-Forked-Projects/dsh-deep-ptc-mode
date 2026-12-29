@@ -98,6 +98,176 @@ function conversation() {
   return { store, api, agent, say, call, answer, delivered, event, task: () => task, cards: () => cards };
 }
 
+test('clear scope starts once, three inquiries keep evidence, changed instructions need review', async () => {
+  const c = conversation(), restore = installed(c);
+  try {
+    c.api.smart = () => true;
+    c.say('检查数据库');
+    await c.call({ action: 'file', items: [
+      { section: 'goal', text: '检查数据库', quote: '检查数据库' },
+      { section: 'acceptance', text: '报告结果', inferred: true },
+    ] });
+    const active = await c.call({ action: 'propose', clear: true });
+    assert.equal(active.via, 'auto');
+    assert.equal(c.cards().versions.length, 0);
+    await c.call({ action: 'progress', done: [{ id: 'G1', evidence: 'report' }] });
+    for (const q of ['进度怎样？', '现在进展如何？', 'Status?']) {
+      c.say(q);
+      assert.equal((await c.call({ action: 'keep', clear: true })).via, 'unchanged');
+      assert.equal(currentVersion(c.task()).v, 1);
+      assert.equal(c.task().progress.G1.evidence, 'report');
+    }
+    c.say('进度怎样，先别发布');
+    assert.ok((await c.call({ action: 'keep', clear: true })).card);
+    assert.equal(taskStatus(c.task()), 'was-confirmed');
+  } finally { restore(); }
+});
+
+test('a stale proposal cannot silently ignore later instructions, even across a skip or a card reply', async () => {
+  for (const [text, filing] of [
+    ['取消'], ['停下'], ['暂停'], ['别发了'], ['只准备本地安装包'], ['cancel'],
+    ['只准备本地安装包', 'skip'], ['停止', 'quote'], ['本地安装包', 'card'],
+  ]) {
+    const c = conversation(), restore = installed(c);
+    try {
+      c.api.smart = () => true;
+      c.say('发布新版');
+      await c.call({ action: 'file', items: [
+        { section: 'goal', text: '发布新版', quote: '发布新版' },
+        { section: 'acceptance', text: '检查版本', inferred: true },
+      ] });
+      if (filing === 'card') c.event({ type: 'user/message', data: { source: { kind: CARD_SOURCE },
+        content: [{ type: 'text', text: 'q = «' + text + '»' }] } });
+      else c.say(text);
+      if (filing === 'skip') await c.call({ action: 'file', skip: [text] });
+      if (filing === 'quote') await c.call({ action: 'file', items: [{ section: 'context', text, quote: text }] });
+      assert.ok((await c.call({ action: 'propose', clear: true })).card, text);
+      assert.equal(taskStatus(c.task()), 'pending');
+    } finally { restore(); }
+  }
+});
+
+test('a filed clarification can start a clear task after unrelated conversation', async () => {
+  const c = conversation(), restore = installed(c);
+  try {
+    c.api.smart = () => true;
+    c.say('你好');
+    c.say('准备安装包');
+    await c.call({ action: 'file', items: [
+      { section: 'goal', text: '准备安装包', quote: '准备安装包' },
+      { section: 'acceptance', text: '验证结果', inferred: true },
+    ] });
+    c.event({ type: 'user/message', data: { source: { kind: CARD_SOURCE },
+      content: [{ type: 'text', text: 'q = «仅本地使用»' }] } });
+    await c.call({ action: 'file', items: [{ section: 'constraint', text: '仅本地使用', quote: '仅本地使用' }] });
+    assert.equal((await c.call({ action: 'propose', clear: true })).via, 'auto');
+  } finally { restore(); }
+});
+
+test('progress inquiries cannot hide an earlier instruction after the message window rolls over', async () => {
+  const c = conversation(), restore = installed(c);
+  try {
+    c.api.smart = () => true;
+    c.say('准备安装包');
+    await c.call({ action: 'file', items: [
+      { section: 'goal', text: '准备安装包', quote: '准备安装包' },
+      { section: 'acceptance', text: '验证结果', inferred: true },
+    ] });
+    await c.call({ action: 'propose', clear: true });
+    c.say('取消');
+    for (let i = 0; i < 20; i++) c.say('进度怎样？');
+    assert.ok((await c.call({ action: 'keep', clear: true })).card);
+    assert.equal(taskStatus(c.task()), 'was-confirmed');
+  } finally { restore(); }
+});
+
+test('typing after a posted manual review cannot turn that draft into automatic approval', async () => {
+  const c = conversation(), restore = installed(c);
+  try {
+    c.api.smart = () => true;
+    c.say('检查数据库');
+    await c.call({ action: 'file', items: [
+      { section: 'goal', text: '检查数据库', quote: '检查数据库' },
+      { section: 'acceptance', text: '报告结果', inferred: true },
+    ] });
+    assert.ok((await c.call({ action: 'propose' })).card);
+    c.say('继续');
+    await c.call({ action: 'file', skip: ['继续'] });
+    assert.ok((await c.call({ action: 'propose', clear: true })).card);
+    assert.equal(taskStatus(c.task()), 'pending');
+  } finally { restore(); }
+});
+
+test('manual policy, review request and inferred external work keep the decision pending', async () => {
+  for (const [smart, text, check] of [[false, '写报告', '核对数据'], [true, '等我确认再写报告', '核对数据'], [true, '写报告', '发布报告']]) {
+    const c = conversation(), restore = installed(c);
+    try {
+      c.api.smart = () => smart;
+      c.say(text);
+      await c.call({ action: 'file', items: [
+        { section: 'goal', text, quote: text }, { section: 'acceptance', text: check, inferred: true },
+      ] });
+      assert.ok((await c.call({ action: 'propose', clear: true })).card);
+      assert.equal(taskStatus(c.task()), 'pending');
+    } finally { restore(); }
+  }
+});
+
+test('unrelated chat and a different negative clause cannot authorize publication', async () => {
+  for (const text of ['写报告', '写报告，不要发布']) {
+    const c = conversation(), restore = installed(c);
+    try {
+      c.api.smart = () => true;
+      c.say('发布是什么意思？');
+      c.say(text);
+      await c.call({ action: 'file', items: [
+        { section: 'goal', text, quote: text },
+        { section: 'acceptance', text: '发布报告，不改原稿', inferred: true },
+      ] });
+      assert.ok((await c.call({ action: 'propose', clear: true })).card);
+    } finally { restore(); }
+  }
+});
+
+test('switching tasks off during an edit preserves the lock until explicit discard', async () => {
+  const c = conversation(), restore = installed(c);
+  const previous = { kick: taskRuntime.kick, canGroup: taskRuntime.canGroup };
+  let command, enabled = true;
+  const handlers = [];
+  const ctx = {
+    get: name => name === 'agents' ? { get: () => c.agent } : undefined,
+    effect() {},
+    on(name, fn) { if (name === 'tools/pre-execute') handlers.push(fn); },
+    plugin: layer => ({ await: async () => {
+      if (layer.name === 'deep-ptc-task-control') layer.apply({ commands: { register: row => { command = row.handler; } } });
+    } }),
+  };
+  const send = (op, extra) => command({ agent: c.agent, rawInput: JSON.stringify({
+    op, via: 'panel', sessionId: session.id, rev: c.task().rev, editId: c.task().editing?.seq, ...extra }) });
+  const read = () => handlers.reduceRight((next, handler) =>
+    () => handler({ agent: c.agent, name: 'read' }, next), () => ({ kind: 'allow' }))().kind;
+  try {
+    await applyTasks(ctx, { enabled: () => enabled, advisor: () => ({ kind: 'success' }) });
+    await c.api.append(session, records.confirm([
+      { id: 'G1', section: 'goal', text: 'Check A' }, { id: 'A1', section: 'acceptance', text: 'Report' },
+    ], 'new'));
+    assert.equal((await send('edit')).kind, 'success');
+    enabled = false;
+    assert.equal(read(), 'deny');
+    assert.equal((await send('discard-edit', { editId: -1 })).kind, 'error');
+    assert.equal((await send('apply-edit')).kind, 'error');
+    assert.equal((await send('pause')).kind, 'error');
+    assert.equal((await send('advisor')).kind, 'error');
+    assert.equal((await send('advisor-stop')).kind, 'success');
+    assert.ok(c.task().editing);
+    assert.equal((await send('discard-edit')).kind, 'success');
+    assert.equal(read(), 'allow');
+    assert.equal(c.task().editing, undefined);
+    assert.equal(currentVersion(c.task()).v, 1);
+    assert.equal(c.delivered.length, 0);
+  } finally { restore(); Object.assign(taskRuntime, previous); }
+});
+
 async function requestRevision(c, answers) {
   c.say('检查数据库');
   await c.call({ action: 'file', items: [

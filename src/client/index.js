@@ -212,9 +212,11 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client task-cards
   const { TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, ItemGroups } = createTaskCards({ React, h, tf, commandError, cardDrafts });
 
+  // @client discussion
+  const { Editor, QuestionDiscussion, ActiveTask } = createDiscussion({ React, h, ItemGroups });
   // @shared interaction/card-lifecycle
   // @client conversation-cards
-  const { ConversationCards, DecisionCard, waitingVersions, useLedgerIndex, CardVersion } = createConversationCards({ lifecycle: createCardLifecycle(), React, h, tf, commandError, Boundary, useCardReceipts,
+  const { ConversationCards, DecisionCard, waitingVersions, useLedgerIndex, CardVersion } = createConversationCards({ QuestionDiscussion, lifecycle: createCardLifecycle(), React, h, tf, commandError, Boundary, useCardReceipts,
     useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, cardDrafts });
 
   // @client waiting-dock
@@ -245,7 +247,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { GROUP_COMMAND, CLI_IDS: GROUP_CLI_IDS, MEMBER_TAB_KEY: GROUP_TAB_KEY, GROUP_STORE, DeepGroupHeaderButton, GroupChatView, TeamProgressView, GroupApprovalDock } = createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab: openConversationTab, drafts: cardDrafts });
 
   // @client task-panel
-  const { TASK_CONTROL_COMMAND_NAME, TaskDock, TaskControlBanner, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ React, h, tf, projectionValue, useFeatures, ItemGroups, commandError, waitingVersions });
+  const { TASK_CONTROL_COMMAND_NAME, TaskDock, TaskControlBanner, TaskProjectSection, LegacyBriefInline } = createTaskPanel({ Editor, React, h, tf, projectionValue, useFeatures, ItemGroups, commandError, waitingVersions });
   function runTaskControlCommand(child, sessionId, payload) {
     const execute = child.remote?.commands?.execute;
     if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
@@ -491,8 +493,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           if (r?.op === 'phase' && r.next) return start(r.next.rev);
           return r?.op === 'show' ? start(r.group ?? r.rev) : r?.v === 1 ? start(event.seq) : null;
         } }, ConversationCards, sessionId => ({
-          sessionId, run: (id, action, extra) => runCardCommand(child, sessionId, { id, action, ...extra }),
+          sessionId, runTaskControl: payload => runTaskControlCommand(child, sessionId, payload), run: (id, action, extra) => runCardCommand(child, sessionId, { id, action, ...extra }),
         }));
+        inline('deep-ptc-active-task', { [prefix + 'task']: event =>
+          event.data?.op === 'confirm' && event.data.via === 'auto' ? start(event.seq) : null }, ActiveTask);
         const assignment = event => {
           const message = event.data?.message ?? event.data;
           if (message?.source?.kind !== 'agent-message' || !Array.isArray(message.content)) return;
@@ -518,7 +522,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         // Cards that wait for the user, answerable here even when the chat did not draw them (#69).
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-waiting', order: 4, locale: 'deep-ptc',
-          inject: sessionId => ({ sessionId, run: (id, action, extra) => runCardCommand(child, sessionId, { id, action, ...extra }, 'dock') }),
+          inject: sessionId => ({ sessionId, runTaskControl: payload => runTaskControlCommand(child, sessionId, payload), run: (id, action, extra) => runCardCommand(child, sessionId, { id, action, ...extra }, 'dock') }),
         }, props => h(LocalizedSlot, { ...props, form, component: WaitingDock })));
         // The confirmed task sits in the composer dock beside the host's plan (todo order 0).
         child.slots.inject('conversation.input.dock', () => child.slots.register({
@@ -576,6 +580,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
                   label: () => t(GROUP_TAB_KEY[member]),
                 }, props => h(Boundary, null, h(LocalizedSlot, { ...props, member, component: GroupChatView,
                   taskDock: options => h('div', { className: 'dpt-group-decisions' }, h(WaitingDock, { ...options, form,
+                    runTaskControl: payload => runTaskControlCommand(child, options.sessionId, payload),
                     run: (id, action, extra) => runCardCommand(child, options.sessionId, { id, action, ...extra }, 'dock') })) }))));
                 tabDisposers.set(member, dispose);
               } else if (!wanted && existing !== undefined) {

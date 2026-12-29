@@ -270,6 +270,43 @@ test('a requested correction cannot repeatedly restart a child when the rework l
   assert.equal(board.itemOf(parent, item.id).native.attempt, 1);
 });
 
+test('an isolated plan controller blocks write-capable children even after task confirmation', async () => {
+  const h = harness();
+  const agent = h.agents.get(h.parent.id);
+  let active = true;
+  h.services.sandboxPolicy = { resolve: () => ({ mode: 'workspace-write' }) };
+  h.services.agentPresets = { serviceFor: (target, name) =>
+    target === agent && name === 'planMode' ? { get: () => ({ active }) } : undefined };
+  h.services.subagents.startActivation = async () => assert.fail('unexpected child activation');
+  await h.config([b], { permission: 'execute' });
+  const runtime = installCollaboration(h.ctx, h.api, h.team, h.journal);
+  await assert.rejects(runtime.invoke(agent, 'work.delegate', {
+    ...b, title: 'Apply', acceptance: ['test'], opId: 'plan', permission: 'execute',
+  }), /write-capable child/);
+  assert.equal(runtime.busy(h.parent), false);
+
+  active = false;
+  let signal;
+  h.services.subagents.startActivation = async spec => {
+    signal = spec.signal;
+    let finish;
+    return {
+      childId: spec.childId, name: 'writer',
+      result: new Promise(resolve => { finish = resolve; }),
+      async dispose() { finish({ stopReason: 'aborted' }); },
+    };
+  };
+  await runtime.invoke(agent, 'work.delegate', {
+    ...b, title: 'Second', acceptance: ['test'], opId: 'write', permission: 'execute',
+  });
+  assert.equal(signal.aborted, false);
+  active = true;
+  h.handlers['session/event'](h.parent, { type: 'plan/mode', data: { active } });
+  assert.equal(signal.aborted, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(runtime.busy(h.parent), false);
+});
+
 test('a cancelled child cannot dispatch a grandchild, forge identity, or submit a stale result after revocation', async () => {
   const h = harness(),
     { ctx, api, team, journal, parent, agents } = h;

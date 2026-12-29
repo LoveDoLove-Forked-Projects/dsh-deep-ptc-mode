@@ -333,7 +333,7 @@ test('the settings page switches between basic, skill, card and Deep Group modul
     assert.ok(panels()[1].findAllByType('p').length > 0, 'the skill module keeps its own content mounted');
     await act(async () => tabs()[2].props.onClick());
     assert.deepEqual(panels().map(panel => panel.props.hidden), [true, true, false, true]);
-    assert.equal(panels()[2].findAllByProps({ role: 'switch' }).length, 8, 'the card module holds the feature tree: cards, questions, tasks, deep sleep, proposals, mobile, notice answers, project cards');
+    assert.equal(panels()[2].findAllByProps({ role: 'switch' }).length, 9, 'the card module holds the feature tree: cards, questions, tasks, confirmation policy, deep sleep, proposals, mobile, notice answers, project cards');
     await act(async () => tabs()[3].props.onClick());
     assert.deepEqual(panels().map(panel => panel.props.hidden), [true, true, true, false]);
     assert.equal(panels()[3].findAllByProps({ className: 'dpt-ratings' }).length,1);

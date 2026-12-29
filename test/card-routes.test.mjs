@@ -4,13 +4,14 @@ import { EventEmitter } from 'node:events';
 import { installCardRoutes, CARDS_RECEIVED_PATH, TASK_VIEW_PATH } from '../lib/cards/card-routes.mjs';
 
 // A stand-in web server: the routes the plugin registers, by path.
-function harness() {
+function harness(takeAdvice) {
   const routes = new Map();
   const received = [];
   const views = [];
   const server = { register(route) { routes.set(route.path, route.handler); return () => routes.delete(route.path); } };
   const ctx = { get: name => name === 'webServer' ? server : undefined, logger: { warn() {} } };
   const dispose = installCardRoutes(ctx, {
+    takeAdvice,
     received: (sessionId, key) => { received.push([sessionId, key]); },
     viewing: sessionId => views.push(sessionId),
     viewTask: sessionId => sessionId === 'known' ? { rev: 3, versions: [] } : undefined,
@@ -106,4 +107,37 @@ test('another method on either route is refused', async () => {
 test('a web host without the server keeps the plugin working', () => {
   const ctx = { get: () => undefined, logger: { warn() {} } };
   assert.equal(typeof installCardRoutes(ctx, { received() {}, viewTask() {} }), 'function');
+});
+
+test('advice retrieval accepts only a same-origin JSON POST, with no cache or reflected errors', async () => {
+  const path = '/deep-ptc/task/advice';
+  const calls = [];
+  const h = harness((sessionId, requestId) => {
+    calls.push([sessionId, requestId]);
+    if (requestId === 'bad') throw new Error('private');
+    if (requestId === 'present') return { reply: 'ok' };
+  });
+  async function read(id, method = 'POST', site = 'same-origin', type = 'application/json') {
+    const req = request(method, path, { sessionId: 's', requestId: id });
+    req.headers = { 'content-type': type, 'sec-fetch-site': site };
+    const res = response();
+    res.setHeader = (key, value) => { if (key === 'Cache-Control') res.cache = value; };
+    await h.routes.get(path)(req, res);
+    return res;
+  }
+  assert.equal((await read('present', 'GET')).status, 405);
+  assert.equal((await read('present', 'POST', 'cross-site')).status, 403);
+  assert.equal((await read('present', 'POST', 'same-origin', 'text/plain')).status, 403);
+  assert.equal((await read(undefined)).status, 404);
+  assert.equal(calls.length, 0);
+  assert.equal((await read('unknown')).status, 404);
+  const error = await read('bad');
+  assert.equal(error.status, 400);
+  assert.doesNotMatch(error.body, /private/u);
+  const result = await read('present');
+  assert.equal(result.cache, 'no-store');
+  assert.deepEqual(JSON.parse(result.body), { reply: 'ok' });
+  assert.deepEqual(calls.at(-1), ['s', 'present']);
+  h.dispose();
+  assert.equal(h.routes.size, 0);
 });

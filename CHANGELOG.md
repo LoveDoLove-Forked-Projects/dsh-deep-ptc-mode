@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.8.5 · 2026-12-29
+
+- 桌面与网页端新增明确任务自动通过、来源标记和进度问询沿用原版。关闭自动通过可逐次确认。
+- 任务栏可直接修改草稿、核对差异或放弃。修改期间阻止派发，保留手动暂停，深睡需重新授权。
+- 任务编辑与普通提问卡共用可选的 DSH 任务讨论辅助模型。建议只填回，最终提交由用户决定。
+- 适配 DSH 0.4.0-rc.2。计划期间暂停任务指引、状态、催办与自动续跑，退出后恢复，保留任务门禁。
+- 修复 DSH 完全访问预设下 Codex 主模型的越界请求被静默拒绝。独立审批卡按操作或本回合权限范围生效，原生工作区沙箱保留。
+- 新插话、停止要求与未覆盖的变更不能被旧草稿自动跳过。关闭任务系统后仍可退出编辑。辅助模型建议从临时内存单次取回，主会话命令回执不记录讨论正文。
+- Terminal 3.8.5-tui retains manual confirmation. Desktop and web add clear-task activation, reviewed edits and optional DSH assistant discussions. DSH plan mode defers task reminders. Codex outside-workspace requests under Full Access now reach the user.
+
 ## 3.7.0 · 2026-12-28
 
 - Deep Group 新增 OpenCode CLI。支持在 DSH 官方模型菜单选择主模型、按会话授权子代理、恢复原生对话、停止、使用团队工具及在已有团队中收发卡片。

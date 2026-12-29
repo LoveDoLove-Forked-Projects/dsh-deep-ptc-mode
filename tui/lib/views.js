@@ -104,7 +104,7 @@ function cardDetail(version) {
     rows: records(version.rows).map(row => ({ key: row.key, op: row.op, id: row.id, section: row.section,
       before: clip(row.before, 160), after: clip(row.after, 160), because: clip(row.because, 120),
       label: clip(row.label, 40), value: clip(row.value, 300) })),
-    mode: text(version.mode), reason: clip(version.reason, 200), blocked: version.blocked === true, quota: version.quota,
+    mode: text(version.mode), reason: clip(version.reason, 200), blocked: version.blocked === true,
     requiresHostShutdown: version.requiresHostShutdown === true,
     rounds: Number.isSafeInteger(version.rounds) ? version.rounds : undefined,
     choices: blocks.filter(block => block?.type === 'choice').map(block => ({

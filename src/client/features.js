@@ -5,6 +5,7 @@ export function createFeatures({ React }) {
     conversationCards: [],
     questionCards: ['conversationCards'],
     taskSystem: ['questionCards'],
+    smartTasks: ['taskSystem'],
     deepSleep: ['taskSystem'],
     projectProposals: ['conversationCards'],
     mobileCards: ['conversationCards'],

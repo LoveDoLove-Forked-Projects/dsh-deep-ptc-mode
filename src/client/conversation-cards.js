@@ -1,4 +1,4 @@
-export function createConversationCards({ lifecycle, React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, cardDrafts }) {
+export function createConversationCards({ QuestionDiscussion, lifecycle, React, h, tf, commandError, Boundary, useCardReceipts, useFeatures, FEATURE_OF_KIND, TaskConfirmCard, TaskAdjustCard, SleepConfirmCard, cardDrafts }) {
   const CARD_PHASES = { stopping: 'cardStopping', stopped: 'cardStopped', failed: 'cardFailed', dismissed: 'cardDismissed' };
   // Built-in card layout. The model chooses blocks (lib/card-blocks.mjs); each block has one renderer
   // here, so every card shares one typography, spacing and colour system. Charts carry one series in
@@ -398,7 +398,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
         onChange: e => setValue({ custom: e.target.value }) }) : null);
   }
 
-  function QuestionCard({ card, archived, run, pending, t, onAnswer, kicker, children, draftKey }) {
+  function QuestionCard({ sessionId, runTaskControl, card, archived, run, pending, t, onAnswer, kicker, children, draftKey }) {
     const [draft, setAnswers] = cardDrafts.useField(draftKey, 'answers', () => initialAnswers(card));
     const answers = card.result?.answers ?? draft;
     const [message, setMessage] = React.useState();
@@ -448,6 +448,8 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
         children,
         h(QuestionField, { question, value: answers[question.id], answered, disabled: pending || !live, review: card.review, t,
           setValue: value => { setAnswers(current => ({ ...current, [question.id]: value })); setMessage(undefined); } })))),
+      live && !answered && !onAnswer && !card.review && !card.briefing && card.to !== 'parent' && runTaskControl && QuestionDiscussion
+        ? h(QuestionDiscussion, { sessionId, card, t, run: runTaskControl, setAnswers, pending }) : null,
       message ? h('p', { className: 'dpt-cc-errors', role: 'alert' }, message) : null,
       live ? h('footer', { className: 'dpt-cc-foot' },
         h('p', { className: 'dpt-cc-note' }, missing.length > 0 ? tf(t, 'questionRemaining', { count: missing.length }) : t('questionReady')),
@@ -551,7 +553,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
     return index;
   }
 
-  function ConversationCards({ anchor, sessionId, useProjection, run, form, t }) {
+  function ConversationCards({ runTaskControl, anchor, sessionId, useProjection, run, form, t }) {
     const versionKey = version => cardDrafts.ledgerKey(sessionId, version) ?? version.id + ':' + version.rev;
     const index = useLedgerIndex(useProjection('deepPtcCards'), sessionId);
     const features = useFeatures(form);
@@ -567,7 +569,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
       ...mine.map(version => version.phase === 'dismissed'
         ? h(ClosedStub, { key: versionKey(version), card: version, t })
         : h(CardVersion, { key: versionKey(version), sessionId, version, size: sizes.get(version),
-          archived: index.archived.get(version), run, t })));
+          archived: index.archived.get(version), runTaskControl, run, t })));
   }
 
   function waitingVersions(state, features) {
@@ -575,7 +577,7 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
   }
 
   // Both surfaces use the same synchronous lock, including across unmounts.
-  function CardVersion({ version, sessionId, run, t, archived, size }) {
+  function CardVersion({ runTaskControl, version, sessionId, run, t, archived, size }) {
     const id = archived ? undefined : cardDrafts.ledgerKey(sessionId, version);
     const pending = cardDrafts.usePending(id);
     const guarded = async (action, extra) => {
@@ -587,8 +589,8 @@ export function createConversationCards({ lifecycle, React, h, tf, commandError,
       return result;
     };
     // The host retires the whole card slot of a conversation when one card throws; keep a crash to its card (#117).
-    return h(Boundary, null, h(viewOf(version), { draftKey: id, card: version, size, archived,
-      pending: !archived && pending, t, run: guarded }));
+    return h(Boundary, null, h(viewOf(version), { sessionId, draftKey: id, card: version, size, archived,
+      pending: !archived && pending, runTaskControl, t, run: guarded }));
   }
 
   return { ConversationCards, DecisionCard, layoutSizes, waitingVersions, useLedgerIndex, CardVersion };
