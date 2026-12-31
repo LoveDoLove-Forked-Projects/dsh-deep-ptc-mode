@@ -49,6 +49,7 @@ const fixture = name => pathToFileURL(path.join(stage, 'scripts', 'fixtures', na
 const config = path.join(home, 'cordis.yml');
 writeFileSync(config, '[]\n');
 const extra = {
+  continuation: [],
   plain: [], 'deep-skills': [], creative: [{ id: 'cordis-host-runner', name: '@deepseek-ai/dsh-cordis-host-runner' }], live: [], cards: [], guide: [], 'cards-wsl': [], 'tool-overrides': [], 'runtime-update': [], 'own-row-fails': [],
   fallback: [], 'native-models': [{ id: 'subagent-model-selection-settings', name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings',
     config: { enabled:process.env.PTC_DISABLED_SELECTION !== '1', allowedModels:[{provider:'unrelated',model:'host-default'}] } }],
@@ -68,7 +69,7 @@ const patches = [
       toolOverrides: [{ tool: 'todo_write', row: 'tool-todo', replacement: 'profile_todo' }],
     } : {},
   } }] },
-  ...['guide','cards','cards-wsl','native-models'].includes(scenario) ? [{ insert: [{ id: 'workspace', name: '@deepseek-ai/dsh-workspace' }] }] : [],
+  ...['guide','cards','cards-wsl','native-models','continuation'].includes(scenario) ? [{ insert: [{ id: 'workspace', name: '@deepseek-ai/dsh-workspace' }] }] : [],
   ...extra.length ? [{ insert: extra }] : [],
 ];
 if (scenario === 'live') {
@@ -114,6 +115,11 @@ for (let i = 0; i < 200 && (await inventoryOf('deep-ptc')) === undefined; i++) a
 if (scenario === 'own-row-fails') for (let i = 0; i < 200 && (await inventoryOf('deep-ptc'))?.broken; i++) await sleep(25);
 assert.equal((await inventoryOf('ptc')).broken, undefined, 'the official preset itself must mount');
 assert.equal((await inventoryOf('deep-ptc')).broken, undefined, 'Deep PTC must mount');
+if (scenario === 'continuation') {
+  const { checkContinuation } = await import('./fixtures/continuation.mjs');
+  await checkContinuation(ctx, presets, workspace, await load('@deepseek-ai/dsh-llm'));
+  process.exit(0);
+}
 if (scenario === 'native-models') {
   const { checkNative } = await import('./fixtures/native-models.mjs');
   await checkNative(ctx, presets, workspace, await load('@deepseek-ai/dsh-llm'));

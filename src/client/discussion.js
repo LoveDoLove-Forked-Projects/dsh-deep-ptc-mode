@@ -137,13 +137,16 @@ export function createDiscussion({ React, h, ItemGroups, fetchReply = (...args) 
     const state = useProjection('deepPtcTask');
     const version = state?.versions?.find(v => String(v.seq) === String(anchor) && v.via === 'auto');
     if (!version) return null;
-    const items = version.items.map(item => ({ ...item, done: state.current === version.v ? state.progress[item.id] : undefined }));
+    const items = version.items.map(item => ({ ...item, done: state.current === version.v ? state.progress?.[item.id] : undefined }));
     const firstStep = items.find(row => row.section === 'context');
     const summary = i => ['goal', 'constraint'].includes(i.section) || i === firstStep;
-    return h('section', { className: 'dpt-cards dpt-tb' },
-      h('strong', null, t('taskAuto') + ' · v' + version.v),
-      h(ItemGroups, { t, items: items.filter(summary) }),
-      h('details', null, h('summary', null, t('taskTitle')), h(ItemGroups, { t, items: items.filter(i => !summary(i)) })));
+    const more = items.filter(item => !summary(item));
+    return h('section', { className: 'dpt-cards' },
+      h('article', { className: 'dpt-cc dpt-tb', 'data-family': 'task' },
+        h('header', { className: 'dpt-cc-head' },
+          h('strong', { className: 'dpt-cc-title' }, t('taskAuto') + ' · v' + version.v)),
+        h(ItemGroups, { t, items: items.filter(summary) }),
+        more.length > 0 && h('details', null, h('summary', null, t('taskTitle')), h(ItemGroups, { t, items: more }))));
   }
   return { Editor, QuestionDiscussion, ActiveTask };
 }

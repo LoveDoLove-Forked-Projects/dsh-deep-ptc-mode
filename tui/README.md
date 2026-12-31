@@ -1,19 +1,21 @@
 # dsh-deep-ptc-tui
 
-3.8.5-tui 使用共享的 3.8.5 内核。终端继续由本人确认任务、答卡、暂停和恢复。任务讨论与草稿编辑面板仅在桌面和网页提供。
+3.9.0-tui 使用共享的 3.9.0 内核。终端继续由本人确认任务、答卡、暂停和恢复。任务讨论与草稿编辑面板仅在桌面和网页提供。
 
 dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode** 是**两个平行版本**：同一份内核（任务系统、项目卡、对话卡片、深度睡眠、技能、工具与 preset），不同的界面。
 
 | 包 | 版本 | 面向 | 不含 |
 | --- | --- | --- | --- |
-| dsh-deep-ptc-mode | 3.8.5 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
-| dsh-deep-ptc-tui | 3.8.5-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由、Deep Group 控制台 |
+| dsh-deep-ptc-mode | 3.9.0 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
+| dsh-deep-ptc-tui | 3.9.0-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由、Deep Group 控制台 |
 
 两个版本同步发版。TUI 版只装配终端需要的行，普通版不包含 TUI 适配。
 
-## 3.8.5-tui
+## 3.9.0-tui
 
-固定依赖普通版 3.8.5 内核。要求 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。升级后请重启 dsh-TUI。
+已确认的任务会等待正在运行的 DSH 直属子代理。结束后若宿主已唤醒主会话，插件会取消原定续跑。用户手动暂停后仍需本人恢复。
+
+固定依赖普通版 3.9.0 内核。要求 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。升级后请重启 dsh-TUI。
 
 ## 3.6.0-tui
 
@@ -51,7 +53,7 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 先安装 dsh-TUI，再把 TUI 包装进 dsh-tui profile：
 
-    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@3.8.5-tui
+    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@3.9.0-tui
 
 TUI 版依赖同版本的 dsh-deep-ptc-mode（共享内核），装 TUI 包时会一并安装主包作为依赖。**不要**再把普通版 dsh-deep-ptc-mode 作为单独的 bundle 装进同一个 profile：TUI 包的 patch 已经插入内核行，重复会出现同一个行 id。普通版只用于普通 DeepSeek Harness profile。
 

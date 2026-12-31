@@ -1,5 +1,15 @@
 # Deep PTC 测试报告 / Test report
 
+## 3.9.0
+
+Windows x64、Node.js 24.24.0。普通版 855 项中 854 项通过，0 项失败，1 项可选的 Windows WPF/UIA 弹窗测试未启用。终端版 15 项通过。
+
+- DSH 0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2 使用实际父子会话与离线模型。每个宿主均验证 spawn、fork 的父会话通知以及 spawn 只向调用方交付结果。子代理运行超过续跑等待窗口时不启动新一轮，结束后只续跑一次。编辑提交门禁随子代理状态解除。
+- 定时器回归覆盖多子代理、重复完成信号、手动恢复、消息排队、暂停、编辑、换版、会话替换、释放与中断。运行 `node --test test/continuation-children.test.mjs`。设置 `PTC_RUNTIME_MODULES` 后运行 `node scripts/check-parity.mjs continuation` 可复核真实宿主场景。
+- Edge 无界面浏览器加载本地安装包中的客户端和 React 18，核对 360、580、780 像素三种宽度及明暗两种主题。卡片正文分别为 358、578、778 像素，长文本可换行，详情展开无横向溢出。使用模拟会话视图，未操作真实桌面窗口。
+- RC2 Web 宿主、项目引导、任务卡、Deep Group 调度、团队重启与断线恢复、暂停和撤销均做了离线回归。团队端到端测试使用临时 Git 仓库与脚本客户端。未调用付费模型。
+- 独立目录安装普通版归档时，npm 11.16.0 使用默认依赖解析即可完成安装。
+
 ## 3.8.5 · 2026-12-29
 
 Windows x64、Node.js 24.24.0，在隔离目录执行 npm ci、npm run check、npm test、npm run test:tui 和 npm run check:tui。主包 840 项中 839 项通过、0 项失败，真实 Windows WPF/UIA 弹窗测试未启用。TUI 15 项全部通过，清单检查通过。

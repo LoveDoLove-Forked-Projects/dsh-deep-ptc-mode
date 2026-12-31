@@ -61,6 +61,13 @@ test('automatic task appears in chat and the dock edits a draft before one expli
   });
   try {
     assert.match(shown(chat), /taskAuto|自动通过|Automatically activated/u);
+    const grid = chat.root.findByProps({ className: 'dpt-cards' });
+    assert.equal(grid.children.length, 1, '#123: the six-column grid has one full-width card');
+    const card = grid.children[0];
+    assert.equal(card.props.className, 'dpt-cc dpt-tb');
+    assert.match(textOf(card.findByType('header')), /v1/u);
+    assert.match(textOf(card.findByType('details')), /Report the exit code/u);
+    assert.equal(card.findAllByProps({ className: 'dpt-tb-body' }).length, 2);
     assert.equal(chat.root.findAllByType('button').length, 0);
     assert.equal(f.calls.length, 0);
     const click = re => act(async () => dock.root.findAllByType('button').find(b => re.test(textOf(b))).props.onClick());

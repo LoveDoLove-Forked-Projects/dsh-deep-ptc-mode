@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.0
+
+- 修复 [#122](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/122)。DSH 直属子代理仍运行时，主会话等待结果。若宿主已唤醒主会话，取消原定续跑。仅向调用方返回结果时，结束后重新核对任务状态。
+- 修复 [#123](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/123)。自动通过的任务卡独占整行，标题、任务摘要和可展开的其余条目沿用卡片主题。
+- 手动恢复、结束编辑与定时续跑共用同一会话的待执行请求。新回合、暂停、任务修订和会话替换可阻止旧请求执行。直属子代理工作期间可编辑草稿，提交修改需等待在途工作结束。
+- npm 的宿主依赖范围显式包含 DSH 0.4.0 RC。终端版 3.9.0-tui 同步内核，保持手动确认。
+- Deep PTC waits for running DSH children before continuing or applying task edits. Automatically activated cards now occupy a full row on desktop and web. npm accepts the supported DSH 0.4.0 release candidates.
+
 ## 3.8.5 · 2026-12-29
 
 - 桌面与网页端新增明确任务自动通过、来源标记和进度问询沿用原版。关闭自动通过可逐次确认。

@@ -5601,6 +5601,7 @@
     "loader/volatile-update",
     "session/disposed",
     "session/event",
+    "subagent/end",
     "system-prompt/assemble",
     "tools/execute",
     "tools/post-execute",

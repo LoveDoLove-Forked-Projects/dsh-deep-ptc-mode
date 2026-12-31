@@ -1,5 +1,11 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.9.0
+
+使用 DSH 的 `subagentCatalog` 检索直属子代理，再查询当前运行状态。历史记录和空闲子代理不阻止续跑。宿主未提供该投影时沿用原有续跑判断。无法从宿主代理表获取运行状态的外部执行器仍依赖各自的协作机制。
+
+The npm peer ranges explicitly include DSH 0.4.0 release candidates. A lower bound on a 0.3.0 prerelease alone excludes prereleases with a different major, minor or patch version.
+
 ## 3.8.5 · 2026-12-29
 
 适配 [DSH 0.4.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2)。该版官方 PTC 和基础声明与 rc.1 逐字节相同。任务提示按当前代理的计划服务切换。0.3.0-rc.5 和两版 0.4 RC 均验证进入和退出计划模式时的提示与未确认任务门禁。无辅助模型服务时仍可手动修改、作答。

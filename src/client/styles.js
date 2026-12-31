@@ -310,6 +310,7 @@ ${DARK} .dpt-virtual{background:var(--dsw-static-neutral-850,#1b1f27)}
 .dpt-tb-manage>summary{font-size:12px;padding:4px 8px}
 .dpt-cc[data-readonly] .dpt-cc-body{padding-bottom:10px}
 .dpt-tb{--cc-accent:var(--cc-s3)}
+.dpt-cc.dpt-tb>details>summary{padding:8px 14px;cursor:pointer;color:var(--cc-ink-2);border-top:1px solid var(--cc-line)}
 .dpt-tb-body{display:flex;flex-direction:column;gap:10px;padding:6px 14px 10px}
 .dpt-tb-group{display:flex;flex-direction:column;gap:4px}
 .dpt-tb-group-label{font-size:11px;line-height:15px;font-weight:600;letter-spacing:.04em;color:var(--cc-ink-3)}
