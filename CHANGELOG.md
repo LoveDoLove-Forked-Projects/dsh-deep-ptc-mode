@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.9.2 · 2027-01-02
+
+- [#127](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/127) 修复 OpenCode 模型较多时启动或刷新可能耗尽内存的问题。目录读取共用一次探测，单个宿主内同时运行的 OpenCode 探测进程最多两个。模型列表仅展示已确认的推理强度，派发前仍在实际工作区核验。
+- [#126](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/126) 修复读取子任务时的无损 JSON 校验错误。退回修改后，主代理可用新版工作项继续原子会话。取消授权仍可中断返工，旧运行的结束通知不会覆盖本轮结果。
+- [#124](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/124) 桌面和网页上的子代理采访卡通过主会话提交。答案送到提问的子会话。用户和主代理同时回答时只接收一次。
+- 协作面板保留暂时不可见的已选模型，允许显式移除。刷新时合并重复点击，关闭面板取消在途读取。不同会话共享探测时可以各自取消。
+- 3.9.1 为内部修复检查点，以上修复随 3.9.2 一并发布。
+- OpenCode discovery uses a single snapshot per refresh. Deep Group now returns JSON-safe work lists and can resume a child for requested revisions. Child interview cards route through the root session and accept a single answer. A partial catalog no longer drops saved model selections.
+
 ## 3.9.0
 
 - 修复 [#122](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/122)。DSH 直属子代理仍运行时，主会话等待结果。若宿主已唤醒主会话，取消原定续跑。仅向调用方返回结果时，结束后重新核对任务状态。

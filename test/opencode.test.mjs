@@ -354,3 +354,43 @@ test('two options requests share one probe and cancelling one preserves the othe
   assert.equal((await second).available, true);
   assert.equal(calls, 1);
 });
+
+test('closing a chat during shared CLI discovery and probing leaves the other session live', async () => {
+  for (const phase of ['detect', 'options']) {
+    const started = Promise.withResolvers(), ready = Promise.withResolvers();
+    let probes = 0;
+    const block = async (name, signal) => {
+      if (phase !== name) return;
+      started.resolve(signal);
+      await ready.promise;
+    };
+    const group = createGroupCatalog({
+      detect: async ({ signal }) => { await block('detect', signal); return [{ ...cli, id: 'codex' }]; },
+      customPaths: () => ({}), workspaceOf: () => cwd, onChange() {},
+      probeOptions: async (_, { signal }) => { probes++; await block('options', signal); return { available: true }; },
+    });
+    const first = group.loadCatalog('codex', { session: { id: 'one' } });
+    const second = group.loadCatalog('codex', { session: { id: 'two' } });
+    const signal = await started.promise;
+    group.abortProbes('one');
+    await assert.rejects(first, error => error === 'stopped');
+    assert.equal(signal.aborted, false);
+    ready.resolve();
+    assert.equal((await second).available, true);
+    assert.equal(probes, 1);
+  }
+});
+
+test('an ACP pipe failure aborts the probe without leaking a slot or crashing the host', async () => {
+  for (const stream of ['stdout', 'stderr', 'stdin']) {
+    const f = fixture({ hang: 'initialize' });
+    const result = await probeCliOptions('opencode', { ...opts, spawn(...args) {
+      const child = f.spawn(...args);
+      queueMicrotask(() => child[stream].emit('error', new Error('pipe failure')));
+      return child;
+    } });
+    assert.equal(result.available, false);
+    assert.match(result.error, /pipe failure/);
+    assert.equal(f.processes[0].p.killed, true);
+  }
+});

@@ -48,6 +48,10 @@
 
 ## 工作项如何流转
 
+例如，第一次交付遗漏了空输入测试，可以在审查说明中写“补测空数组并给出实际输出”，点「退回修改」。主代理重新启动这项工作时会优先恢复原子会话，保留已有调查过程。已通过的交付保持原验收记录，新增需求请另建工作项。恢复失败时先查工作项状态，确认未启动后再选择新会话。权限、工作区和任务版本仍需匹配。
+
+OpenCode 的全局模型菜单只展示本次目录探测已确认的推理强度。要查看其他模型的可用强度，可以在 Deep Group 独立对话中选中该模型。遇到模型目录加载不全时，先刷新。只有确认不再需要这些选择时才点「移除不可用模型」。
+
 主代理负责定义验收条件和依赖。子代理提交进度、请求解除阻塞、交付证据。主代理或用户检查最新交付，接受或要求修改。仅结束一次模型调用不会通过验收。未经接受的依赖不能启动下游工作。工作项中断后没有确认结果时，不会自动重发。旧任务版本和旧成员不能接管新一轮工作。
 
 DSH 模型使用 `deep_group` 的 `action=work`，CLI 模型通过本轮专用的 `deep_group_team` 使用相同操作。模型权限由服务端核对。以下调用均带 `op` 和 `args`。
@@ -56,7 +60,7 @@ DSH 模型使用 `deep_group` 的 `action=work`，CLI 模型通过本轮专用�
 | --- | --- |
 | `work.list` | 主代理查看允许路由和当前工作项。子代理只查看自己的工作项 |
 | `work.create`、`work.delegate` | 主代理提供稳定的 opId、title、summary、acceptance、provider、model，可指定 dependsOn、permission 和 maxRework。create 只规划，delegate 同时尝试启动 |
-| `work.start` | 主代理用 itemId 与 expectRev 启动等待中的工作项或执行返工。默认最多返工两次，可设为 0 至 5 |
+| `work.start` | 主代理用 itemId 与 expectRev 启动等待中的工作项或执行返工。退回修改后先用 work.list 获取新版本，再用 work.start 继续原子会话。需要全新会话时传 fresh:true。默认最多返工两次，可设为 0 至 5 |
 | `work.progress` | 子代理提供已完成的 done、下一步 next 和证据 evidence |
 | `work.block`、`work.unblock` | 子代理报告具体问题 what。解除时附 blockerId 和说明 text |
 | `work.deliver` | 子代理提交 summary 和 evidence 数组。只有最终答复时会标记为仅有回复的待审交付 |

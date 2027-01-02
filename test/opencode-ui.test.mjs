@@ -210,3 +210,32 @@ test('a failed probe or missing choices cannot upgrade OpenCode Plan or switch p
   assert.equal(send().props.disabled, false);
   assert.equal(input.props.value, '请分析');
 });
+
+test('partial catalogs preserve saved grants, refresh is single-flight and stale requests abort on close', async t => {
+  const policy = { mode: 'selected', permission: 'execute', routes: [route], concurrency: 1 };
+  const data = { main: route, policy, groups: [], items: [], errors: [], hostLimit: 2 };
+  const saves = [], refreshes = [], gate = Promise.withResolvers();
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url.includes('refresh=1')) { refreshes.push(init.signal); await gate.promise; }
+    return response({ ok: true, data });
+  });
+  const { ModelPanel } = createModelConsole({ ...ui, commandError: () => '', HOST: {
+    async runModels(sessionId, input) { saves.push(input); },
+  } });
+  let view;
+  await act(async () => { view = Renderer.create(h(ModelPanel, props)); });
+  t.after(() => act(async () => view.unmount()));
+  const toggle = () => view.root.findByProps({ className: 'dpt-mc-switch' });
+  await click(toggle());
+  assert.match(view.root.findByProps({ role: 'alert' }).findByType('p').children[0], /provider\/model/);
+  await act(async () => view.root.findByType('select').props.onChange({ target: { value: '2' } }));
+  assert.deepEqual(saves[0].routes, [route]);
+  await click(view.root.findByProps({ children: zh.mcRemoveMissing }));
+  assert.deepEqual(saves[1].routes, []);
+  const retry = view.root.findByProps({ children: zh.projectRefresh }).props.onClick;
+  await act(async () => { void retry(); void retry(); });
+  assert.equal(refreshes.length, 1);
+  await click(toggle());
+  assert.equal(refreshes[0].aborted, true);
+  gate.resolve();
+});

@@ -391,3 +391,42 @@ test('deep_group work.list returns JSON through all phases and failed resume doe
   const fresh = await api.invoke(agent, 'work.start', { ...args, fresh: true, expectRev: current.rev });
   assert.notEqual(fresh.childId, run.childId);
 });
+
+test('revoking a resumed run interrupts its own activation and ignores earlier end events', async () => {
+  const h = harness(), agent = h.agents.get(h.parent.id);
+  await h.config([b]);
+  const runtime = installCollaboration(h.ctx, h.api, h.team, h.journal);
+  const service = h.services.subagents, result = Promise.withResolvers();
+  service.startActivation = async ({ childId }) =>
+    ({ childId, name: 'worker', result: result.promise, dispose: async () => {} });
+  const item = await runtime.invoke(agent, 'work.delegate', { opId: 'start', ...b, title: 'review', acceptance: ['proof'] });
+  result.resolve({ stopReason: 'completed', output: [{ type: 'text', text: 'version one' }] });
+  await new Promise(resolve => setImmediate(resolve));
+  const row = () => runtime.snapshot(h.parent)[0];
+  await runtime.invoke(agent, 'work.review', { itemId: item.itemId, expectRev: row().rev,
+    deliveryId: row().delivery.id, verdict: 'changes', text: 'check more cases' });
+  const info = { id: item.childId, runId: 'new', local: true, parentSessionId: h.parent.id };
+  service.sendMessage = async (sender, childId, prompt) => {
+    assert.equal(sender, agent);
+    assert.equal(childId, item.childId);
+    assert.match(prompt[0].text, /check more cases/);
+    h.handlers['subagent/start'](info);
+  };
+  let stopped = 0;
+  service.interrupt = (id, authority) => {
+    assert.equal(id, info.id);
+    assert.equal(authority.agent, agent);
+    stopped++;
+    h.handlers['subagent/end']({ ...info, stopReason: 'aborted' });
+  };
+  await runtime.invoke(agent, 'work.start', { itemId: item.itemId, expectRev: row().rev });
+  h.handlers['subagent/end']({ ...info, runId: 'old', stopReason: 'completed' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(row().run, 'running');
+  await runtime.command(agent, { op: 'model-policy', sessionId: h.parent.id, mode: 'off',
+    permission: 'consult', concurrency: 1, rev: 1, routes: [] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(stopped, 1);
+  assert.equal(row().run, 'stopped');
+  assert.equal(runtime.board.itemOf(h.parent, item.itemId).deliveries.length, 1);
+});

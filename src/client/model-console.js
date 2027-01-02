@@ -54,7 +54,7 @@ export function createModelConsole({
         document.removeEventListener('keydown', close);
         document.removeEventListener('pointerdown', close);
       };
-    }, [open]);
+    }, [open, sessionId]);
     if (!visible) return null;
     const activate = () => {
       const section = sections.get(sessionId);
@@ -177,7 +177,7 @@ export function createModelConsole({
     const button = (key, fn, disabled) =>
       h('button', { type: 'button', className: 'dpt-btn', disabled: busy || disabled, onClick: fn }, t(key));
     const verdict = v => cmd('work-review', { deliveryId: row.delivery.id, verdict: v, text: note.trim() });
-    const status = row.stale
+    const status = row.phase === 'cancelled' ? 'cancelled' : row.stale
       ? 'outdated'
       : running(row) || ['unknown', 'stopped'].includes(row.run)
         ? row.run
@@ -197,6 +197,8 @@ export function createModelConsole({
         ? h('p', null, [row.latest.done || row.latest.text, row.latest.next].filter(Boolean).join(' → '))
         : null,
       ...row.blockers.map(b => h('p', { key: b.id, role: 'status' }, b.id + ' · ' + b.what)),
+      row.run === 'unknown' && row.phase !== 'cancelled' && !row.note
+        ? h('p', { role: 'status' }, t('mcInterrupted')) : null,
       row.note ? h('p', { role: 'status' }, row.note) : null,
       h(
         'details',
@@ -214,7 +216,7 @@ export function createModelConsole({
           : null,
         row.review ? h('p', null, row.review.text) : null
       ),
-      row.delivery?.status === 'submitted' && row.run === 'settled' && !row.stale
+      row.phase !== 'cancelled' && row.delivery?.status === 'submitted' && row.run === 'settled' && !row.stale
         ? h(
             'div',
             null,
@@ -238,7 +240,7 @@ export function createModelConsole({
         row.childId
           ? button('mcView', () => openSubagent({ id: row.childId, parentId: sessionId, mode: 'continuable' }))
           : null,
-        running(row) || row.run === 'unknown'
+        row.phase !== 'cancelled' && (running(row) || row.needsCheck)
           ? button(row.run === 'unknown' ? 'mcCheckStop' : 'mcStop', () => cmd('work-stop'))
           : null,
         !running(row) && !['accepted', 'cancelled'].includes(row.phase)
@@ -261,18 +263,31 @@ export function createModelConsole({
     const [filter, setFilter] = React.useState('');
     const [legacyOn, setLegacy] = React.useState(legacy.has(sessionId));
     const [finish, setFinish] = React.useState(false);
+    const runningIds = (data?.items ?? []).filter(running).map(row => row.childId).join(',');
+    React.useEffect(() => setFinish(false), [runningIds]);
     const [reset, setReset] = React.useState(false);
     const latest = React.useRef(0);
+    const pending = React.useRef();
+    const saving = React.useRef(false);
+    const mounted = React.useRef(true);
+    React.useEffect(() => {
+      mounted.current = true;
+      return () => { mounted.current = false; };
+    }, []);
     const reload = async (refresh = false) => {
+      if (!mounted.current) return;
       const id = ++latest.current;
+      pending.current?.abort();
+      const controller = pending.current = typeof AbortController === 'function' ? new AbortController() : undefined;
       try {
         const res = await fetch(
           '/deep-ptc/group/models?sessionId=' + encodeURIComponent(sessionId) + (refresh ? '&refresh=1' : ''),
-          { cache: 'no-store' }
+          { cache: 'no-store', signal: controller?.signal }
         );
         const result = await res.json();
         if (!result.ok) throw new Error(result.error || t('mcFailed'));
-        if (id === latest.current) setData(result.data);
+        if (id !== latest.current) return;
+        setData(result.data);
         if (refresh) await HOST.ctx?.get?.('modelDirectories')?.refreshCatalog?.();
       } catch (e) {
         if (id === latest.current) setError(e.message);
@@ -282,15 +297,17 @@ export function createModelConsole({
       void reload();
       return () => {
         latest.current++;
+        pending.current?.abort();
       };
     }, [sessionId, projection?.policy?.rev]);
     // Team events can arrive many times during a single call. Refresh only the work
     // list without querying every model provider, and ignore late responses.
     React.useEffect(() => {
       if (!data || typeof fetch !== 'function') return;
+      const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
       let active = true;
       const id = latest.current;
-      fetch('/deep-ptc/group/models?only=work&sessionId=' + encodeURIComponent(sessionId), { cache: 'no-store' })
+      fetch('/deep-ptc/group/models?only=work&sessionId=' + encodeURIComponent(sessionId), { cache: 'no-store', signal: controller?.signal })
         .then(response => response.json())
         .then(result => {
           if (active && id === latest.current && result.ok) setData(old => ({ ...old, items: result.data.items }));
@@ -298,10 +315,12 @@ export function createModelConsole({
         .catch(() => {});
       return () => {
         active = false;
+        controller?.abort();
       };
     }, [sessionId, team?.seq, task?.rev]);
     const save = async input => {
-      if (busy) return;
+      if (saving.current) return;
+      saving.current = true;
       setBusy(true);
       setError('');
       try {
@@ -314,14 +333,19 @@ export function createModelConsole({
         setError(e.message);
         await reload();
       } finally {
+        saving.current = false;
         setBusy(false);
       }
     };
     const button = (label, fn, disabled = false) =>
       h('button', { type: 'button', className: 'dpt-link', disabled: busy || disabled, onClick: fn }, t(label));
-    const refresh = () => {
+    const refresh = async () => {
+      if (saving.current) return;
+      saving.current = true;
+      setBusy(true);
       setError('');
-      void reload(true);
+      try { await reload(true); }
+      finally { saving.current = false; setBusy(false); }
     };
     if (!data)
       return h(
@@ -332,13 +356,16 @@ export function createModelConsole({
       );
     const p = data.policy;
     const all = data.groups.flatMap(g => g.entries);
-    const picked = p.mode === 'selected' ? all.filter(m => m.enabled && m.checked) : [];
+    // A partial directory after a provider outage must not silently revoke a saved selection.
+    const picked = p.mode === 'selected' ? p.routes : [];
+    const missing = picked.filter(route => !all.some(m => m.enabled && same(m, route)));
     const change = fields => void save({
       op: 'model-policy', ...p, routes: picked.map(({ provider, model }) => ({ provider, model })),
       ...fields, finishCurrent: finish,
     });
     const pick = m => {
-      const routes = m.checked ? picked.filter(item => !same(item, m)) : [...picked, m];
+      const routes = picked.some(item => same(item, m))
+        ? picked.filter(item => !same(item, m)) : [...picked, m];
       change({ mode: 'selected', routes: routes.map(({ provider, model }) => ({ provider, model })) });
     };
     const chips = (field, entries) =>
@@ -407,6 +434,9 @@ export function createModelConsole({
         { className: 'dpt-mc-muted' },
         t(p.mode === 'off' ? 'mcDisabled' : p.mode === 'inherit' ? 'mcDefaultHint' : 'mcOnly')
       ),
+      missing.length ? h('div', { role: 'alert' },
+        h('p', null, t('mcMissing') + ' ' + missing.map(title).join(', ')),
+        button('mcRemoveMissing', () => change({ routes: picked.filter(r => !missing.includes(r)) }))) : null,
       p.expired ? h('p', { role: 'alert' }, t('mcExpired')) : null,
       !available.length ? h('p', { role: 'status' }, t('mcGlobal')) : null,
       h('input', {
@@ -482,13 +512,13 @@ export function createModelConsole({
             button('mcStopAll', () => change({ mode: 'off', routes: [] }))
           )
         : null,
-      ...active.map(row => h(WorkRow, { key: row.itemId, row, sessionId, t, save, busy })),
+      ...active.map(row => h(WorkRow, { key: JSON.stringify([row.itemId, row.rev, row.delivery?.id]), row, sessionId, t, save, busy })),
       past.length
         ? h(
             'details',
             null,
             h('summary', null, tf(t, 'mcPast', { count: past.length })),
-            ...past.map(row => h(WorkRow, { key: row.itemId, row, sessionId, t, save, busy }))
+            ...past.map(row => h(WorkRow, { key: JSON.stringify([row.itemId, row.rev, row.delivery?.id]), row, sessionId, t, save, busy }))
           )
         : null,
       h(
