@@ -93,7 +93,7 @@ test('OpenCode probes in memory without a bridge, discloses only known variants 
   assert.equal(hung.processes[0].p.killed, true);
 });
 
-test('OpenCode caches lazy model variants, rechecks the exact workspace and separates advanced chat selections', async () => {
+test('OpenCode uses only the catalog snapshot, rechecks the exact workspace and separates advanced chat selections', async () => {
   const f = fixture();
   const probeOptions = (member, args) => probeCliOptions(member, { ...args, spawn: f.spawn });
   const directory = nativeDirectory({
@@ -103,10 +103,10 @@ test('OpenCode caches lazy model variants, rechecks the exact workspace and sepa
   assert.equal(f.processes.length, 1);
   const [first, second] = await Promise.all([directory.resolve(provider, model), directory.resolve(provider, model)]);
   assert.deepEqual(first, second);
-  assert.equal(first.reasoning.defaultEffort, 'default');
-  assert.equal(f.processes.length, 2);
+  assert.equal(first.reasoning, undefined);
+  assert.equal(f.processes.length, 1);
   await directory.exact({ provider, model, reasoningEffort: 'high' }, undefined, cwd);
-  assert.equal(f.processes[2].options.cwd, cwd);
+  assert.equal(f.processes[1].options.cwd, cwd);
   await assert.rejects(directory.exact({ provider, model, reasoningEffort: 'removed' }, undefined, cwd), /effort/);
   directory.dispose();
   const group = createGroupCatalog({ detect: () => [cli], customPaths: () => ({}), probeOptions,
@@ -266,4 +266,91 @@ test('advanced chat expires approvals after a crash and does not carry a native 
   await send('second');
   assert.deepEqual(started, [['first.exe', ''], ['second.exe', '']]);
   assert.equal(state.members.opencode.cliPath, path);
+});
+
+test('151 parallel DSH model resolutions cause one probe per snapshot, including reset', async () => {
+  const models = Array.from({ length: 151 }, (_, i) => ({ id: 'local/' + i, effortsKnown: i === 0,
+    efforts: i === 0 ? [{ id: 'low' }] : [] }));
+  let calls = 0;
+  const directory = nativeDirectory({
+    manager: { loadClis: async () => [cli], getPathDirs: () => [] }, enabled: () => true,
+    probeOptions: async (_, { model }) => {
+      calls++;
+      assert.equal(model, undefined);
+      return { models, source: 'opencode-acp', available: true };
+    },
+  });
+  for (const expected of [1, 1, 2]) {
+    if (expected === 2) directory.reset();
+    const list = await directory.list(provider);
+    assert.equal(list.length, 151);
+    const values = await Promise.all(list.map(row => directory.resolve(provider, row.id)));
+    assert.equal(values.filter(v => v.reasoning).length, 1);
+    assert.equal(calls, expected);
+  }
+  directory.dispose();
+});
+
+test('reset cancels an old native snapshot without poisoning its replacement', async () => {
+  const pending = Promise.withResolvers();
+  let count = 0;
+  const d = nativeDirectory({
+    manager: { loadClis: async () => [cli], getPathDirs: () => [] }, enabled: () => true,
+    probeOptions: async (_, { signal }) => {
+      if (++count === 1) {
+        pending.resolve(signal);
+        await new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }));
+      }
+      return { models: [{ id: model }], source: 'opencode-acp', available: true };
+    },
+  });
+  const old = d.list(provider);
+  const signal = await pending.promise;
+  d.reset();
+  assert.ok(signal.aborted);
+  const fresh = d.list(provider);
+  assert.deepEqual(await old, []);
+  assert.equal((await fresh)[0].id, model);
+  assert.equal(count, 2);
+  d.dispose();
+});
+
+test('OpenCode limits simultaneous processes until close, removes queued cancellations', async () => {
+  const f = fixture();
+  let active = 0, peak = 0;
+  const spawn = (...args) => {
+    const proc = f.spawn(...args);
+    peak = Math.max(peak, ++active);
+    proc.stdin.removeAllListeners('end');
+    proc.stdin.on('end', () => setImmediate(() => { active--; proc.emit('close', 0); }));
+    return proc;
+  };
+  const stop = new AbortController();
+  const requests = Array.from({ length: 16 }, (_, i) =>
+    probeCliOptions('opencode', { ...opts, spawn, signal: i === 9 ? stop.signal : undefined }));
+  stop.abort();
+  const results = await Promise.allSettled(requests);
+  assert.equal(results[9].status, 'rejected');
+  assert.equal(results.filter(r => r.value?.available).length, 15);
+  assert.equal(f.processes.length, 15);
+  assert.equal(peak, 2);
+});
+
+test('two options requests share one probe and cancelling one preserves the other', async () => {
+  const pending = Promise.withResolvers(), done = Promise.withResolvers();
+  let calls = 0;
+  const group = createGroupCatalog({ detect: () => [cli], customPaths: () => ({}),
+    probeOptions: async (_, { signal }) => { calls++; pending.resolve(signal); return done.promise; },
+    workspaceOf: () => cwd, onChange() {} });
+  const session = { id: 'shared' };
+  const a = new AbortController(), b = new AbortController();
+  const first = group.loadCatalog('opencode', { session, signal: a.signal, model });
+  const second = group.loadCatalog('opencode', { session, signal: b.signal, model });
+  const signal = await pending.promise;
+  a.abort();
+  await assert.rejects(first, /abort/i);
+  assert.equal(signal.aborted, false);
+  done.resolve({ available: true });
+  assert.equal((await second).available, true);
+  assert.equal(calls, 1);
 });

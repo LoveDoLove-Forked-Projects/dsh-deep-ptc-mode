@@ -182,7 +182,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   async function runCardCommand(child, sessionId, payload, via = 'chat') {
     const execute = child.remote?.commands?.execute;
     if (typeof execute !== 'function') return Promise.resolve({ ok: false, error: { message: 'unavailable' } });
-    const result = await execute(sessionId, `/${CARD_COMMAND_NAME} ` + JSON.stringify({ ...payload, sessionId, via, codedReceipt: true }), []);
+    const result = await execute(payload.commandOwner ?? sessionId, `/${CARD_COMMAND_NAME} ` + JSON.stringify({ ...payload, sessionId, via, codedReceipt: true }), []);
     const outcome = result?.value?.result ?? result?.value;
     if (result?.ok && outcome?.kind !== 'error') cardDrafts.clear(cardDrafts.ledgerKey(sessionId, payload));
     return result;

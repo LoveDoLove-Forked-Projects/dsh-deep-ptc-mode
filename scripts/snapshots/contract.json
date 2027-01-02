@@ -817,7 +817,7 @@
     "interaction/subagent-direct.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on to the parent: with task action=report when you have the task tool (title, the instructions as items quoting the user, and a summary of how they change your assignment; the parent sees that internal card, the chat does not), otherwise with send_message. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
     "interaction/subagent-interaction.mjs:DIRECT_GUIDANCE": "The user may also write to you directly in this conversation. Their words have full authority and take effect at once, also over the assignment. First pass them on to the parent: with task action=report when you have the task tool (title, the instructions as items quoting the user, and a summary of how they change your assignment; the parent sees that internal card, the chat does not), otherwise with send_message. Then do what the user asked and answer them here. After a direct message you may ask the user about it with ask_user or ui_card in this conversation; they answer it here, and their answers are reported too. Task cards from the parent are complete: never ask the user to fill in or confirm them.",
     "interaction/subagent-interaction.mjs:REPORT_TO_PARENT": "Follow the parent’s assignment. Resolve small, reversible uncertainties yourself. Omit sandbox_permissions and justification on run_code and nested tools for normal work. If wider access is needed, ask the parent to perform that step. If a choice materially changes scope, acceptance criteria or permissions, ask the parent with ask_user: the question card goes to the parent (put your recommendation as the recommended option), and your next step waits for its answer. Report progress and results with send_message.",
-    "native/collaboration.mjs:WORK_GUIDE": "Deep Group: you are the main agent. Use deep_group action=work op=work.list to inspect allowed routes and structured work.\nIn selected mode choose the best fit for each assignment ONLY from work.list routes. Use the exact provider and model pair. If none fit, ask the user instead of switching routes.\nwork.create or work.delegate args {opId,title,summary,acceptance:[checks],provider,model,permission:\"consult\"|\"execute\",dependsOn?:[itemId],maxRework?:0..5}. Use a unique stable opId. create only plans; delegate also starts.\nwork.start {itemId,expectRev} starts a ready item or a requested revision. Only accepted dependencies count. Wait by ending the turn; do not poll or redispatch.\nwork.unblock {itemId,expectRev,blockerId,text}. work.review {itemId,expectRev,deliveryId,verdict:\"pass\"|\"changes\",text} must cite actual evidence. Check reported results independently; a finished turn never implies acceptance.",
+    "native/collaboration.mjs:WORK_GUIDE": "Deep Group: you are the main agent. Use deep_group action=work op=work.list to inspect allowed routes and structured work.\nIn selected mode choose the best fit for each assignment ONLY from work.list routes. Use the exact provider and model pair. If none fit, ask the user instead of switching routes.\nwork.create or work.delegate args {opId,title,summary,acceptance:[checks],provider,model,permission:\"consult\"|\"execute\",dependsOn?:[itemId],maxRework?:0..5}. Use a unique stable opId. create only plans; delegate also starts.\nwork.start {itemId,expectRev} starts a ready item or a requested revision. After work.review verdict changes, read work.list and call work.start with the new revision to reuse the child. Set fresh:true to request a new child. Never send_message to a managed child. Only accepted dependencies count. Wait by ending the turn; do not poll or redispatch.\nwork.unblock {itemId,expectRev,blockerId,text}. work.review {itemId,expectRev,deliveryId,verdict:\"pass\"|\"changes\",text} must cite actual evidence. Check reported results independently; a finished turn never implies acceptance.",
     "native/model-directory.mjs:NATIVE_CHANNELS": [
       "codex",
       "claude",
@@ -5423,7 +5423,7 @@
     {
       "key": "deepPtcCards",
       "owner": "index",
-      "stateVersion": 11
+      "stateVersion": 12
     },
     {
       "key": "deepPtcCreative",
@@ -5602,6 +5602,7 @@
     "session/disposed",
     "session/event",
     "subagent/end",
+    "subagent/start",
     "system-prompt/assemble",
     "tools/execute",
     "tools/post-execute",

@@ -583,7 +583,8 @@ export function createConversationCards({ QuestionDiscussion, lifecycle, React, 
     const guarded = async (action, extra) => {
       if (!cardDrafts.begin(id)) return { ok: false, error: { message: 'unavailable' } };
       let result;
-      try { result = await run(version.id, action, { rev: version.rev, ...extra }); }
+      try { result = await run(version.id, action, { rev: version.rev, ...extra,
+        ...(action === 'answer' && version.commandOwner ? { commandOwner: version.commandOwner } : {}) }); }
       catch (error) { result = { ok: false, error }; }
       if (!result?.ok || commandError(result, t) !== undefined) cardDrafts.release(id);
       return result;

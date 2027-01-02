@@ -46,6 +46,24 @@ async function verify(ctx, presets, workspace, host, backend, delivery) {
   assert.equal(taskRuntime.api.busy(session), true, 'do not apply edits over a running child');
   agent.followup(host.createUserMessage({ source: { kind: 'system', channel: 'offline' }, content: [{ type: 'text', text: 'Wait for review' }] }));
   await agent.whenIdle();
+  if (delivery === 'caller') {
+    const { ledgerRuntime } = await import('../../lib/interaction/ledger.mjs');
+    const { cardWireView } = await import('../../lib/interaction/card-owner.mjs');
+    const store = ledgerRuntime.store;
+    const { version } = await store.post(child.session, 'review-details', {
+      kind: 'question', title: 'Boundary?', questions: [{ id: 'case', type: 'text', prompt: 'What input?' }],
+    }, { to: 'parent' });
+    const wire = cardWireView(ctx, store.read(child.session)).versions.at(-1);
+    assert.equal(wire.commandOwner, session.id);
+    const result = await ctx.commands.execute(agent, '/deep-ptc-card-act ' + JSON.stringify({
+      id: version.id, rev: version.rev, sessionId: child.session.id, commandOwner: wire.commandOwner,
+      action: 'answer', via: 'chat', answers: { case: 'Empty array' },
+    }), [], AbortSignal.timeout(5000));
+    assert.equal(result.result.kind, 'success', result.result.text);
+    assert.equal(store.read(child.session).versions.at(-1).phase, 'answered');
+    assert.equal(store.read(session).versions.length, 0);
+    console.log('PASS DSH root command delivered the interview answer to the live child.');
+  }
   const turns = () => session.snapshotEvents().filter(e => e.type === 'turn/start').length;
   const rounds = () => session.snapshotEvents().filter(e => e.type === 'user/message' && e.data.source?.channel === CHANNELS.continue).length;
   assert.equal(turns(), 1);

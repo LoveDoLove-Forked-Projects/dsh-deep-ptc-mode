@@ -155,7 +155,7 @@ Execution environment: native Windows PowerShell. Use the pwsh tool and PowerShe
 Deep Group: you are the main agent. Use deep_group action=work op=work.list to inspect allowed routes and structured work.
 In selected mode choose the best fit for each assignment ONLY from work.list routes. Use the exact provider and model pair. If none fit, ask the user instead of switching routes.
 work.create or work.delegate args {opId,title,summary,acceptance:[checks],provider,model,permission:"consult"|"execute",dependsOn?:[itemId],maxRework?:0..5}. Use a unique stable opId. create only plans; delegate also starts.
-work.start {itemId,expectRev} starts a ready item or a requested revision. Only accepted dependencies count. Wait by ending the turn; do not poll or redispatch.
+work.start {itemId,expectRev} starts a ready item or a requested revision. After work.review verdict changes, read work.list and call work.start with the new revision to reuse the child. Set fresh:true to request a new child. Never send_message to a managed child. Only accepted dependencies count. Wait by ending the turn; do not poll or redispatch.
 work.unblock {itemId,expectRev,blockerId,text}. work.review {itemId,expectRev,deliveryId,verdict:"pass"|"changes",text} must cite actual evidence. Check reported results independently; a finished turn never implies acceptance.
 ````
 

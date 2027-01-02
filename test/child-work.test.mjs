@@ -356,3 +356,38 @@ test('a cancelled child cannot dispatch a grandchild, forge identity, or submit 
   await assert.rejects(runtime.invoke(child, 'work.deliver', { itemId: item.itemId, summary: 'late' }), /Only a live/);
   assert.equal(runtime.board.itemOf(parent, item.itemId).deliveries.length, 0);
 });
+
+test('deep_group work.list returns JSON through all phases and failed resume does not consume a retry', async () => {
+  const { groupToolDefinition } = await import('../lib/group/group-tool.mjs');
+  const h = harness(), agent = h.agents.get(h.parent.id);
+  await h.config([b]);
+  const api = h.api.collaboration = installCollaboration(h.ctx, h.api, h.team, h.journal);
+  const tool = groupToolDefinition({ api: h.api });
+  const list = async () => {
+    const data = await tool.execute({ action: 'work', op: 'work.list' }, { agent });
+    assert.deepEqual(data, JSON.parse(JSON.stringify(data)));
+    return data.items[0];
+  };
+  const result = Promise.withResolvers();
+  h.services.subagents.startActivation = async ({ childId }) =>
+    ({ childId, name: 'worker', result: result.promise, dispose: async () => {} });
+  h.services.subagents.sendMessage = async () => { throw new Error('Offline'); };
+  h.services.subagents.interrupt = () => assert.fail();
+  const item = await h.create('json', { maxRework: 1 });
+  assert.equal((await list()).run, 'ready');
+  const run = await api.invoke(agent, 'work.start', { itemId: item.itemId, expectRev: item.rev });
+  assert.equal((await list()).run, 'running');
+  result.resolve({ stopReason: 'completed', output: [{ type: 'text', text: 'first' }] });
+  await new Promise(resolve => setImmediate(resolve));
+  const one = await list();
+  await api.invoke(agent, 'work.review', { itemId: one.itemId, expectRev: one.rev, deliveryId: one.delivery.id,
+    verdict: 'changes', text: 'Review again' });
+  const args = { itemId: one.itemId, expectRev: (await list()).rev };
+  await assert.rejects(api.invoke(agent, 'work.start', args), /fresh:true/);
+  const current = await list();
+  assert.equal(current.attempt, 1);
+  assert.equal(current.childId, run.childId);
+  assert.equal(current.run, 'settled');
+  const fresh = await api.invoke(agent, 'work.start', { ...args, fresh: true, expectRev: current.rev });
+  assert.notEqual(fresh.childId, run.childId);
+});

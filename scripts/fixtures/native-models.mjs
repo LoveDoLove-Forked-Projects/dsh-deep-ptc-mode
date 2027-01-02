@@ -271,6 +271,26 @@ async function checkWork(ctx, agent, host) {
   const second = await waitWork('W2');
   assert.equal(second.deliveries.at(-1).status, 'submitted');
   assert.match(second.deliveries.at(-1).summary, /Reviewed/);
+  const list = await work('work.list', {});
+  assert.equal(list.isError, false, JSON.stringify(list));
+  assert.equal(list.value.items.length, 2);
+  const changes = await work('work.review', {
+    itemId: second.id, expectRev: second.rev, deliveryId: second.deliveries.at(-1).id,
+    verdict: 'changes', text: 'Check the fixture again with a boundary case.',
+  });
+  assert.equal(changes.isError, false, JSON.stringify(changes));
+  const revision = (await work('work.list', {})).value.items.find(item => item.itemId === second.id);
+  const retry = await work('work.start', { itemId: second.id, expectRev: revision.rev });
+  assert.equal(retry.isError, false, JSON.stringify(retry));
+  assert.equal(retry.value.childId, second.native.childId);
+  assert.equal(retry.value.resumed, true);
+  const revised = await waitWork(second.id);
+  // The host sends a settlement notice after restoring a child. Let the parent consume it before counting CLI calls.
+  await agent.whenIdle();
+  assert.equal(revised.deliveries.length, 2);
+  assert.equal(revised.native.attempt, 2);
+  assert.equal(revised.deliveries.at(-1).status, 'submitted');
+  console.log('PASS DSH deep_group JSON and same-session rework with a distinct delivery.');
   // Plan is a discussion mode. Reject strict read-only grants both when saving the policy
   // and at dispatch time, even if the user has already granted this model execution access.
   const grant = { op: 'model-policy', mode: 'selected', routes: [openCode], concurrency: 2, rev: policy.rev };

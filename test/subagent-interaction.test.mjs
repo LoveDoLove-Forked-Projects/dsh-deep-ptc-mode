@@ -263,3 +263,47 @@ test('disposing a per-preset question-tool row never clears parentRuntime.ctx fo
   assert.equal(parentRuntime.ctx, undefined);
   parentRuntime.ctx = prior;
 });
+
+test('child interview actions verify live ancestry and compete with the parent for exactly one answer', async () => {
+  const { act } = await import('../lib/interaction/ledger.mjs');
+  const { cardWireView } = await import('../lib/interaction/card-owner.mjs');
+  const { store } = ledger();
+  const messages = [], target = { ...child, steer: message => messages.push(message) };
+  const agents = new Map([[parent.id, parent], [target.id, target]]);
+  const ctx = { get: key => key === 'agents' ? agents : undefined };
+  const { version } = await store.post(child.session, 'choice', {
+    kind: 'question', title: 'Folder', questions: [{ id: 'q', type: 'text', prompt: 'Where?' }],
+  }, { to: 'parent' });
+  const state = { ...store.read(child.session), sessionId: child.id };
+  const wire = cardWireView(ctx, state).versions[0];
+  assert.equal(wire.commandOwner, parent.id);
+  assert.equal(cardWireView(ctx, { ...state, own: 20 }).versions[0].commandOwner, undefined);
+  const gate = Promise.withResolvers();
+  const runtime = { store, handlers: new Map([['question', { answer: async () => {
+    await gate.promise;
+    return { text: 'user choice' };
+  } }]]) };
+  const send = (overrides = {}, agent = parent) => act(ctx, { agent, rawInput: JSON.stringify({
+    via: 'dock', action: 'answer', answers: { q: 'here' }, sessionId: child.id,
+    id: version.id, rev: version.rev, commandOwner: wire.commandOwner, ...overrides,
+  }) }, store, runtime);
+  assert.equal((await send({ commandOwner: 'other' }, { session: { id: 'other' } })).kind, 'error');
+  assert.equal((await send({ action: 'act' })).kind, 'error');
+  assert.equal((await send({ rev: 99 })).kind, 'error');
+  agents.delete(child.id);
+  assert.equal((await send()).kind, 'error');
+  assert.equal(isWaiting(latestOf(store.read(child.session), version.id)), true);
+  agents.set(child.id, target);
+  const first = send();
+  const before = parentRuntime.ctx;
+  try {
+    parentRuntime.ctx = ctx;
+    await assert.rejects(answerToolDefinition(runtime).execute({ agent: child.id, answers: { q: 'there' } },
+      { agent: parent }), /in progress/);
+    assert.equal((await send()).kind, 'error');
+  } finally { parentRuntime.ctx = before; gate.resolve(); }
+  assert.equal((await first).kind, 'success');
+  assert.equal((await send()).kind, 'error');
+  assert.equal(messages.length, 1);
+  assert.equal(store.read(parent.session).versions.length, 0);
+});
